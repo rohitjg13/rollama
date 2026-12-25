@@ -1,0 +1,818 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BusServo": {
+      "additionalProperties": false,
+      "description": "A smart servo with an ID, sharing one cable with the others.",
+      "properties": {
+        "type": {
+          "const": "bus_servo",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "examples": [
+            1
+          ],
+          "maximum": 253,
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "model": {
+          "examples": [
+            "sts3215"
+          ],
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "model"
+      ],
+      "title": "BusServo",
+      "type": "object"
+    },
+    "Camera": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "description": "Lower-case letters, digits and single hyphens.",
+          "examples": [
+            "front"
+          ],
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Role",
+          "type": "string"
+        },
+        "mount": {
+          "description": "`fixed` stands beside the arm. `wrist` moves with the gripper.",
+          "enum": [
+            "fixed",
+            "wrist"
+          ],
+          "title": "Mount",
+          "type": "string"
+        },
+        "min_width": {
+          "default": 640,
+          "examples": [
+            640
+          ],
+          "maximum": 4096,
+          "minimum": 160,
+          "title": "Min Width",
+          "type": "integer"
+        },
+        "min_height": {
+          "default": 480,
+          "examples": [
+            480
+          ],
+          "maximum": 4096,
+          "minimum": 120,
+          "title": "Min Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role",
+        "mount"
+      ],
+      "title": "Camera",
+      "type": "object"
+    },
+    "Controller": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "description": "`sim`: only exists in simulation. `serial_bus`: smart servos. `firmware`: hobby servos on a board running rollama's program.",
+          "enum": [
+            "sim",
+            "serial_bus",
+            "firmware"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "board": {
+          "anyOf": [
+            {
+              "const": "esp32",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "esp32"
+          ],
+          "title": "Board"
+        }
+      },
+      "required": [
+        "backend"
+      ],
+      "title": "Controller",
+      "type": "object"
+    },
+    "Geometry": {
+      "additionalProperties": false,
+      "description": "The arm's shape, from a URDF or MJCF file.",
+      "properties": {
+        "file": {
+          "examples": [
+            "my_arm.urdf"
+          ],
+          "title": "File",
+          "type": "string"
+        },
+        "tool_link": {
+          "description": "The link, body or site at the gripper's tip.",
+          "examples": [
+            "gripper_tip"
+          ],
+          "minLength": 1,
+          "title": "Tool Link",
+          "type": "string"
+        },
+        "base_offset": {
+          "$ref": "#/$defs/Offset",
+          "default": {
+            "xyz_mm": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rpy_deg": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "description": "From rollama's base frame to the origin of the model in the file."
+        },
+        "tool_offset": {
+          "$ref": "#/$defs/Offset",
+          "default": {
+            "xyz_mm": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rpy_deg": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "description": "From `tool_link` to rollama's tool frame."
+        }
+      },
+      "required": [
+        "file",
+        "tool_link"
+      ],
+      "title": "Geometry",
+      "type": "object"
+    },
+    "Gripper": {
+      "additionalProperties": false,
+      "description": "Two fingers. What a skill sees is a number from 0 (closed) to 1 (open).",
+      "properties": {
+        "type": {
+          "description": "`parallel`: both fingers slide together. `pivot`: one finger is fixed and the other swings towards it, from the tool's +y side.",
+          "enum": [
+            "parallel",
+            "pivot"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "joint": {
+          "description": "The joint in the geometry file that moves the fingers.",
+          "minLength": 1,
+          "title": "Joint",
+          "type": "string"
+        },
+        "actuator": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "bus_servo": "#/$defs/BusServo",
+                  "pwm_servo": "#/$defs/PwmServo"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/PwmServo"
+                },
+                {
+                  "$ref": "#/$defs/BusServo"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actuator"
+        },
+        "open_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            60
+          ],
+          "title": "Open Deg"
+        },
+        "closed_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            5
+          ],
+          "title": "Closed Deg"
+        },
+        "open_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For a joint that slides instead of turning.",
+          "title": "Open Mm"
+        },
+        "closed_mm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Closed Mm"
+        },
+        "max_opening_mm": {
+          "examples": [
+            55
+          ],
+          "exclusiveMinimum": 0,
+          "title": "Max Opening Mm",
+          "type": "number"
+        },
+        "seconds_to_close": {
+          "default": 0.8,
+          "examples": [
+            0.8
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "title": "Seconds To Close",
+          "type": "number"
+        },
+        "feedback": {
+          "default": "none",
+          "enum": [
+            "none",
+            "position",
+            "position_and_load"
+          ],
+          "title": "Feedback",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "joint",
+        "max_opening_mm"
+      ],
+      "title": "Gripper",
+      "type": "object"
+    },
+    "Joint": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The joint's name in the geometry file.",
+          "examples": [
+            "base"
+          ],
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "actuator": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "bus_servo": "#/$defs/BusServo",
+                  "pwm_servo": "#/$defs/PwmServo"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/PwmServo"
+                },
+                {
+                  "$ref": "#/$defs/BusServo"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actuator"
+        },
+        "limits_deg": {
+          "examples": [
+            [
+              -90,
+              90
+            ]
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Limits Deg",
+          "type": "array"
+        },
+        "home_deg": {
+          "default": 0,
+          "examples": [
+            0
+          ],
+          "title": "Home Deg",
+          "type": "number"
+        },
+        "reversed": {
+          "default": false,
+          "description": "True if the servo turns the opposite way to the model.",
+          "title": "Reversed",
+          "type": "boolean"
+        },
+        "max_speed_dps": {
+          "examples": [
+            60
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 720,
+          "title": "Max Speed Dps",
+          "type": "number"
+        },
+        "max_accel_dps2": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            240
+          ],
+          "title": "Max Accel Dps2"
+        },
+        "feedback": {
+          "default": "none",
+          "enum": [
+            "none",
+            "position",
+            "position_and_load"
+          ],
+          "title": "Feedback",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "limits_deg",
+        "max_speed_dps"
+      ],
+      "title": "Joint",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "payload_g": {
+          "examples": [
+            100
+          ],
+          "minimum": 0,
+          "title": "Payload G",
+          "type": "number"
+        },
+        "payload_source": {
+          "description": "Where the payload number comes from. Users always see this.",
+          "enum": [
+            "estimated",
+            "measured",
+            "manufacturer"
+          ],
+          "title": "Payload Source",
+          "type": "string"
+        },
+        "max_tool_speed_mps": {
+          "examples": [
+            0.25
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Max Tool Speed Mps",
+          "type": "number"
+        },
+        "workspace_mm": {
+          "$ref": "#/$defs/Workspace"
+        }
+      },
+      "required": [
+        "payload_g",
+        "payload_source",
+        "max_tool_speed_mps",
+        "workspace_mm"
+      ],
+      "title": "Limits",
+      "type": "object"
+    },
+    "Offset": {
+      "additionalProperties": false,
+      "description": "A fixed move and turn. The turn is roll, pitch, yaw about the fixed x, y and z axes.",
+      "properties": {
+        "xyz_mm": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "examples": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Xyz Mm",
+          "type": "array"
+        },
+        "rpy_deg": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "examples": [
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Rpy Deg",
+          "type": "array"
+        }
+      },
+      "title": "Offset",
+      "type": "object"
+    },
+    "PwmServo": {
+      "additionalProperties": false,
+      "description": "A hobby servo on a pin of the board, or on a channel of a PCA9685 servo board.",
+      "properties": {
+        "type": {
+          "const": "pwm_servo",
+          "title": "Type",
+          "type": "string"
+        },
+        "pin": {
+          "anyOf": [
+            {
+              "maximum": 48,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            13
+          ],
+          "title": "Pin"
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "maximum": 15,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            0
+          ],
+          "title": "Channel"
+        },
+        "pulse_us": {
+          "default": [
+            500,
+            2500
+          ],
+          "examples": [
+            [
+              500,
+              2500
+            ]
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Pulse Us",
+          "type": "array"
+        },
+        "travel_deg": {
+          "default": 180,
+          "examples": [
+            180
+          ],
+          "exclusiveMinimum": 0,
+          "title": "Travel Deg",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "PwmServo",
+      "type": "object"
+    },
+    "Workspace": {
+      "additionalProperties": false,
+      "description": "A box, in the base frame, that the tool never leaves.",
+      "properties": {
+        "min": {
+          "examples": [
+            [
+              50,
+              -250,
+              0
+            ]
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Min",
+          "type": "array"
+        },
+        "max": {
+          "examples": [
+            [
+              280,
+              250,
+              300
+            ]
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Max",
+          "type": "array"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "Workspace",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One type of robot arm.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "examples": [
+        1
+      ],
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "model": {
+      "description": "Lower-case letters, digits and single hyphens.",
+      "examples": [
+        "my-arm"
+      ],
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Model",
+      "type": "string"
+    },
+    "profile_version": {
+      "description": "Three numbers, such as 1.0.0.",
+      "examples": [
+        "1.0.0"
+      ],
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+      "title": "Profile Version",
+      "type": "string"
+    },
+    "display_name": {
+      "examples": [
+        "My printed arm"
+      ],
+      "minLength": 1,
+      "title": "Display Name",
+      "type": "string"
+    },
+    "author": {
+      "examples": [
+        "priya"
+      ],
+      "minLength": 1,
+      "title": "Author",
+      "type": "string"
+    },
+    "license": {
+      "description": "An SPDX licence name.",
+      "examples": [
+        "CC0-1.0"
+      ],
+      "minLength": 1,
+      "title": "License",
+      "type": "string"
+    },
+    "controller": {
+      "$ref": "#/$defs/Controller"
+    },
+    "geometry": {
+      "$ref": "#/$defs/Geometry"
+    },
+    "joints": {
+      "description": "In order, from the base to the gripper.",
+      "items": {
+        "$ref": "#/$defs/Joint"
+      },
+      "maxItems": 8,
+      "minItems": 2,
+      "title": "Joints",
+      "type": "array"
+    },
+    "gripper": {
+      "$ref": "#/$defs/Gripper"
+    },
+    "cameras": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Camera"
+      },
+      "title": "Cameras",
+      "type": "array"
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits"
+    },
+    "stop_mode": {
+      "description": "After a stop, `hold` the position or `release` the motors.",
+      "enum": [
+        "hold",
+        "release"
+      ],
+      "title": "Stop Mode",
+      "type": "string"
+    },
+    "power": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "examples": [
+        "5 V, 4 A or more"
+      ],
+      "title": "Power"
+    }
+  },
+  "required": [
+    "schema_version",
+    "model",
+    "profile_version",
+    "display_name",
+    "author",
+    "license",
+    "controller",
+    "geometry",
+    "joints",
+    "gripper",
+    "limits",
+    "stop_mode"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

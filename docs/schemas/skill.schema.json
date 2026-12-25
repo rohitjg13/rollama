@@ -1,0 +1,986 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "description": "What a policy's numbers mean. See docs/conventions.md.",
+      "properties": {
+        "space": {
+          "enum": [
+            "joint",
+            "ee"
+          ],
+          "title": "Space",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "absolute",
+            "relative",
+            "delta"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "frame": {
+          "anyOf": [
+            {
+              "enum": [
+                "base",
+                "tool"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "base"
+          ],
+          "title": "Frame"
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "const": "rotvec",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rotation"
+        },
+        "rate_hz": {
+          "examples": [
+            10
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 50,
+          "title": "Rate Hz",
+          "type": "number"
+        }
+      },
+      "required": [
+        "space",
+        "mode",
+        "rate_hz"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "CameraNeeds": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "description": "Lower-case letters, digits and single hyphens.",
+          "examples": [
+            "front"
+          ],
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Role",
+          "type": "string"
+        },
+        "min_width": {
+          "default": 640,
+          "examples": [
+            640
+          ],
+          "minimum": 1,
+          "title": "Min Width",
+          "type": "integer"
+        },
+        "min_height": {
+          "default": 480,
+          "examples": [
+            480
+          ],
+          "minimum": 1,
+          "title": "Min Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "title": "CameraNeeds",
+      "type": "object"
+    },
+    "CodedSkill": {
+      "additionalProperties": false,
+      "description": "A skill written in Python, in `skill.py` beside this file.",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "examples": [
+            1
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Lower-case letters, digits and single hyphens.",
+          "examples": [
+            "pick-cube"
+          ],
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "description": "Three numbers, such as 1.0.0.",
+          "examples": [
+            "0.1.0"
+          ],
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "title": "Version",
+          "type": "string"
+        },
+        "description": {
+          "examples": [
+            "Pick up a coloured cube"
+          ],
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "license": {
+          "description": "An SPDX licence name.",
+          "examples": [
+            "Apache-2.0"
+          ],
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "sdk": {
+          "description": "Which SDK versions it works with.",
+          "examples": [
+            ">=0.1,<0.2"
+          ],
+          "title": "Sdk",
+          "type": "string"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "description": "Lower-case letters, digits and single hyphens.",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "requires": {
+          "$ref": "#/$defs/Requires"
+        },
+        "params": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Param"
+          },
+          "default": {},
+          "title": "Params",
+          "type": "object"
+        },
+        "setup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Setup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "simulation": {
+          "$ref": "#/$defs/Simulation"
+        },
+        "success": {
+          "$ref": "#/$defs/Success"
+        },
+        "kind": {
+          "const": "coded",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "name",
+        "version",
+        "description",
+        "license",
+        "sdk",
+        "requires",
+        "simulation",
+        "success",
+        "kind"
+      ],
+      "title": "CodedSkill",
+      "type": "object"
+    },
+    "Compute": {
+      "additionalProperties": false,
+      "properties": {
+        "ram_gb": {
+          "default": 2,
+          "examples": [
+            2
+          ],
+          "exclusiveMinimum": 0,
+          "title": "Ram Gb",
+          "type": "number"
+        },
+        "gpu": {
+          "default": "none",
+          "description": "Whether a GPU is needed.",
+          "enum": [
+            "none",
+            "helpful",
+            "required"
+          ],
+          "title": "Gpu",
+          "type": "string"
+        }
+      },
+      "title": "Compute",
+      "type": "object"
+    },
+    "Finetune": {
+      "additionalProperties": false,
+      "properties": {
+        "supported": {
+          "title": "Supported",
+          "type": "boolean"
+        },
+        "suggested_demos": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            50
+          ],
+          "title": "Suggested Demos"
+        }
+      },
+      "required": [
+        "supported"
+      ],
+      "title": "Finetune",
+      "type": "object"
+    },
+    "GripperNeeds": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "default": "two_finger",
+          "description": "`two_finger` accepts any gripper that holds things between two fingers. Ask for `parallel` or `pivot` only if the skill depends on how the fingers move.",
+          "enum": [
+            "two_finger",
+            "parallel",
+            "pivot"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "min_opening_mm": {
+          "examples": [
+            35
+          ],
+          "exclusiveMinimum": 0,
+          "title": "Min Opening Mm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "min_opening_mm"
+      ],
+      "title": "GripperNeeds",
+      "type": "object"
+    },
+    "LearnedSkill": {
+      "additionalProperties": false,
+      "description": "A skill that runs a trained neural network.",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "examples": [
+            1
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "name": {
+          "description": "Lower-case letters, digits and single hyphens.",
+          "examples": [
+            "pick-cube"
+          ],
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "description": "Three numbers, such as 1.0.0.",
+          "examples": [
+            "0.1.0"
+          ],
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "title": "Version",
+          "type": "string"
+        },
+        "description": {
+          "examples": [
+            "Pick up a coloured cube"
+          ],
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "license": {
+          "description": "An SPDX licence name.",
+          "examples": [
+            "Apache-2.0"
+          ],
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "sdk": {
+          "description": "Which SDK versions it works with.",
+          "examples": [
+            ">=0.1,<0.2"
+          ],
+          "title": "Sdk",
+          "type": "string"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "description": "Lower-case letters, digits and single hyphens.",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "requires": {
+          "$ref": "#/$defs/Requires"
+        },
+        "params": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Param"
+          },
+          "default": {},
+          "title": "Params",
+          "type": "object"
+        },
+        "setup": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Setup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "simulation": {
+          "$ref": "#/$defs/Simulation"
+        },
+        "success": {
+          "$ref": "#/$defs/Success"
+        },
+        "kind": {
+          "const": "learned",
+          "title": "Kind",
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/Action"
+        },
+        "model": {
+          "$ref": "#/$defs/PolicyModel"
+        },
+        "trained_on": {
+          "$ref": "#/$defs/TrainedOn"
+        },
+        "finetune": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Finetune"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "schema_version",
+        "name",
+        "version",
+        "description",
+        "license",
+        "sdk",
+        "requires",
+        "simulation",
+        "success",
+        "kind",
+        "action",
+        "model",
+        "trained_on"
+      ],
+      "title": "LearnedSkill",
+      "type": "object"
+    },
+    "ModelInputs": {
+      "additionalProperties": false,
+      "properties": {
+        "images": {
+          "description": "From a camera's role to the name the policy knows it by.",
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "propertyNames": {
+            "description": "Lower-case letters, digits and single hyphens.",
+            "maxLength": 64
+          },
+          "title": "Images",
+          "type": "object"
+        },
+        "state": {
+          "description": "The joints in the policy's input, in order.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "State",
+          "type": "array"
+        }
+      },
+      "required": [
+        "images",
+        "state"
+      ],
+      "title": "ModelInputs",
+      "type": "object"
+    },
+    "ModelOutputs": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "description": "The joints in the policy's output, in order.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Action",
+          "type": "array"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "ModelOutputs",
+      "type": "object"
+    },
+    "Param": {
+      "additionalProperties": false,
+      "description": "An option of the skill. It becomes a command-line option.",
+      "properties": {
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "integer",
+            "boolean"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "choices": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Choices"
+        },
+        "help": {
+          "examples": [
+            "What to pick up"
+          ],
+          "minLength": 1,
+          "title": "Help",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "help"
+      ],
+      "title": "Param",
+      "type": "object"
+    },
+    "PolicyModel": {
+      "additionalProperties": false,
+      "properties": {
+        "runtime": {
+          "const": "lerobot",
+          "title": "Runtime",
+          "type": "string"
+        },
+        "policy": {
+          "examples": [
+            "act"
+          ],
+          "minLength": 1,
+          "title": "Policy",
+          "type": "string"
+        },
+        "weights": {
+          "description": "`owner/repository@` and a full commit hash on Hugging Face.",
+          "title": "Weights",
+          "type": "string"
+        },
+        "joint_units": {
+          "description": "`percent` is -100 to 100 over each joint's range, as in older datasets.",
+          "enum": [
+            "degrees",
+            "radians",
+            "percent"
+          ],
+          "title": "Joint Units",
+          "type": "string"
+        },
+        "inputs": {
+          "$ref": "#/$defs/ModelInputs"
+        },
+        "outputs": {
+          "$ref": "#/$defs/ModelOutputs"
+        }
+      },
+      "required": [
+        "runtime",
+        "policy",
+        "weights",
+        "joint_units",
+        "inputs",
+        "outputs"
+      ],
+      "title": "PolicyModel",
+      "type": "object"
+    },
+    "Region": {
+      "additionalProperties": false,
+      "description": "Where the tool must be able to work: part of a ring on the table, in front of the arm.",
+      "properties": {
+        "shape": {
+          "const": "table_arc",
+          "title": "Shape",
+          "type": "string"
+        },
+        "radius_mm": {
+          "examples": [
+            [
+              170,
+              300
+            ]
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Radius Mm",
+          "type": "array"
+        },
+        "angle_deg": {
+          "default": [
+            -45,
+            45
+          ],
+          "description": "From the arm's right (negative) to its left.",
+          "examples": [
+            [
+              -45,
+              45
+            ]
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Angle Deg",
+          "type": "array"
+        },
+        "height_mm": {
+          "examples": [
+            [
+              0,
+              80
+            ]
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Height Mm",
+          "type": "array"
+        },
+        "approach": {
+          "description": "Which way the gripper must point.",
+          "enum": [
+            "down",
+            "any"
+          ],
+          "title": "Approach",
+          "type": "string"
+        },
+        "tilt_tolerance_deg": {
+          "default": 15,
+          "examples": [
+            15
+          ],
+          "maximum": 90,
+          "minimum": 0,
+          "title": "Tilt Tolerance Deg",
+          "type": "number"
+        }
+      },
+      "required": [
+        "shape",
+        "radius_mm",
+        "height_mm",
+        "approach"
+      ],
+      "title": "Region",
+      "type": "object"
+    },
+    "Requires": {
+      "additionalProperties": false,
+      "properties": {
+        "min_joints": {
+          "examples": [
+            5
+          ],
+          "maximum": 8,
+          "minimum": 2,
+          "title": "Min Joints",
+          "type": "integer"
+        },
+        "gripper": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GripperNeeds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "payload_g": {
+          "default": 0,
+          "examples": [
+            30
+          ],
+          "minimum": 0,
+          "title": "Payload G",
+          "type": "number"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Region"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cameras": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CameraNeeds"
+          },
+          "title": "Cameras",
+          "type": "array"
+        },
+        "feedback": {
+          "default": "none",
+          "description": "The least feedback the skill can work with.",
+          "enum": [
+            "none",
+            "position",
+            "position_and_load"
+          ],
+          "title": "Feedback",
+          "type": "string"
+        },
+        "compute": {
+          "$ref": "#/$defs/Compute",
+          "default": {
+            "ram_gb": 2.0,
+            "gpu": "none"
+          }
+        }
+      },
+      "required": [
+        "min_joints"
+      ],
+      "title": "Requires",
+      "type": "object"
+    },
+    "Setup": {
+      "additionalProperties": false,
+      "description": "Shown to the user before the skill runs.",
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Setup",
+      "type": "object"
+    },
+    "Simulation": {
+      "additionalProperties": false,
+      "properties": {
+        "supported": {
+          "title": "Supported",
+          "type": "boolean"
+        },
+        "scene": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "examples": [
+            "scene.py"
+          ],
+          "title": "Scene"
+        }
+      },
+      "required": [
+        "supported"
+      ],
+      "title": "Simulation",
+      "type": "object"
+    },
+    "Success": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "description": "`completed`: the skill finished. `object_lifted`: it is holding it up.",
+          "enum": [
+            "completed",
+            "object_lifted"
+          ],
+          "title": "Check",
+          "type": "string"
+        },
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "check",
+        "timeout_s"
+      ],
+      "title": "Success",
+      "type": "object"
+    },
+    "TrainedOn": {
+      "additionalProperties": false,
+      "properties": {
+        "arms": {
+          "examples": [
+            [
+              "so101"
+            ]
+          ],
+          "items": {
+            "description": "Lower-case letters, digits and single hyphens.",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Arms",
+          "type": "array"
+        },
+        "episodes": {
+          "examples": [
+            50
+          ],
+          "minimum": 1,
+          "title": "Episodes",
+          "type": "integer"
+        },
+        "reference_images": {
+          "default": {},
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "type": "string"
+            }
+          },
+          "propertyNames": {
+            "description": "Lower-case letters, digits and single hyphens.",
+            "maxLength": 64
+          },
+          "title": "Reference Images",
+          "type": "object"
+        }
+      },
+      "required": [
+        "arms",
+        "episodes"
+      ],
+      "title": "TrainedOn",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "coded": "#/$defs/CodedSkill",
+      "learned": "#/$defs/LearnedSkill"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CodedSkill"
+    },
+    {
+      "$ref": "#/$defs/LearnedSkill"
+    }
+  ]
+}
