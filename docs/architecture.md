@@ -1,0 +1,92 @@
+# Architecture
+
+This is the design. The [README](../README.md) says which parts exist today.
+
+## The core rule
+
+A skill never mentions pins, motors or boards. A profile never mentions tasks. The runtime between
+them translates. A design that breaks this is rejected, even as a shortcut, because it is what lets
+one skill run on arms its author has never seen.
+
+## Two processes
+
+```
+ rollama command
+     |
+ runtime   trusted. Owns the arm, the cameras and the simulator. Never runs a skill's code.
+     |     matcher, perception, kinematics, safety layer, backend, recorder
+     |
+     |     small JSON messages over the worker's own pipes; images through a shared memory map
+     |
+ worker    untrusted. One per run, in the skill's own environment.
+           a coded skill using the SDK, or a learned policy through LeRobot
+```
+
+The worker can only ask. `ctx.arm.move_to(...)` in a skill is a request, and the runtime decides what
+the arm does. This gives us three things:
+
+- A skill that crashes or freezes can't take the safety layer with it.
+- Two skills can need conflicting versions of the same package.
+- PyTorch stays out of the runtime, so the base install stays small.
+
+**This is not a security sandbox.** A skill's code still runs with the user's permissions. It can read
+their files. The registry's pinned hashes, first-run question and revocation list exist for that reason.
+
+Messages have a version number and a type, and are validated on arrival. Pickle is never used, since
+unpickling a message runs whatever code its sender chose.
+
+A skill's simulated scene is described by the skill too, so `scene.py` runs in the worker. It returns
+a list of objects as data, and the runtime builds the scene.
+
+## One path to a motor
+
+```
+ skill's request -> kinematics -> trajectory -> SAFETY LAYER -> backend -> arm
+```
+
+Every command takes this path, including manual control, calibration, replay and tests. A backend is
+only ever handed to the safety layer, and there is no option to skip it. The layer clamps position,
+speed, acceleration and tool speed, keeps the arm inside its workspace and off the table and itself,
+and stops on invalid numbers, sudden jumps, lost communication, stale images and a crashed worker.
+
+## One tick, two clocks
+
+All control happens in one function, the tick: read the state, interpolate, check safety, send. It
+covers 20 ms. Only its caller changes:
+
+- **Real time** (a real arm, or a simulation someone is watching): a thread calls it 50 times a second.
+  It keeps going while the skill thinks, and holds position when nothing new arrives.
+- **Lockstep** (tests): ticks run only while a skill waits for a movement, as fast as the computer
+  allows. No clock is involved, so the same seed gives exactly the same run.
+
+Tests therefore exercise the code that drives real arms, not a copy of it.
+
+## What each file is for
+
+| File | Describes | Shared |
+|---|---|---|
+| `skill.yaml` | What a skill needs and which options it takes | Yes |
+| Profile | A type of arm: geometry, joints, gripper, limits | Yes |
+| Calibration | One particular arm: offsets and camera positions | No |
+| Local config | This computer: serial port, camera number | No |
+
+The matcher compares the first two before anything moves. Reach is worked out by solving the arm's
+joint angles over the skill's whole working region, not by comparing one number, because an arm that
+can touch a point often can't grasp straight down there. Test results belong to an arm model and major
+profile version, never to one person's calibration.
+
+## Backends
+
+A backend connects, enables, reads, writes targets, stops and disconnects. There are three: the
+simulator, a serial bus of smart servos, and our own firmware for hobby servos. All of them must pass
+the same tests, and so must a fake serial arm that delays, drops and corrupts messages.
+
+Simulated and real arms share everything above the backend, including the vision code. Skills see
+rendered camera images, not the simulator's own knowledge of where things are.
+
+## Where things live
+
+`src/rollama/` holds the code, `profiles/` the built-in arms, `skills/` the built-in skills,
+`firmware/` the ESP32 program, `registry/` the public index, `website/` the site and `deploy/` its
+server scripts. Choices worth explaining are in [decisions.md](decisions.md). Units and frames are in
+[conventions.md](conventions.md).

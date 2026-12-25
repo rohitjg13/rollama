@@ -26,6 +26,11 @@ The same skill should then run on arms its author has never seen, including home
   new arm.
 - **Replace a power switch.** rollama will limit what an arm does, but it isn't a safety system.
 
+## Read more
+
+- [Architecture](docs/architecture.md), and the [conventions](docs/conventions.md) for units and frames
+- [Prior art](docs/prior-art.md): similar projects, and what is different here
+
 ## Run what exists
 
 You need [uv](https://docs.astral.sh/uv/).

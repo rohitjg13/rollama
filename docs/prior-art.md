@@ -1,0 +1,58 @@
+# Prior art
+
+What already exists, and what rollama tries to add. Checked on 26 December 2026 by reading
+documentation and source code, not by running it. This field moves quickly, so please open an issue if
+something here is wrong or out of date.
+
+This page compares plans with finished work. The [README](../README.md) says what rollama can do today.
+
+## What is new, and what isn't
+
+| Idea | Who does it already | What rollama tries to add |
+|---|---|---|
+| Homemade arms without writing a driver | [Synthiam ARC](https://synthiam.com/Support/Skills/Servo/Inverse-Kinematic-Arm?id=21839) has a form for each hobby servo, on Windows. [Beam Bots](https://github.com/beam-bots/bb) declares them in Elixir | One YAML file and a guided setup in Python, which also opens LeRobot to that arm |
+| A check before anything moves | [OpenRAL](https://github.com/OpenRAL/openral), [Inspect Robots](https://github.com/robocurve/inspect-robots), [Roboglot](https://github.com/rokbenko/roboglot), [skillpack](https://github.com/dcharlot-physicalai-bmi/skillpack) and [SkillCrate](https://github.com/megazron/skillcrate-spec) compare things such as joints, control modes and cameras, and give reasons | Geometry: can this arm reach the whole working area at the right angle, open wide enough and lift the object? |
+| Versioned skills you can install | OpenRAL, and [RoboSkillHub](https://github.com/runtime-si/RoboSkillHub) with coded and learned skills and a lock file | A success rate for each arm beside each skill, with the number of trials |
+| Success measured on real arms | [RoboColosseum](https://robocolosseum.ai/) and [RobotReplica](https://robot-replica.org/) publish real trials | The same kind of numbers, attached to something you can install and run |
+| A demo with no robot, GPU or PyTorch | [ROSClaw](https://github.com/ros-claw/rosclaw) reaches with a simulated arm. [phosphobot](https://github.com/phospho-app/phosphobot) simulates an SO-100 that you drive by hand | One command that finishes a task, and that later works on your own arm |
+
+So none of the five is a new idea by itself. What we didn't find is one project that joins them for
+someone who built their own arm.
+
+## LeRobot
+
+[LeRobot](https://github.com/huggingface/lerobot) records data, trains policies and runs them, and has
+drivers for many arms. rollama doesn't rebuild any of that. Its learned skills are LeRobot policies,
+and its recordings will use LeRobot's format.
+
+Two things are left to us. LeRobot's
+[guide for new hardware](https://huggingface.co/docs/lerobot/integrate_hardware) asks for a Python
+class, and none of its drivers that we found controls hobby (PWM) servos. A policy file also doesn't say
+which joint each number belongs to or in what unit, so LeRobot can load a policy made for one six-joint
+arm on another without a warning. A rollama skill has to state both.
+
+[LeLab](https://github.com/huggingface/leLab) is a graphical app on top of LeRobot for the SO-101. If
+you want to train on that arm, start there.
+
+## Close relatives
+
+| Project | What it is | Main difference |
+|---|---|---|
+| OpenRAL | YAML robots, versioned skills, a safety layer and simulation | Built for Ubuntu and ROS 2. New hardware needs a Python class. Its published results are simulated |
+| RoboSkillHub | A catalogue of 211 skills, mostly for YAM and Franka arms | It chooses skills for a coding agent. Its folder for verified results is still empty |
+| skillpack | "Checks your robot's capabilities before it moves" | Compares numbers such as joint count, with no arm geometry. Quiet since July 2026 |
+| Roboglot, formerly quackd | A language model picks each robot action | rollama's skills are ordinary programs that do the same thing each time |
+| Inspect Robots | Tests any policy on any robot or simulator | It evaluates. It doesn't package skills |
+| [RoboSandbox](https://github.com/amarrmb/robosandbox) | Any arm from a model and a YAML file, with a reach check | Simulation only |
+
+Robot Skill Hub, a catalogue for coding agents that has a name close to RoboSkillHub's, was offline when
+we checked.
+
+## What we learned from them
+
+- Pin a skill to a commit and a SHA-256 hash, and keep a lock file (RoboSkillHub).
+- Only ever add to the index, and let CI check each entry ([dora Hub](https://github.com/dora-rs/dora-hub)).
+- Write `unknown` instead of guessing, and say who reported a result (Robot Skill Hub).
+- Publish the failures too (RoboColosseum, OpenRAL).
+
+SkillCrate also calls its file `skill.yaml`. The two formats are unrelated.
