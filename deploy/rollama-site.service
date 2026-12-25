@@ -1,0 +1,30 @@
+[Unit]
+Description=Update the rollama website from main
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=rollama
+ExecStart=/usr/bin/python3 /srv/rollama/bin/release.py update
+TimeoutStartSec=10min
+
+# Other things run on this server. This one always gives way.
+MemoryMax=512M
+CPUQuota=50%
+TasksMax=128
+Nice=19
+IOSchedulingClass=idle
+
+# It needs the network and its own folder, nothing else.
+ProtectSystem=strict
+ReadWritePaths=/srv/rollama
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=

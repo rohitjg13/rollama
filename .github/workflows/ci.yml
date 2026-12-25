@@ -26,6 +26,7 @@ jobs:
       - run: uv run ruff check --output-format=github .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      - run: shellcheck deploy/*.sh website/*.sh
 
   test:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
