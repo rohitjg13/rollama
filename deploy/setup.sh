@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 domain=${ROLLAMA_DOMAIN:-rollama.rohitjg.com}
 root=/srv/rollama
 site=/etc/nginx/sites-available/$domain
+enabled=/etc/nginx/sites-enabled/$domain
 [ "$(id -u)" = 0 ] || { echo "Run this as root." >&2; exit 1; }
 
 missing=()
@@ -21,10 +22,10 @@ fi
 id rollama >/dev/null 2>&1 ||
   useradd --system --user-group --home-dir "$root" --no-create-home --shell /usr/sbin/nologin rollama
 
-# The sticky bit lets the rollama user switch the `current` link, but not replace root's scripts.
+# The sticky bit lets the rollama user switch the `current` link, but not replace root's folders.
 install -d -o root -g rollama -m 1775 "$root"
 install -d -o rollama -g rollama -m 755 "$root/releases" "$root/shared"
-install -d -o root -g root -m 755 "$root/bin" "$root/shared/acme"
+install -d -o root -g root -m 755 "$root/bin" "$root/acme"
 install -o root -g root -m 755 release.py rollback.sh "$root/bin/"
 install -o root -g root -m 644 rollama-site.service rollama-site.timer /etc/systemd/system/
 systemctl daemon-reload
@@ -35,11 +36,11 @@ use_site() {
   before=$(mktemp)
   [ ! -f "$site" ] || cp "$site" "$before"
   cat > "$site.new"
-  if cmp -s "$site.new" "$site"; then rm "$site.new" "$before"; return; fi
+  if cmp -s "$site.new" "$site" && [ -e "$enabled" ]; then rm "$site.new" "$before"; return; fi
   mv "$site.new" "$site"
-  ln -sfn "$site" "/etc/nginx/sites-enabled/$domain"
+  ln -sfn "$site" "$enabled"
   if ! nginx -t; then
-    if [ -s "$before" ]; then cp "$before" "$site"; else rm -f "$site" "/etc/nginx/sites-enabled/$domain"; fi
+    if [ -s "$before" ]; then cp "$before" "$site"; else rm -f "$site" "$enabled"; fi
     rm "$before"
     echo "nginx rejected the new site, so nothing was changed." >&2
     exit 1
@@ -60,7 +61,7 @@ if [ ! -e "/etc/letsencrypt/live/$domain/fullchain.pem" ]; then
   sed -e '/^# HTTPS/,$d' -e "s/DOMAIN/$domain/g" nginx.conf | use_site
   account=(--register-unsafely-without-email)
   [ -z "${ROLLAMA_ACME_EMAIL:-}" ] || account=(--email "$ROLLAMA_ACME_EMAIL")
-  request=(certbot certonly --webroot -w "$root/shared/acme" -d "$domain"
+  request=(certbot certonly --webroot -w "$root/acme" -d "$domain"
     --non-interactive --agree-tos "${account[@]}" --deploy-hook "systemctl reload nginx")
   "${request[@]}" --dry-run # the test environment first: failures there don't count
   "${request[@]}"
