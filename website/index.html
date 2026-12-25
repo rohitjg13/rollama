@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rollama: run any robot skill with one command</title>
+<meta name="description" content="An open-source tool, in early development, for running robot-arm skills on the arm you bought, the arm you built, or no arm at all.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://rollama.rohitjg.com/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="reach.js" defer></script>
+</head>
+<body>
+<header>
+  <p class="name"><img src="icon.svg" width="36" height="36" alt=""> rollama</p>
+  <h1>Run any robot skill with one command</h1>
+  <p class="lead">On the arm you bought, the arm you built, or no arm at all.</p>
+  <p>rollama is in early development, so there is nothing to install yet.
+  <a href="https://github.com/rohitjg13/rollama">Read the code on GitHub</a>.</p>
+</header>
+
+<main>
+  <h2>Two arms, one job</h2>
+  <p>rollama will check that an arm can do the job before it moves, and say why when it can’t.
+  Move the cube to see the idea.</p>
+
+  <p class="control" hidden>
+    <label for="distance">Distance to the cube</label>
+    <output for="distance">27&nbsp;cm</output>
+    <input id="distance" type="range" min="10" max="42" value="27" step="1">
+  </p>
+
+  <div class="mats">
+    <figure data-links="11 10" data-shoulder="7" data-hand="6">
+      <svg viewBox="-7 -34 54 40" role="img" aria-label="Side view of a small arm stretching towards a cube 27 cm away and stopping short"></svg>
+      <figcaption><b>Small arm</b> <span>Can’t do it. The cube is at 27&nbsp;cm and this arm stops at 20&nbsp;cm.</span></figcaption>
+    </figure>
+    <figure data-links="20 18" data-shoulder="9" data-hand="7">
+      <svg viewBox="-7 -34 54 40" role="img" aria-label="Side view of a long arm holding a cube 27 cm away"></svg>
+      <figcaption><b>Long arm</b> <span>Can do it. The cube is at 27&nbsp;cm and this arm reaches 38&nbsp;cm.</span></figcaption>
+    </figure>
+  </div>
+  <p class="note">This is a drawing. The real simulator isn’t ready yet.</p>
+</main>
+
+<footer>
+  <p>Open source under Apache-2.0. Not affiliated with Ollama, or with the R package of the same name.</p>
+</footer>
+</body>
+</html>
