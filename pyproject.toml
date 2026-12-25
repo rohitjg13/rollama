@@ -1,0 +1,56 @@
+[project]
+name = "rollama"
+version = "0.1.0.dev0"
+description = "Run any robot skill with one command"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "The rollama contributors" }]
+requires-python = ">=3.12"
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Private :: Do Not Upload", # remove when the first PyPI release is approved
+]
+dependencies = [
+    "typer>=0.29.5",
+]
+
+[project.scripts]
+rollama = "rollama.cli:main"
+
+[project.urls]
+Repository = "https://github.com/rohitjg13/rollama"
+
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rollama"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PTH", "RUF", "C4", "PT"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.179.0",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
