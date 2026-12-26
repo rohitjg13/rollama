@@ -8,4 +8,6 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - The project is now called ropaca. It was rollama before, which is too close to Ollama.
 - `ropaca run`, `check`, `list`, `test`, `logs` and `replay` work in simulation. There are two skills, `wave`
   and `pick-cube`, and one arm, the SO-101. `ropaca demo` shows both skills.
+- `pick-cube` finds a cube in a camera image and picks it up in 100 of 100 simulated scenes. The numbers are
+  published, and measured again every night.
 - There is a page at <https://ropaca.rohitjg.com>, which updates itself from this repository.

@@ -1,31 +1,43 @@
+<p align="center"><img src="docs/assets/logo.svg" width="88" alt=""></p>
 <h1 align="center">ropaca</h1>
 <p align="center"><b>Run any robot skill with one command.</b><br>
 On the arm you bought, the arm you built, or no arm at all.</p>
 
-**Early development.** The line above is the goal, not a description of today. So far ropaca only runs
-skills in a simulation, on one arm, the SO-101. No real arm works yet, and ropaca isn't on PyPI.
-
-## Try what exists
-
-You need Linux or a Mac with Apple silicon, and [uv](https://docs.astral.sh/uv/), which installs Python
-programs. Nobody has tried it on Windows. The first run downloads about 35 MB on a Mac and 50 MB on
-Linux, and needs no account and no graphics card.
+<p align="center"><img src="docs/assets/hero.gif" width="720"
+alt="One command is typed, and a simulated robot arm picks up a red cube"></p>
 
 ```bash
-git clone https://github.com/rohitjg13/ropaca.git
-cd ropaca
-uv run --no-dev ropaca run wave --arm ./tests/arms/sketch
+uvx --from git+https://github.com/rohitjg13/ropaca ropaca demo
 ```
 
-A page opens in your browser, and a simulated arm waves at you there. Now ask whether the same arm could
-pick up a cube:
+No robot, no GPU, no account. A simulated arm starts moving on your laptop. You need
+[uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon. Nobody has tried it on Windows.
+
+**So far, "no arm at all" is the only one of the three that works.** Everything here runs in simulation.
+[Real arms come next](ROADMAP.md).
+
+## Run a skill
 
 ```bash
-uv run --no-dev ropaca check pick-cube --arm ./tests/arms/sketch
+uv tool install git+https://github.com/rohitjg13/ropaca
+ropaca run pick-cube --object "red cube"
 ```
 
-(Where ropaca itself tells you to type `ropaca`, type `uv run --no-dev ropaca`.) It can't, and you
-see why before anything moves:
+The table looks different every time, and the arm finds the cube in a camera image. To see how often that
+works, let it try twenty tables:
+
+```bash
+ropaca test pick-cube --object "red cube" --trials 20
+```
+
+`ropaca logs` lists what has been run, and `ropaca replay` shows one of those runs again.
+
+## Can your arm do it?
+
+A skill says what it needs: how far to reach, how wide to open, how much to carry. For the reach, ropaca
+doesn't trust one number from a data sheet. It works out from the arm's geometry whether the hand can get
+to the whole working area at the right angle. If something doesn't fit, nothing moves and you see why.
+This arm is too short:
 
 ```
 pick-cube on Sketch test arm: NOT COMPATIBLE
@@ -36,41 +48,75 @@ pick-cube on Sketch test arm: NOT COMPATIBLE
   ok camera    front, 640x480 (needs 640x480)
 ```
 
-## The idea
+## Write a skill once
 
-A **skill** says what it needs: how far the arm must reach, how wide the gripper must open, which
-camera. A **profile** says what your arm has. ropaca compares the two before anything moves, works
-out the joint angles, and checks every movement against your arm's limits.
+```python
+@skill
+def pick_cube(ctx: Context, object: str, speed: float) -> Result:
+    target = ctx.vision.find(object)
+    if target is None:
+        return ctx.fail("object_not_found", f"I can't see a {object}.")
 
-The same skill should then run on arms its author has never seen, including homemade ones.
+    grasp = ctx.grasp.top_down(target)
+    if not ctx.arm.can_reach(grasp):
+        return ctx.fail("out_of_reach", f"The {object} is somewhere this arm can't pick it up.")
 
-## Will it work with my arm?
+    ctx.gripper.open()
+    ctx.arm.move_above(grasp, speed=speed)
+    ctx.arm.move_to(grasp, speed=speed / 2)
+    ctx.gripper.close()
+    ctx.arm.lift(0.06, speed=speed)
+    return ctx.check_success()
+```
 
-Not yet, whichever arm you have. The first real one will be the SO-101, which has smart servos. After
-that come homemade arms with ordinary hobby servos, driven by a small ESP32 board. Each arm is
-described in one file, and [this example](tests/arms/sketch/profile.yaml) shows what goes in it.
+That is all its code. It has no pins, no motors and no joint angles, so nothing ties it to one arm. That
+it really works on a second, different arm is [the next thing to prove](ROADMAP.md). [Write your first one](docs/write-a-skill.md).
 
-## What comes first
+## Does it work?
 
-1. A simulated arm that picks up a cube using camera images, with its success rate published.
-2. The same skill, unchanged, on a second and very different arm. If that fails, the idea needs
-   rethinking, and this page will say so.
-3. Real arms.
+We publish the numbers, including the bad ones.
 
-## What it won't do
+| Skill | Arm | Simulated | Real |
+|---|---|---|---|
+| pick-cube, red cube | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
+| pick-cube, green block | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
+| pick-cube, blue ball | SO-101 | 0 of 100 (0%, likely 0-4%) | not tried yet |
 
-- **Make every skill work on every arm.** Skills that use a neural network often need fine-tuning on a
-  new arm.
-- **Replace a power switch.** ropaca will limit what an arm does, but it isn't a safety system.
-  [Read more](SAFETY.md).
+The skill isn't made for balls: they roll away as the gripper closes. All numbers, and the seeds to repeat
+them, are in [results.json](docs/results.json).
 
-## Read more
+Each number is a count, with the range that the true rate probably lies in. Every night, the same trials
+run again. To repeat them yourself: `uv run scripts/measure.py`.
 
-- [Write a skill](docs/write-a-skill.md), and try it in simulation
-- [Architecture](docs/architecture.md), and the [conventions](docs/conventions.md) for units and frames
-- [Prior art](docs/prior-art.md): similar projects, and what is different here
+## What it can't do
 
-To hear about the first release, press *Watch* at the top of this page and choose *Releases*. Questions
-and ideas are welcome as [issues](https://github.com/rohitjg13/ropaca/issues).
+- **Move a real arm.** That comes next. Success in simulation says little about a real arm.
+- **Make every skill work on every arm.** Skills that use a neural network often need fine-tuning on a new
+  arm.
+- **Replace a power switch.** ropaca limits what an arm does, but it isn't a safety system.
+  [Read this first](SAFETY.md).
 
-Apache-2.0.
+## How it works
+
+A **skill** says what it needs. A **profile** says what your arm has. ropaca brings the two together: it
+finds things in the camera image, works out the joint angles, and checks every movement against your
+arm's limits. The skill never talks to a motor.
+
+[Architecture](docs/architecture.md) · [Units and frames](docs/conventions.md) ·
+[Decisions](docs/decisions.md) · [Similar projects](docs/prior-art.md)
+
+## ropaca and LeRobot
+
+[LeRobot](https://github.com/huggingface/lerobot) collects data and trains neural networks for robots.
+ropaca doesn't replace that. It packages skills, checks them against an arm and runs them, and later it
+will run what you train with LeRobot too.
+
+## Join in
+
+- [Write a skill](docs/write-a-skill.md) and try it in simulation.
+- Describe your own arm in one file, like [this one](tests/arms/sketch/profile.yaml), and simulate it
+  with `--arm ./my-arm`.
+- Tell us what goes wrong, or what you miss, in an [issue](https://github.com/rohitjg13/ropaca/issues).
+
+Apache-2.0. The model of the SO-101 comes from The Robot Studio and MuJoCo Menagerie
+([details](THIRD_PARTY.md)).

@@ -1,0 +1,152 @@
+"""Films the clip at the top of the README. Everything in it comes from real simulated runs.
+
+    uv run --group media scripts/make_media.py docs/assets/hero.gif
+
+It shows the same command on every arm in ARMS, next to each other.
+"""
+
+import contextlib
+import itertools
+import re
+import sys
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+from ropaca import library, matcher
+from ropaca.cli import words
+from ropaca.matcher import Trials
+from ropaca.protocol import ParamValue
+from ropaca.runtime import run as runtime
+from ropaca.sim import Simulation
+from ropaca.types import TICK
+
+ARMS = ("so101",)
+SKILL, SEED = "pick-cube", 7
+PARAMS: dict[str, ParamValue] = {"object": "red cube", "speed": 0.8}
+COMMAND = 'ropaca run pick-cube --object "red cube" --speed 0.8'
+
+WIDTH, PICTURE, TEXT = 720, 400, 176  # pixels
+EVERY = 4  # ticks from one frame to the next
+TYPING, PAUSE, ENDING = 14, 8, 26  # frames
+
+FONTS = ("/System/Library/Fonts/Menlo.ttc", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
+SIZE, LINE = 14, 19
+PAPER, INK = "#0c3429", "#f2f8f4"
+COLOURS = {"31": "#ff8a80", "32": "#7ddf9c", "33": "#f6c453"}  # by the numbers terminals use
+
+
+@dataclass
+class Take:
+    """What one arm did, frame by frame, and what was printed before each frame."""
+
+    pictures: list[Image.Image] = field(default_factory=list)
+    lines: list[tuple[int, str]] = field(default_factory=list)
+
+
+def film(arm: str, width: int) -> Take:
+    robot = library.arm(arm)
+    folder, skill = library.skill(SKILL)
+    take = Take()
+    checks = matcher.compare(skill, runtime.planner_for(robot, skill))
+    level = matcher.level(checks, Trials(0, 0))
+    summary = words.headline(skill.name, robot.profile.display_name, level)
+    take.lines += [(0, line) for line in (summary + "\n" + words.table(checks)).split("\n")]
+
+    @contextlib.contextmanager
+    def show(simulation: Simulation) -> Iterator[None]:
+        ticks = itertools.count()
+
+        def look() -> None:
+            if next(ticks) % EVERY == 0:
+                large = Image.fromarray(simulation.picture(2 * width, 2 * PICTURE))
+                take.pictures.append(large.resize((width, PICTURE), Image.Resampling.LANCZOS))
+
+        simulation.after_tick = look
+        yield
+
+    ended = runtime.simulate(
+        arm,
+        robot,
+        folder,
+        skill,
+        PARAMS,
+        runtime.Options(seed=SEED),
+        say=lambda text: take.lines.append((len(take.pictures), f"  {text}")),
+        show=show,
+    )
+    if not ended.result or not ended.result.success:
+        sys.exit(f"{arm} didn't manage it: {words.ending(ended)}")
+    end = max(number for number, _ in take.lines)
+    take.lines.append((end, words.ending(ended)))
+    take.pictures = take.pictures[: end + ENDING]
+    label = f"Simulated {robot.profile.display_name}"
+    for picture in take.pictures:
+        draw = ImageDraw.Draw(picture)
+        draw.text((width - 12, PICTURE - 10), label, "#3b4a45", _font(13), anchor="rs")
+    return take
+
+
+def compose(takes: list[Take]) -> list[Image.Image]:
+    """The command is typed, and then the arms move below what it prints."""
+    opening = TYPING + PAUSE
+    frames = []
+    for number in range(opening + max(len(take.pictures) for take in takes)):
+        frame = Image.new("RGB", (WIDTH, TEXT + PICTURE), PAPER)
+        typed = COMMAND[: len(COMMAND) * (number + 1) // TYPING]
+        part = WIDTH // len(takes)
+        for column, take in enumerate(takes):
+            now = max(0, number - opening)
+            frame.paste(take.pictures[min(now, len(take.pictures) - 1)], (column * part, TEXT))
+            printed = [line for at, line in take.lines if at <= now and number >= opening]
+            _write(frame, column * part, [f"\x1b[33m$\x1b[0m {typed}", *printed])
+        frames.append(frame)
+    # Some people have animations switched off, and see only the first frame. Show them the result.
+    return frames[-ENDING // 2 :] + frames[: -ENDING // 2]
+
+
+def _write(frame: Image.Image, left: int, lines: list[str]) -> None:
+    """The last lines that fit, as a terminal would show them."""
+    draw = ImageDraw.Draw(frame)
+    for row, line in enumerate(lines[-(TEXT // LINE) :]):
+        x, colour = left + 16.0, INK
+        for part in re.split(r"(\x1b\[\d+m)", line):
+            if part.startswith("\x1b"):
+                colour = COLOURS.get(part[2:-1], INK)
+            else:
+                draw.text((x, 4 + row * LINE), part, colour, _font(SIZE))
+                x += draw.textlength(part, _font(SIZE))
+
+
+def _font(size: int) -> ImageFont.FreeTypeFont:
+    path = next(path for path in FONTS if Path(path).exists())
+    return ImageFont.truetype(path, size)
+
+
+def save(frames: list[Image.Image], file: Path) -> None:
+    # One palette for all frames, or colours that should stay the same would flicker.
+    sample = Image.new("RGB", (frames[0].width, frames[0].height * 4))
+    for row in range(4):
+        sample.paste(frames[(len(frames) - 1) * row // 3], (0, row * frames[0].height))
+    palette = sample.quantize(255, method=Image.Quantize.MEDIANCUT, kmeans=3)
+    small = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
+    file.parent.mkdir(parents=True, exist_ok=True)
+    small[0].save(
+        file,
+        save_all=True,
+        append_images=small[1:],
+        duration=round(EVERY * TICK * 1000),
+        loop=0,
+        optimize=True,
+        disposal=1,
+    )
+    seconds = len(frames) * EVERY * TICK
+    print(f"{file}: {seconds:.1f} seconds, {file.stat().st_size / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("Say where to write the clip.")
+    save(compose([film(arm, WIDTH // len(ARMS)) for arm in ARMS]), Path(sys.argv[1]))

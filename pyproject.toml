@@ -63,7 +63,7 @@ plugins = ["pydantic.mypy"]
 files = ["src", "tests", "deploy", "scripts"]
 
 [[tool.mypy.overrides]]
-module = "mujoco.*"
+module = ["mujoco.*", "PIL"]
 ignore_missing_imports = true
 
 [dependency-groups]
@@ -74,4 +74,7 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
     "types-pyyaml>=6.0.12.20261223",
+]
+media = [
+    "pillow>=12",
 ]
