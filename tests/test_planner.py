@@ -87,6 +87,16 @@ def test_an_awkward_place_does_not_decide_how_low_the_hand_can_go(sketch: Robot)
     assert blocked_below(sketch, 0.02, up_to=0.12).lowest == pytest.approx(SPARE)
 
 
+def test_an_arm_that_can_only_point_down_close_to_the_table(sketch: Robot) -> None:
+    kinematics = Kinematics(sketch)
+
+    def obstacle(joints: Array, gripper: float) -> str | None:
+        return None if 0.02 < kinematics.tool(joints).position[2] < 0.08 else "something else"
+
+    lowest = Planner(sketch, kinematics, obstacle).lowest
+    assert lowest == pytest.approx(0.02 + SPARE, abs=1.1e-3)
+
+
 def test_a_hand_that_cannot_get_down_to_a_thing(sketch: Robot) -> None:
     with pytest.raises(Refused, match=r"lower than 33 mm .* red cube is only 25 mm") as caught:
         blocked_below(sketch, 0.0295).grasp(thing(), HOVER, sketch.home)

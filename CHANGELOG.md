@@ -12,6 +12,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   that way. Parts that the model's own file lists under `<exclude>` aren't checked against each other.
 - How low a hand can go is no longer decided by the nearest place that the arm can reach, where its own base
   may be in the way. The ViperX 300 S held cubes by their upper edge because of that, and lost most of them.
+- The check gives the right distance for arms that can only point straight down close to the table, such as
+  the Hiwonder NexArm. It said 20 cm where 25 cm is possible.
 - A thing that is too low for a hand is refused with the reason. Before, the fingers closed above it.
 - An arm is no longer refused because its open hand would hit its own base, if the hand fits when it is
   turned.

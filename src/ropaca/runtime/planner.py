@@ -30,6 +30,9 @@ GRIP_DEPTH = 0.025
 # five or six joints needs up to 7. One with more can also swing its elbow, which takes long.
 GENTLE = 10
 
+# Millimetres. From here the hand goes down until it touches something, to see how low it can get.
+DESCENT = 50
+
 # How many openings to look at while the gripper closes. A finger that swings is lowest halfway.
 CLOSING = 30
 
@@ -60,20 +63,24 @@ class Planner:
         That depends on the hand alone. Close to the arm its own base can also be in the way, so
         this is the best of many distances.
         """
-        down, home = frames.pointing_down(0), self.robot.home
-        lowest = 0.05
-        for distance in np.arange(0.05, self.kinematics.furthest(), 0.05):
+
+        def pose(distance: float, height: float) -> Pose:
+            return Pose(position=(distance, 0, height), rotation=frames.pointing_down(0))
+
+        lowest = DESCENT
+        for distance in np.arange(0.05, self.kinematics.furthest(), 0.05).tolist():
             try:
-                posture = self.reach(Pose(position=(distance, 0, 0.1), rotation=down), home, 1)
-                for height in np.arange(0, lowest, 0.001):
-                    pose = Pose(position=(distance, 0, height), rotation=down)
-                    posture = self.kinematics.reach(pose, posture, tilt=self.tilt, turn=TURN)
-                    if self.free_to_move(posture, 1, 0) is None:
-                        lowest = float(height)
+                posture = self.reach(pose(distance, lowest / 1000), self.robot.home, gripper=1)
+                while lowest > 0:
+                    lower = pose(distance, (lowest - 1) / 1000)
+                    posture = self.kinematics.reach(lower, posture, tilt=self.tilt, turn=TURN)
+                    if self.free_to_move(posture, 1, 0):
                         break
+                    lowest -= 1
             except (Refused, OutOfReach):
                 continue
-        return lowest + SPARE
+        # If it can't come down anywhere, that has another reason, which a movement will tell.
+        return (lowest / 1000 if lowest < DESCENT else 0) + SPARE
 
     def reach(self, pose: Pose, start: Array, gripper: float) -> Array:
         """Joint angles for a pose. Raises Refused if there are none that are safe."""
