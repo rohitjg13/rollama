@@ -38,6 +38,9 @@ type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
 # Seconds that a stop gets before a second Ctrl+C may end the whole program.
 AGAIN = 2.0
 
+# Why a trial that was cut short doesn't count.
+TEST_STOPPED = "The test was stopped."
+
 # What `ropaca demo` shows, with the seed that sets the table.
 DEMO: tuple[tuple[str, Params, int], ...] = (
     ("wave", {"times": 2, "speed": 1.0}, 0),
@@ -123,7 +126,7 @@ def test(
     helpers = multiprocessing.get_context("spawn")
     over = helpers.Event()
     with (
-        _stoppable() as stop,
+        _stoppable(_end_helpers) as stop,
         ProcessPoolExecutor(at_once, helpers, _trials_end_with, (over,)) as pool,
     ):
         options = [
@@ -141,6 +144,10 @@ def test(
                 break
             ended = trial.result()
             say(f"  {number:>3}  run {ended.id:<5} {_short(ended)}")
+    if stop.is_set():
+        for run in list(recorder.newest()):
+            if run.test == began and run.result is None:
+                recorder.leave_out(run.id, TEST_STOPPED)
     runs = sorted((run for run in recorder.newest() if run.test == began), key=lambda run: run.seed)
     recorder.tidy()
     if json:
@@ -349,8 +356,12 @@ def _mujocos_log_apart() -> Iterator[None]:
         sys.stdout = python
 
 
+def _interrupt() -> None:
+    raise KeyboardInterrupt
+
+
 @contextlib.contextmanager
-def _stoppable() -> Iterator[threading.Event]:
+def _stoppable(end: Callable[[], None] = _interrupt) -> Iterator[threading.Event]:
     """Ctrl+C, `kill` and closing the terminal stop the arm.
 
     If that hasn't worked after two seconds, doing it again ends the program. Before that it does
@@ -364,7 +375,7 @@ def _stoppable() -> Iterator[threading.Event]:
             return
         last = time.monotonic()
         if stop.is_set():
-            raise KeyboardInterrupt
+            end()
         stop.set()
 
     wanted = ("SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT")  # Windows doesn't have the last two
@@ -390,6 +401,14 @@ def _deaf_to_ctrl_c() -> Iterator[None]:
         signal.signal(signal.SIGINT, before)
 
 
+def _end_helpers() -> None:
+    """An exception would interrupt the pool while it waits for its thread. Python 3.12 then takes
+    that thread for finished, nobody tells the helpers to end, and the program waits for ever.
+    """
+    for helper in multiprocessing.active_children():
+        helper.kill()
+
+
 _over: Event  # only helpers have it. It is set when the test ends early
 
 
@@ -406,7 +425,7 @@ def _trial(arm: str, name: str, params: Params, options: Options) -> Run:
     folder, skill = library.skill(name)
     ended = runtime.simulate(arm, _cached_arm(arm), folder, skill, params, options, stop=_over)
     if ended.result and ended.result.code == "stopped_by_user":
-        recorder.leave_out(ended.id, "The test was stopped.")
+        recorder.leave_out(ended.id, TEST_STOPPED)
     return ended
 
 

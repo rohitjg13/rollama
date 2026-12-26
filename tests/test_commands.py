@@ -17,6 +17,7 @@ from typer.testing import CliRunner, Result
 from conftest import SHORTER, changed_skill
 from ropaca import recorder
 from ropaca.cli import app
+from ropaca.cli.commands import AGAIN
 from ropaca.schemas.skill import RESERVED_OPTIONS
 
 SKETCH = str(Path(__file__).parent / "arms/sketch")
@@ -223,6 +224,32 @@ def test_holding_ctrl_c_down_is_like_pressing_it_once() -> None:
     assert process.returncode == 130
     assert "Traceback" not in rest
     assert "Aborted" not in rest
+
+
+def test_a_second_ctrl_c_ends_a_test_whose_helpers_do_not_react() -> None:
+    command = Path(sys.executable).with_name("ropaca")
+    process = subprocess.Popen(
+        [command, "test", "wave", "--trials", "500"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    assert process.stdout
+    for line in process.stdout:
+        if re.match(r" +1  run", line):
+            break
+    find = ["pgrep", "-f", "-P", str(process.pid), "spawn_main"]
+    for helper in subprocess.check_output(find, text=True).split():
+        os.kill(int(helper), signal.SIGSTOP)
+    process.send_signal(signal.SIGINT)
+    time.sleep(AGAIN + 0.1)
+    assert process.poll() is None
+    process.send_signal(signal.SIGINT)
+    rest, _ = process.communicate(timeout=10)
+    assert process.returncode == 130
+    assert "Traceback" not in rest
+    done, tried = map(int, re.findall(r"simulated: (\d+) of (\d+)", rest)[0])
+    assert 0 < done == tried < 500  # what was cut short isn't the skill's fault
 
 
 def test_a_replay_that_was_stopped_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
