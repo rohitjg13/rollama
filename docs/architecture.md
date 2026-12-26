@@ -11,7 +11,8 @@ It describes the whole design, and only part of that exists:
 | Simulated arms, cameras and the live view | Built |
 | Kinematics and smooth movements | Built |
 | Finding coloured objects in a camera image | Built |
-| Safety layer, runtime, commands | Being built |
+| Safety layer | Built |
+| Runtime, commands | Being built |
 | Real arms, firmware, calibration, learned skills, registry | Planned |
 
 ## The core rule
