@@ -62,6 +62,7 @@ described in one file, and [this example](tests/arms/sketch/profile.yaml) shows 
 - **Make every skill work on every arm.** Skills that use a neural network often need fine-tuning on a
   new arm.
 - **Replace a power switch.** rollama will limit what an arm does, but it isn't a safety system.
+  [Read more](SAFETY.md).
 
 ## Read more
 
