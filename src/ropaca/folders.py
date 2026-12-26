@@ -23,3 +23,11 @@ def built_in(kind: str) -> Path:
     packed = Path(__file__).parent / "built_in" / kind
     # In a copy of the repository they are at the top, where people look for them.
     return packed if packed.is_dir() else Path(__file__).parents[2] / kind
+
+
+def write(file: Path, text: str) -> None:
+    """All at once, so that a crash can't leave half a file."""
+    file.parent.mkdir(parents=True, exist_ok=True)
+    new = file.with_suffix(".new")
+    new.write_text(text, encoding="utf-8")
+    new.replace(file)

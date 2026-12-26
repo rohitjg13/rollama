@@ -53,7 +53,7 @@ def of_servos(sketch: Robot) -> Rig:
     backend = SerialBus(
         arm.robot,
         "/dev/fake",
-        arm.calibration,
+        arm.encoders,
         open_port=lambda name: arm.servos,
         clock=arm.servos.clock,
     )

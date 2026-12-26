@@ -185,7 +185,4 @@ def _new_folder() -> Path:
 
 
 def _save(run: Run) -> None:
-    file = _runs() / str(run.id) / RECORD
-    new = file.with_suffix(".new")
-    new.write_text(run.model_dump_json(indent=1), encoding="utf-8")
-    new.replace(file)  # all at once, so that a crash can't leave half a file
+    folders.write(_runs() / str(run.id) / RECORD, run.model_dump_json(indent=1))

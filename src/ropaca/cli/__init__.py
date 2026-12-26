@@ -9,7 +9,7 @@ from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "calibrate", "control", "doctor", "finetune", "flash", "profile", "publish", "pull", "record",
+    "calibrate", "control", "finetune", "flash", "profile", "publish", "pull", "record",
     "report", "rm", "search", "setup", "show", "skill", "stop", "submit", "update",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
@@ -49,9 +49,12 @@ for _name, _help in (
     )
 
 Arm = Annotated[
-    str,
+    str | None,
     typer.Option(
-        envvar=f"{APP_NAME.upper()}_ARM", help="The arm to use: its name, or a profile's folder."
+        envvar=f"{APP_NAME.upper()}_ARM",
+        help="The arm to use: its name, or a profile's folder. Without this, the arm that you "
+        "set up, or else a simulated SO-101.",
+        show_default=False,
     ),
 ]
 Json = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
@@ -77,7 +80,7 @@ def root(
 
 
 @app.command()
-def demo(arm: Arm = "so101", headless: Headless = False) -> None:
+def demo(arm: Arm = None, headless: Headless = False) -> None:
     """Watch a simulated arm do a few things. It needs no robot."""
     from ropaca.cli import commands
 
@@ -85,7 +88,7 @@ def demo(arm: Arm = "so101", headless: Headless = False) -> None:
 
 
 @app.command("list")
-def list_skills(arm: Arm = "so101", json: Json = False) -> None:
+def list_skills(arm: Arm = None, json: Json = False) -> None:
     """List the skills, and whether they suit your arm."""
     from ropaca.cli import commands
 
@@ -95,7 +98,7 @@ def list_skills(arm: Arm = "so101", json: Json = False) -> None:
 @app.command()
 def check(
     skill: Annotated[str, typer.Argument(help="A skill's name, or the path of its folder.")],
-    arm: Arm = "so101",
+    arm: Arm = None,
     json: Json = False,
 ) -> None:
     """Check whether a skill suits your arm. Nothing moves."""
@@ -131,6 +134,19 @@ def replay(
     from ropaca.cli import commands
 
     commands.replay(run, headless=headless)
+
+
+@app.command()
+def doctor(
+    config: Annotated[
+        bool, typer.Option("--config", help="Show every setting, and where it comes from.")
+    ] = False,
+    json: Json = False,
+) -> None:
+    """Check your computer and your arm. Nothing moves."""
+    from ropaca.cli import commands
+
+    commands.settings(json=json) if config else commands.doctor(json=json)
 
 
 def main() -> None:

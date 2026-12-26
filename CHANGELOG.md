@@ -7,6 +7,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - An arm can turn in simulation even if its model lets the base overlap with the part above it. Models of
   homemade arms often do.
 - A fifth arm for `pick-cube` in simulation: the ReactorX-200.
+- `ropaca doctor` checks your computer, and once an arm is set up also its cable, servos, voltage and
+  calibration. Nothing moves. With `--config` it shows each setting and where it comes from.
 
 ## 0.2.0, 27 December 2026
 

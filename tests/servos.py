@@ -6,12 +6,13 @@ https://docs.waveshare.com/Memory_Map_Explanation/ST_Servo_Memory_Map_Explanatio
 """
 
 import math
+import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from ropaca.robot import Robot
 from ropaca.schemas import Profile
-from ropaca.serial_bus import Calibration
+from ropaca.serial_bus import Encoders
 
 TURN = 4096  # steps in one turn
 FASTEST = 3400.0  # steps a second
@@ -49,7 +50,7 @@ KEPT = 40  # what comes before this address survives without power, if it was wr
 
 
 class Clock:
-    """Time that only passes when someone waits. For real time, use `RealClock`."""
+    """Time that only passes when someone waits."""
 
     def __init__(self) -> None:
         self.now = 100.0
@@ -59,6 +60,16 @@ class Clock:
 
     def sleep(self, seconds: float) -> None:
         self.now += seconds
+
+
+class RealClock(Clock):
+    """A fake arm on a port that other programs can open has to keep to real time."""
+
+    def __call__(self) -> float:
+        return time.monotonic()
+
+    def sleep(self, seconds: float) -> None:
+        time.sleep(seconds)
 
 
 @dataclass
@@ -251,7 +262,7 @@ class ServoArm:
     """A fake arm that is ready for ropaca, and stands in its home pose with its gripper closed."""
 
     robot: Robot
-    calibration: Calibration
+    encoders: Encoders
     servos: Servos
 
     @classmethod
@@ -262,8 +273,11 @@ class ServoArm:
         for i, part in enumerate((*data["joints"], data["gripper"]), 1):
             part["actuator"] = {"type": "bus_servo", "id": i, "model": "sts3215"}
         data["joints"][1]["reversed"] = True
-        robot = Robot(Profile.model_validate(data), robot.file)
+        return cls.of(Robot(Profile.model_validate(data), robot.file), clock)
 
+    @classmethod
+    def of(cls, robot: Robot, clock: Clock | None = None) -> "ServoArm":
+        """For an arm whose profile already has servos with the IDs 1 to 6."""
         servos, zeros = Servos(range(1, len(robot.joints) + 2), clock), []
         for i, joint in enumerate(robot.profile.joints):
             servo, sign = servos[i + 1], -1 if joint.reversed else 1
@@ -276,7 +290,7 @@ class ServoArm:
         servos[len(zeros) + 1].place = 2700  # closed. It opens by counting backwards
         for servo in servos.servos.values():
             servo.move(0)
-        return cls(robot, Calibration(zeros, closed=2700, open=1500), servos)
+        return cls(robot, Encoders(zeros, closed=2700, open=1500), servos)
 
 
 def steps(radians: float) -> float:

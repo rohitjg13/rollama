@@ -58,6 +58,13 @@ def open_port(name: str) -> Port:
     raise OSError(f"There is no arm on {name}. Is its USB cable plugged in?")
 
 
+def ports() -> dict[str, str]:
+    """The names of the serial ports on USB, and what is plugged in there."""
+    from serial.tools import list_ports
+
+    return {port.device: port.description for port in sorted(list_ports.comports()) if port.vid}
+
+
 class Bus:
     def __init__(self, port: Port, clock: Callable[[], float] = now) -> None:
         self._port, self._clock = port, clock

@@ -20,7 +20,8 @@ from typing import Annotated, Any
 
 import typer
 
-from ropaca import APP_NAME, folders, library, matcher, recorder
+from ropaca import APP_NAME, folders, library, matcher, own, recorder
+from ropaca import doctor as ropaca_doctor
 from ropaca.cli import Arm, Headless, Json, words
 from ropaca.library import NotFound
 from ropaca.matcher import Level, Trials
@@ -34,6 +35,9 @@ from ropaca.sim import Simulation
 
 type Params = Mapping[str, ParamValue]
 type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
+
+USUAL = "so101"
+ARM_VARIABLE = f"{APP_NAME.upper()}_ARM"
 
 # Seconds that a stop gets before a second Ctrl+C may end the whole program.
 AGAIN = 2.0
@@ -59,7 +63,7 @@ def run(
     skill: Skill,
     params: Params,
     *,
-    arm: Arm = "so101",
+    arm: Arm = None,
     sim: Annotated[bool, typer.Option("--sim", help="Use a simulated arm.")] = False,
     seed: Seed = None,
     headless: Headless = False,
@@ -67,6 +71,7 @@ def run(
     json: Json = False,
 ) -> None:
     say: Callable[[str], None] = _nothing if quiet or json else typer.echo
+    arm = _which(arm)
     robot = _arm(arm)
     _refuse_unless_it_fits(skill, robot, say)
     seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
@@ -102,7 +107,7 @@ def test(
     skill: Skill,
     params: Params,
     *,
-    arm: Arm = "so101",
+    arm: Arm = None,
     trials: Annotated[int, typer.Option(min=1, help="How often to try.")] = 20,
     seed: Seed = None,
     true_positions: Annotated[
@@ -116,6 +121,7 @@ def test(
     json: Json = False,
 ) -> None:
     say: Callable[[str], None] = _nothing if json else typer.echo
+    arm = _which(arm)
     robot = _arm(arm)
     _refuse_unless_it_fits(skill, robot, say)
     first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
@@ -162,7 +168,8 @@ def test(
     raise typer.Exit(words.FAILED if all(ended.invalid for ended in runs) else words.WORKED)
 
 
-def demo(arm: str, *, headless: bool) -> None:
+def demo(arm: str | None, *, headless: bool) -> None:
+    arm = _which(arm)
     robot = _arm(arm)
     codes = []
     for name in dict.fromkeys(name for name, _, _ in DEMO):
@@ -193,8 +200,8 @@ def demo(arm: str, *, headless: bool) -> None:
     raise typer.Exit(max(codes))
 
 
-def list_skills(arm: str, *, json: bool) -> None:
-    robot = _arm(arm)
+def list_skills(arm: str | None, *, json: bool) -> None:
+    robot = _arm(_which(arm))
     found = []
     for name in library.skills():
         _, skill = library.skill(name)
@@ -209,7 +216,8 @@ def list_skills(arm: str, *, json: bool) -> None:
         typer.echo(f"  {skill.name:<14} {level:<15} {skill.description}")
 
 
-def check(name: str, arm: str, *, json: bool) -> None:
+def check(name: str, arm: str | None, *, json: bool) -> None:
+    arm = _which(arm)
     robot = _arm(arm)
     _, skill = _skill(name)
     checks = _compare(robot, skill)
@@ -259,6 +267,36 @@ def replay(number: int, *, headless: bool) -> None:
     typer.echo(words.ending(ended))
 
 
+def doctor(*, json: bool) -> None:
+    checks = []
+    for each in ropaca_doctor.examine():
+        checks.append(each)
+        if not json:
+            typer.echo(words.table([each]))
+    if json:
+        typer.echo(_json([{"name": c.name, "ok": c.ok, "text": c.text} for c in checks]))
+    raise typer.Exit(words.WORKED if all(each.ok for each in checks) else words.HARDWARE)
+
+
+def settings(*, json: bool) -> None:
+    config = _config()
+    chosen = os.environ.get(ARM_VARIABLE)
+    home = f"{APP_NAME.upper()}_HOME"
+    here, default = str(own.config_file()), "the default"
+    found = [
+        ("files", str(folders.data()), home if home in os.environ else default),
+        ("arm", _which(chosen), ARM_VARIABLE if chosen else here if config else default),
+    ]
+    if config:
+        found.append(("port", config.port, here))
+        found += [(f"{role} camera", str(it), here) for role, it in config.cameras.items()]
+    if json:
+        typer.echo(_json([{"name": n, "value": v, "from": where} for n, v, where in found]))
+        return
+    for name, value, where in found:
+        typer.echo(f"  {name:<14} {value}  (from {where})")
+
+
 # --- Parts that several commands need ---
 
 
@@ -270,6 +308,21 @@ def _json(data: object) -> str:
     import json
 
     return json.dumps(data, indent=1)
+
+
+def _config() -> own.Config | None:
+    try:
+        return own.config()
+    except FileError as error:
+        raise words.stop(str(error), words.WRONG_USAGE) from None
+
+
+def _which(arm: str | None) -> str:
+    """The arm that was asked for, or that is set up, or else the usual one."""
+    if arm:
+        return arm
+    config = _config()
+    return config.arm if config else USUAL
 
 
 def _arm(name: str) -> Robot:

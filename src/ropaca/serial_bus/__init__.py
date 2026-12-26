@@ -12,7 +12,7 @@ from ropaca.schemas.profile import BusServo
 from ropaca.serial_bus.bus import Bus, NoAnswer, Port, open_port
 from ropaca.types import JointTargets, RobotInfo, RobotState, StopMode, now
 
-__all__ = ["Calibration", "SerialBus"]
+__all__ = ["Encoders", "SerialBus"]
 
 TURN = 4096  # steps
 
@@ -48,7 +48,7 @@ CALIBRATE = "Calibrate the arm again."
 
 
 @dataclass(frozen=True)
-class Calibration:
+class Encoders:
     """Where the encoders of one particular arm stand. In steps from an encoder's own beginning,
     so it stays right if another program gives a servo another offset."""
 
@@ -87,12 +87,12 @@ class SerialBus:
         self,
         robot: Robot,
         port: str,
-        calibration: Calibration,
+        encoders: Encoders,
         *,
         open_port: Callable[[str], Port] = open_port,
         clock: Callable[[], float] = now,
     ) -> None:
-        self._robot, self._name, self._calibration = robot, port, calibration
+        self._robot, self._name, self._encoders = robot, port, encoders
         self._open_port, self._clock = open_port, clock
         self._bus: Bus | None = None
         self._servos: tuple[_Servo, ...] = ()
@@ -136,6 +136,13 @@ class SerialBus:
         *joints, opening = values
         return RobotState(time, np.array(joints), opening, False, np.array(load), tuple(problems))
 
+    def vitals(self) -> tuple[float, int]:
+        """The lowest voltage and the highest temperature, in °C, of all servos."""
+        with self._cable() as bus:
+            states = bus.read(self._numbers, *STATE).values()
+        volts = min(_number(state, VOLTAGE, 1) for state in states) / 10
+        return volts, max(_number(state, HEAT, 1) for state in states)
+
     def write(self, targets: JointTargets) -> None:
         values = (*targets.joints, targets.gripper)
         with self._cable() as bus:
@@ -178,7 +185,7 @@ class SerialBus:
 
     def _get_to_know(self) -> Iterator[_Servo]:
         """Checks that these are the right servos, and that no target can surprise anyone."""
-        profile, at = self._robot.profile, self._calibration
+        profile, at = self._robot.profile, self._encoders
         # Name, actuator, steps at 0, range, steps for each radian, and speed.
         parts: list[tuple[str, object, int, tuple[float, float], float, float]] = []
         for joint, zero in zip(profile.joints, at.zeros, strict=True):

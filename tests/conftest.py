@@ -1,6 +1,9 @@
+import contextlib
 import os
 import shutil
 import sys
+import threading
+from collections.abc import Iterator
 from pathlib import Path
 
 import hypothesis
@@ -8,6 +11,8 @@ import pytest
 
 from ropaca import library
 from ropaca.robot import Robot
+from ropaca.serial_bus import bus
+from servos import RealClock, ServoArm
 
 # Typer looks for this when it is imported, and then writes in colour even if nobody is looking.
 os.environ.pop("GITHUB_ACTIONS", None)
@@ -40,6 +45,35 @@ def changed_skill(folder: Path, name: str, *changes: tuple[str, str], file: str)
 def sketch() -> Robot:
     """A made-up arm, so that the tests don't depend on anyone's real one."""
     return Robot.load(SKETCH)
+
+
+@pytest.fixture
+def plugged_in(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, ServoArm]]:
+    """The name of a serial port with a fake SO-101 on it, and what happens at its end."""
+    if sys.platform == "win32":
+        pytest.skip("on Windows, only real devices have a serial port")
+    import pty
+    import tty
+
+    monkeypatch.setattr(bus, "BAUD", 115200)  # macOS refuses more for a port that isn't real
+    ours, theirs = pty.openpty()
+    tty.setraw(theirs)
+    arm = ServoArm.of(library.arm("so101"), RealClock())
+
+    def answer() -> None:
+        while (data := os.read(ours, 1000)) != b"end":
+            with contextlib.suppress(OSError):  # it was unplugged
+                arm.servos.write(data)
+                arm.servos.clock.sleep(0.001)
+                os.write(ours, arm.servos.read(1000))
+
+    thread = threading.Thread(target=answer)
+    thread.start()
+    yield os.ttyname(theirs), arm
+    os.write(theirs, b"end")
+    thread.join()
+    os.close(ours)
+    os.close(theirs)
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

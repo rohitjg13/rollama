@@ -1,9 +1,6 @@
 """An arm made of servos, when things go wrong. That it moves at all is in test_backends.py."""
 
-import os
-import sys
-import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import replace
 
 import numpy as np
@@ -28,7 +25,6 @@ from servos import (
     TORQUE,
     TURN,
     VOLTAGE,
-    Clock,
     ServoArm,
 )
 
@@ -54,7 +50,7 @@ def backend_for(arm: ServoArm) -> SerialBus:
     return SerialBus(
         arm.robot,
         "/dev/fake",
-        arm.calibration,
+        arm.encoders,
         open_port=lambda name: arm.servos,
         clock=arm.servos.clock,
     )
@@ -122,7 +118,7 @@ def test_an_arm_that_is_not_as_expected(
 def test_any_encoder_with_any_offset(sketch: Robot, zero: int, offset: int, part: float) -> None:
     """Either ropaca knows where the joint is and turns it the right way, or it refuses."""
     arm = ServoArm.like(sketch)
-    arm.calibration = replace(arm.calibration, zeros=(zero, *arm.calibration.zeros[1:]))
+    arm.encoders = replace(arm.encoders, zeros=(zero, *arm.encoders.zeros[1:]))
     low, high = arm.robot.limits[0] / (2 * np.pi) * TURN
     servo = arm.servos[1]
     servo.place = zero + low + part * (high - low)
@@ -322,56 +318,12 @@ def test_a_dip_in_the_voltage(arm: ServoArm, sketch: Robot) -> None:
 # --- A real serial port -----------------------------------------------------------------------
 
 
-class RealClock(Clock):
-    """A fake arm on a port that other programs can open has to keep to real time."""
-
-    def __call__(self) -> float:
-        import time
-
-        return time.monotonic()
-
-    def sleep(self, seconds: float) -> None:
-        import time
-
-        time.sleep(seconds)
-
-
-@pytest.fixture
-def port(sketch: Robot, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, ServoArm]]:
-    """The name of a port with a fake arm behind it."""
-    if sys.platform == "win32":
-        pytest.skip("Windows has no ports that aren't real")
-    import pty
-    import tty
-
-    monkeypatch.setattr(bus, "BAUD", 115200)  # macOS refuses more for a port that isn't real
-    ours, theirs = pty.openpty()
-    tty.setraw(theirs)
-    arm = ServoArm.like(sketch, RealClock())
-
-    def answer() -> None:
-        while data := os.read(ours, 1000):
-            if data == b"end":
-                return
-            arm.servos.write(data)
-            arm.servos.clock.sleep(0.001)
-            os.write(ours, arm.servos.read(1000))
-
-    thread = threading.Thread(target=answer)
-    thread.start()
-    yield os.ttyname(theirs), arm
-    os.write(theirs, b"end")
-    thread.join()
-    os.close(ours)
-    os.close(theirs)
-
-
-def test_through_a_real_port(port: tuple[str, ServoArm]) -> None:
-    name, arm = port
-    backend = SerialBus(arm.robot, name, arm.calibration)
-    assert backend.connect().description == f"Sketch test arm on {name}"
+def test_through_a_real_port(plugged_in: tuple[str, ServoArm]) -> None:
+    name, arm = plugged_in
+    backend = SerialBus(arm.robot, name, arm.encoders)
+    assert backend.connect().description == f"SO-101 on {name}"
     with pytest.raises(OSError, match="Another program is using the arm"):
-        SerialBus(arm.robot, name, arm.calibration).connect()
+        SerialBus(arm.robot, name, arm.encoders).connect()
     backend.enable()
     goal = JointTargets(arm.robot.home + 0.2, 1)
     for _ in range(25):
