@@ -1,0 +1,48 @@
+<!-- A made-up arm for tests, drawn from plain shapes. Its frames are awkward on purpose: it points along
+     its own +y, its first axis is 30 mm away from its origin, and it sits 10 mm too high. -->
+<mujoco model="sketch">
+  <compiler angle="degree"/>
+  <default>
+    <geom density="500" rgba="0.36 0.42 0.50 1"/>
+    <joint damping="0.3" armature="0.005"/>
+    <default class="soft">
+      <geom rgba="0.95 0.62 0.22 1" friction="1.2 0.01 0.0001"/>
+    </default>
+  </default>
+  <worldbody>
+    <body name="foot" pos="0 0.03 0.01">
+      <geom type="cylinder" size="0.045 0.02" pos="0 0 0.02"/>
+      <body name="turret" pos="0 0 0.045">
+        <joint name="waist" axis="0 0 1" range="-150 150"/>
+        <geom type="cylinder" size="0.03 0.0225" pos="0 0 0.0225"/>
+        <body name="upper" pos="0 0 0.055">
+          <joint name="shoulder" axis="-1 0 0" range="-60 100"/>
+          <geom type="capsule" size="0.014" fromto="0 0 0.01 0 0 0.12"/>
+          <body name="lower" pos="0 0 0.13">
+            <joint name="elbow" axis="-1 0 0" range="-90 100"/>
+            <geom type="capsule" size="0.012" fromto="0 0.012 0 0 0.115 0"/>
+            <body name="wrist" pos="0 0.13 0">
+              <joint name="wrist" axis="-1 0 0" range="-100 120"/>
+              <geom type="capsule" size="0.011" fromto="0 0 0 0 0.018 0"/>
+              <body name="hand" pos="0 0.03 0">
+                <joint name="roll" axis="0 1 0" range="-170 170"/>
+                <geom type="box" size="0.036 0.010 0.011" pos="0 0.012 0"/>
+                <body name="left" pos="0.003 0.022 0">
+                  <joint name="left_finger" type="slide" axis="1 0 0" range="0 0.032" damping="5"/>
+                  <geom class="soft" type="box" size="0.003 0.024 0.008" pos="0 0.024 0"/>
+                </body>
+                <body name="right" pos="-0.003 0.022 0">
+                  <joint name="right_finger" type="slide" axis="-1 0 0" range="0 0.032" damping="5"/>
+                  <geom class="soft" type="box" size="0.003 0.024 0.008" pos="0 0.024 0"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <equality>
+    <joint joint1="right_finger" joint2="left_finger"/>
+  </equality>
+</mujoco>

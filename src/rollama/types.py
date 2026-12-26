@@ -1,0 +1,84 @@
+"""What the parts of the runtime hand to each other. Metres, radians and seconds, always."""
+
+from dataclasses import dataclass
+from typing import Literal, Protocol
+
+import numpy as np
+from numpy.typing import NDArray
+
+type Array = NDArray[np.float64]
+type StopMode = Literal["hold", "release"]
+
+# Seconds between two commands to the arm. One tick reads, interpolates, checks and sends.
+TICK = 0.02
+
+
+@dataclass(frozen=True)
+class JointTargets:
+    joints: Array  # from the base to the gripper, in the profile's order
+    gripper: float  # 0 is closed, 1 is open
+
+
+@dataclass(frozen=True)
+class RobotState:
+    time: float  # from a clock that never jumps. In a simulation, simulated time
+    joints: Array
+    gripper: float
+    # True if these are only the last commands, as with hobby servos. Never proof that it moved.
+    estimated: bool = False
+    # How hard each motor works, from 0 to 1, with the gripper last. None if the arm can't tell.
+    load: Array | None = None
+    # Faults the hardware reports, in plain language, such as "the elbow servo is too hot".
+    problems: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class RobotInfo:
+    description: str
+    simulated: bool
+
+
+class Backend(Protocol):
+    """One kind of arm, real or simulated. Only the safety layer may hold one."""
+
+    def connect(self) -> RobotInfo: ...
+
+    def enable(self) -> None:
+        """Let the motors hold their position. The arm must not move."""
+
+    def read(self) -> RobotState: ...
+
+    def write(self, targets: JointTargets) -> None:
+        """Called once in every tick. A simulation moves on by one tick here."""
+
+    def stop(self, mode: StopMode) -> None: ...
+
+    def disconnect(self) -> None: ...
+
+
+@dataclass(frozen=True)
+class Lens:
+    """How a camera turns directions into pixels, in OpenCV's terms."""
+
+    width: int
+    height: int
+    fx: float
+    fy: float
+    cx: float
+    cy: float
+    distortion: tuple[float, ...] = ()
+
+
+@dataclass(frozen=True)
+class View:
+    """One picture, and where it was taken from."""
+
+    image: NDArray[np.uint8]  # RGB, height x width x 3
+    time: float  # when it was taken, on the same clock as RobotState.time
+    lens: Lens
+    position: Array  # of the camera, in the base frame
+    rotation: Array  # 3x3, from the camera's frame (+z into the scene, +y down) to the base frame
+
+
+class Camera(Protocol):
+    def take(self) -> View: ...

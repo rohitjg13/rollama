@@ -12,6 +12,8 @@ classifiers = [
   "Private :: Do Not Upload", # remove when the first PyPI release is approved
 ]
 dependencies = [
+    "mujoco>=4.2",
+    "numpy>=2.0",
     "packaging>=24.0",
     "pydantic>=2.10",
     "pyyaml>=6.0.2",
@@ -53,6 +55,10 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PTH", "RUF", "C4", "PT"]
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src", "tests", "deploy", "scripts"]
+
+[[tool.mypy.overrides]]
+module = "mujoco.*"
+ignore_missing_imports = true
 
 [dependency-groups]
 dev = [

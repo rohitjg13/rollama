@@ -56,6 +56,14 @@ def read[T](path: Path, adapter: TypeAdapter[T]) -> T:
         raise FileError(*sorted(problems, key=lambda p: p.line)) from None
 
 
+def mistake_at(path: Path, location: Location, problem: str, fix: str) -> FileError:
+    """An error that only shows up later, such as a joint that the geometry file doesn't have."""
+    root, data = _parse(path)
+    lines = dict(_lines(root))
+    here = _in_file(location, lines)
+    return FileError(Problem(path, lines.get(here, 1), _name(here, data), problem, fix))
+
+
 def _parse(path: Path) -> tuple[yaml.MappingNode, Any]:
     def fail(problem: str, fix: str, line: int = 1) -> FileError:
         return FileError(Problem(path, line, "", problem, fix))
