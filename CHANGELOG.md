@@ -4,6 +4,14 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 ## Not released yet
 
+## 0.2.0, 27 December 2026
+
+Everything still runs in simulation. Untested on hardware.
+
+- Four more simulated arms: the WidowX 250 S, the Franka Panda with seven joints, the Kinova Gen3 lite and the
+  small Koch arm. `pick-cube` runs on the first three without a change. The Koch arm can't reach far enough,
+  and ropaca refuses it with that reason.
+- Known problem: an arm can't turn in simulation if its model lets the base overlap with the part above it.
 - An arm that hangs down under its own weight now still gets where it should be. Before, a soft arm could
   lean on the table with its hand.
 - `ropaca test` no longer hangs if Ctrl+C is pressed a second time while it is stopping.
