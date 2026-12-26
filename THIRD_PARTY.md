@@ -66,5 +66,18 @@ None of these projects endorses ropaca.
   inertia written down, because it came from those meshes too. Contact between the base and the upper arm is
   switched off. They come close but never touch. Masses, joints and collision shapes are the same.
 
+## Kinova Gen3 lite
+
+- **Files:** [`profiles/gen3lite`](profiles/gen3lite), except `profile.yaml`, which was made for ropaca
+- **Source:** Kinova's own ROS 2 packages, folder
+  [`kortex_description`](https://github.com/Kinovarobotics/ros2_kortex/tree/b2aa46b29ae8fadd5b293c57e3500925c61eb8e8/kortex_description)
+- **Revision:** `b2aa46b29ae8fadd5b293c57e3500925c61eb8e8`
+- **Credit:** Kinova inc. and the contributors to ros2_kortex
+- **Licence:** BSD-3-Clause, copyright 2018 Kinova inc. Its text is in
+  [`profiles/gen3lite/LICENSE`](profiles/gen3lite/LICENSE).
+- **Our changes:** The meshes have fewer triangles, so that they take up half the space. No corner moved by more
+  than 1.5 mm. In the URDF file, we added where the meshes are and left out the settings for a real
+  arm's network address and login. Links, joints, limits and masses are the same.
+
 Python packages that ropaca depends on aren't listed. They aren't part of ropaca, and your installer
 downloads them from their own publishers.

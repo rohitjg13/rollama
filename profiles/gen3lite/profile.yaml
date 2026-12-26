@@ -1,0 +1,33 @@
+schema_version: 1
+model: gen3lite
+profile_version: 1.0.0
+display_name: "Kinova Gen3 lite"
+author: ropaca
+license: BSD-3-Clause
+controller: {backend: sim}
+geometry:
+  file: gen3_lite.urdf
+  tool_link: gripper_base_link
+  tool_offset: {xyz_mm: [0, 0, 162.5]}
+joints:
+  - {name: joint_1, limits_deg: [-154.1, 154.1], max_speed_dps: 57.3, max_accel_dps2: 57.3}
+  - {name: joint_2, limits_deg: [-150.1, 150.1], home_deg: -3.4, max_speed_dps: 57.3, max_accel_dps2: 28.6}
+  - {name: joint_3, limits_deg: [-150.1, 150.1], home_deg: 68.8, max_speed_dps: 57.3, max_accel_dps2: 22.9}
+  - {name: joint_4, limits_deg: [-148.3, 148.3], home_deg: 90, max_speed_dps: 57.3, max_accel_dps2: 57.3}
+  - {name: joint_5, limits_deg: [-144.9, 145], home_deg: 107.8, max_speed_dps: 57.3, max_accel_dps2: 572.9}
+  - {name: joint_6, limits_deg: [-148.3, 148.3], home_deg: -90, max_speed_dps: 90, max_accel_dps2: 572.9}
+gripper:
+  type: parallel
+  joint: right_finger_bottom_joint
+  open_deg: 17
+  closed_deg: 44.8
+  max_opening_mm: 97
+  feedback: position_and_load
+cameras:
+  - {role: front, mount: fixed}
+limits:
+  payload_g: 500
+  payload_source: manufacturer
+  max_tool_speed_mps: 0.25
+  workspace_mm: {min: [60, -500, 0], max: [600, 500, 700]}
+stop_mode: hold
