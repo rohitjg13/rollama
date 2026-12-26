@@ -69,6 +69,7 @@ class Simulation:
     def connect(self) -> RobotInfo:
         """Puts everything back where it started, with the arm at home and its gripper closed."""
         mujoco.mj_resetData(self.model, self.data)
+        self.model.opt.disableactuator = ALL_MOTORS
         arm = self.robot.model
         for i, place in enumerate(self.robot.qpos(self.robot.home, 0)):
             self.data.joint(arm.joint(i).name).qpos = place

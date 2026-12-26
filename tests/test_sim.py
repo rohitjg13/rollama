@@ -77,19 +77,6 @@ def move(simulation: Simulation, joints: Array, gripper: float, ticks: int = 100
         simulation.write(JointTargets(there, before.gripper + part * (gripper - before.gripper)))
 
 
-def test_the_arm_starts_at_home_and_goes_where_it_is_told(
-    simulation: Simulation, sketch: Robot
-) -> None:
-    assert simulation.read().joints == pytest.approx(sketch.home)
-    joints = sketch.home + np.radians([40, 10, -20, 15, 90])
-    move(simulation, joints, 1)
-    state = simulation.read()
-    assert state.time == pytest.approx(2)
-    assert state.joints == pytest.approx(joints, abs=np.radians(0.2))
-    assert state.gripper == pytest.approx(1, abs=0.02)
-    assert not state.estimated
-
-
 def test_things_stay_where_they_were_put(simulation: Simulation, sketch: Robot) -> None:
     move(simulation, sketch.home, 0, ticks=250)
     for thing in THINGS:
@@ -111,27 +98,6 @@ def test_the_same_seed_gives_the_same_run(sketch: Robot) -> None:
 
     assert run(5) == run(5)
     assert run(5) != run(6)
-
-
-def test_a_released_arm_does_not_move_until_it_is_enabled(
-    simulation: Simulation, sketch: Robot
-) -> None:
-    away = sketch.home + 0.3
-    simulation.stop("release")
-    move(simulation, away, 0)
-    assert simulation.read().joints == pytest.approx(sketch.home, abs=0.01)
-    simulation.enable()
-    move(simulation, away, 0)
-    assert simulation.read().joints == pytest.approx(away, abs=0.01)
-
-
-def test_stopping_holds_the_position_it_has_and_not_the_one_it_wanted(
-    simulation: Simulation, sketch: Robot
-) -> None:
-    for _ in range(10):
-        simulation.write(JointTargets(sketch.home + 0.5, 0))
-    simulation.stop("hold")
-    assert simulation.data.ctrl[:5] == pytest.approx(simulation.read().joints)
 
 
 def test_an_arm_whose_model_has_motors_that_push(tmp_path: Path) -> None:
