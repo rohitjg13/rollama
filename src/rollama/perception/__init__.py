@@ -103,8 +103,10 @@ def _outlines(view: View, colour: Colour) -> Iterator[Array]:
     # How far each hue is from the middle of the name, either way around the circle of hues.
     low, high = HUES[colour]
     away, most = 180 - abs(180 - abs(hue - (low + high) / 2)), (high - low) / 2
+    coloured = (strong > 0.33) & (other > 0.22)
+    named = coloured & (away <= most)
     # Noise moves the hue a little. Whether the name is right is settled below, for the whole patch.
-    mask = (away < most + 6) & (strong > 0.33) & (other > 0.22)
+    mask = coloured & (away < most + 6)
     contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     for contour in contours:
         hull = cv2.convexHull(contour)
@@ -120,8 +122,9 @@ def _outlines(view: View, colour: Colour) -> Iterator[Array]:
             continue  # a speck, or something with a dent: partly hidden, or two things at once
         inside = cv2.fillConvexPoly(np.zeros((height, width), np.uint8), hull - (left, top), 1) > 0
         patch = slice(top, top + height), slice(left, left + width)
+        # Where one colour fades into another, there is a rim of a third. So the rim isn't enough.
         if (
-            np.median(away[patch][inside]) <= most
+            named[patch][inside].mean() > 0.5
             and np.percentile(saturation[patch][inside], 75) >= PALEST[colour]
         ):
             rays = _rays(view, _edge(image, table, hull[:, 0].astype(float)))

@@ -196,6 +196,18 @@ def test_from_dim_to_overexposed(light: float) -> None:
     check(draw(look(), six(1), light=light), six(1))
 
 
+def test_a_hole_in_a_yellow_arm_is_not_an_orange_cube() -> None:
+    """The rim of the hole is orange, if there is wood behind it."""
+    view = draw(look(), [], "dark wood")
+    wood = np.median(view.image, axis=(0, 1)).tolist()
+    corners = pixels(view, surface(thing("orange", "cube", 0.2, 0, 0.03, 0.4)))
+    middle = int(corners[:, 1].mean())
+    view.image[middle - 30 : middle + 30] = 180, 155, 30
+    hole = cv2.convexHull((16 * corners).round().astype(np.int32))
+    cv2.fillConvexPoly(view.image, hole, wood, cv2.LINE_AA, shift=4)
+    assert find(view, Thing("orange", "cube")) == []
+
+
 def out_of_focus(view: View) -> View:
     return replace(view, image=cv2.GaussianBlur(view.image, (0, 0), 1).astype(np.uint8))
 
