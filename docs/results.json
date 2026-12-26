@@ -1,0 +1,82 @@
+[
+  {
+    "command": "ropaca test pick-cube --object 'red cube' --trials 100 --seed 415233",
+    "skill": "pick-cube",
+    "skill_version": "0.1.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.0.0",
+    "ropaca": "0.1.0.dev0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-26"
+  },
+  {
+    "command": "ropaca test pick-cube --object 'green block' --trials 100 --seed 7012",
+    "skill": "pick-cube",
+    "skill_version": "0.1.0",
+    "params": {
+      "object": "green block",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.0.0",
+    "ropaca": "0.1.0.dev0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-26"
+  },
+  {
+    "command": "ropaca test pick-cube --object 'blue ball' --trials 100 --seed 406229",
+    "skill": "pick-cube",
+    "skill_version": "0.1.0",
+    "params": {
+      "object": "blue ball",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.0.0",
+    "ropaca": "0.1.0.dev0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 0,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-26"
+  },
+  {
+    "command": "ropaca test pick-cube --object 'red cube' --trials 100 --true-positions --seed 988299",
+    "skill": "pick-cube",
+    "skill_version": "0.1.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.0.0",
+    "ropaca": "0.1.0.dev0",
+    "simulated": true,
+    "true_positions": true,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-26"
+  }
+]
