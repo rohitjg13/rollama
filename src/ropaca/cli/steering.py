@@ -1,0 +1,196 @@
+"""Moves an arm by hand, with the keyboard. A joint only turns while its key is held."""
+
+import contextlib
+import math
+import sys
+import threading
+import time
+from collections.abc import Callable
+
+import numpy as np
+import typer
+
+from ropaca import APP_NAME, own
+from ropaca.cli import keys, real, words
+from ropaca.kinematics import Kinematics, plan
+from ropaca.protocol import Refused
+from ropaca.robot import Robot
+from ropaca.runtime.controller import Controller
+from ropaca.runtime.run import held
+from ropaca.safety import SafetyStop
+from ropaca.sim import Simulation
+from ropaca.types import TICK, Array, Backend, JointTargets, now
+
+SPEED = 0.25
+
+# Seconds that one press counts for. A key that is held down repeats itself faster than that, but
+# only after a pause, so one tap is a small nudge.
+HOLD = 0.15
+
+UP, DOWN, RIGHT, LEFT = "\x1b[A", "\x1b[B", "\x1b[C", "\x1b[D"
+
+
+class Steering:
+    """Turns keys into small steps. The safety layer decides how much of each the arm takes."""
+
+    def __init__(self, robot: Robot, clock: Callable[[], float] = now) -> None:
+        self.joint = 0
+        self.over = self.home = self.resting = False
+        self._count, self._clock = len(robot.joints), clock
+        self._fastest = robot.max_speed * SPEED * TICK
+        self._brakes = robot.max_accel * TICK**2 / 2
+        self._grip = TICK / robot.profile.gripper.seconds_to_close / 2
+        self._pressed = ("", -math.inf)
+        self._before: JointTargets | None = None
+
+    def begin(self) -> None:
+        """Start from an arm that stands still, wherever something else has moved it."""
+        self.home, self._before = False, None
+
+    def press(self, key: str) -> None:
+        """Called from the thread that reads the keyboard."""
+        if key in (UP, DOWN, LEFT, RIGHT):
+            self._pressed = (key, self._clock())
+        elif key == "\t":
+            self.joint = (self.joint + 1) % self._count
+        elif key.isdecimal() and 1 <= int(key) <= self._count:
+            self.joint = int(key) - 1
+        elif key == "h":
+            self.home = True
+        elif key == "q":
+            self.over = True
+
+    def step(self, sent: JointTargets) -> JointTargets:
+        """The next target, a little past the last one. Without a key, the arm slows down."""
+        key, when = self._pressed
+        if self._clock() - when > HOLD or self.over or self.home:
+            key = ""
+        wish = np.zeros(self._count)
+        wish[self.joint] = {RIGHT: 1, LEFT: -1}.get(key, 0) * self._fastest[self.joint]
+        last = sent.joints - self._before.joints if self._before else wish * 0
+        self._before = sent
+        step = np.clip(wish, last - self._brakes, last + self._brakes)
+        gripper = sent.gripper + {UP: self._grip, DOWN: -self._grip}.get(key, 0)
+        self.resting = not (step.any() or key)
+        return JointTargets(sent.joints + step, min(max(gripper, 0.0), 1.0))
+
+
+def control(
+    robot: Robot,
+    config: own.Config | None,
+    stop: threading.Event,
+    show: Callable[[Simulation], contextlib.AbstractContextManager[object]],
+) -> None:
+    """`config` is None for a simulated arm, and `show` is for people who want to watch that."""
+    names = [joint.name.replace("_", " ") for joint in robot.profile.joints]
+    steering, line = Steering(robot), _Line()
+    backend: Backend
+    watching: contextlib.AbstractContextManager[object] = contextlib.nullcontext()
+    if config:
+        backend, _ = real.ready(robot, config)
+    else:
+        backend = simulation = Simulation(robot, ())
+        watching = show(simulation)
+    typer.echo(_help(names, robot, config))
+    if config:
+        real.ask_to_begin()
+
+    def key(pressed: str) -> None:
+        stop.set() if pressed == " " else steering.press(pressed)
+
+    due = now()
+
+    def tick(controller: Controller) -> bool:
+        """After every step. Whether to go on steering."""
+        nonlocal due
+        if not config:  # a simulation is as fast as the computer allows
+            due = max(due + TICK, now())
+            time.sleep(max(0.0, due - now()))
+        state = controller.state
+        degrees = math.degrees(state.joints[steering.joint])
+        line.show(
+            f"  {steering.joint + 1} {names[steering.joint]:<16}{degrees:6.0f}°"
+            f"    gripper {state.gripper:4.0%} open"
+        )
+        return not ((steering.over or steering.home) and steering.resting)
+
+    try:
+        with keys.pressed(key), watching, held(backend, robot, SPEED, line.say) as safety:
+            with (
+                real.reachable(f"{APP_NAME} control", safety, stop),
+                Controller(
+                    safety,
+                    live=bool(config),
+                    limit=math.inf,
+                    stop=stop,
+                    on_tick=lambda state, sent: None,
+                ) as controller,
+            ):
+                while not steering.over:
+                    controller.steer(steering.step, lambda: tick(controller))
+                    if steering.home:
+                        _go_home(controller, robot, safety.obstacle, line.say)
+                        steering.begin()
+            safety.stop()
+    except (Refused, SafetyStop) as error:
+        if str(error) != line.said:  # the safety layer has often said it already
+            line.say(str(error))
+        faulty = words.HARDWARE if config else words.SAFETY
+        raise typer.Exit(words.STOPPED if stop.is_set() else faulty) from None
+
+
+def _go_home(
+    controller: Controller,
+    robot: Robot,
+    obstacle: Callable[[Array, float], str | None],
+    say: Callable[[str], None],
+) -> None:
+    sent = controller.sent
+    motion = plan(Kinematics(robot), [sent.joints, robot.home], SPEED)
+    for moment in np.arange(0, motion.duration + TICK, TICK):
+        if why := obstacle(motion.at(moment), sent.gripper):
+            say(f"It can't go straight home from here, because {why}. Turn the joints yourself.")
+            return
+    controller.follow(motion)
+    say("It is home.")
+
+
+class _Line:
+    """One line at the bottom that changes, and messages that stay above it."""
+
+    def __init__(self) -> None:
+        self._text = self.said = ""
+
+    def show(self, text: str) -> None:
+        if text != self._text:
+            self._write(f"\r\x1b[2K{text}")
+            self._text = text
+
+    def say(self, text: str) -> None:
+        self.said = text
+        self._write(f"\r\x1b[2K  {text}\n{self._text}")
+
+    def _write(self, text: str) -> None:
+        sys.stdout.write(text)
+        sys.stdout.flush()
+
+
+def _help(names: list[str], robot: Robot, config: own.Config | None) -> str:
+    where = f"on {config.port}. This one is real" if config else "simulated"
+    joints = "\n".join(f"  {i + 1}            the {name}" for i, name in enumerate(names))
+    note = "The keys only work while this window is in front."
+    if config:
+        note = f"{real.STAY}\nIf it moves the wrong way, let go of the key."
+    return f"""
+Move the {robot.profile.display_name}, {where}. Choose a joint, and hold an arrow key to turn it.
+
+{joints}
+  Tab          the next joint
+  Left, Right  turn it
+  Up, Down     open and close the gripper
+  h            go home
+  Space        stop at once, and end
+  q            end
+
+{note}
+"""

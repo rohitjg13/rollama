@@ -1,12 +1,12 @@
 """`ropaca doctor`, with a fake arm on a real serial port."""
 
 import json
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
+from conftest import set_up
 from ropaca import doctor, own
 from ropaca.cli import app
 from servos import STATUS, TARGET, TORQUE, ServoArm
@@ -18,20 +18,6 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("ROPACA_ARM", raising=False)
     monkeypatch.setenv("NO_COLOR", "1")
     return tmp_path
-
-
-def set_up(port: str, arm: ServoArm) -> None:
-    own.save(own.Config(arm="so101", port=port))
-    names = [joint.name for joint in arm.robot.profile.joints]
-    own.save(
-        own.Calibration(
-            arm_model="so101",
-            made=datetime(2026, 12, 27, 12, tzinfo=UTC),
-            zeros=dict(zip(names, arm.encoders.zeros, strict=True)),
-            gripper_closed=arm.encoders.closed,
-            gripper_open=arm.encoders.open,
-        )
-    )
 
 
 def test_a_computer_without_an_arm(monkeypatch: pytest.MonkeyPatch) -> None:

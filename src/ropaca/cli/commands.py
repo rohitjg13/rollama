@@ -22,7 +22,7 @@ import typer
 
 from ropaca import APP_NAME, folders, library, matcher, own, recorder
 from ropaca import doctor as ropaca_doctor
-from ropaca.cli import Arm, Headless, Json, words
+from ropaca.cli import Arm, Headless, Json, Sim, real, steering, words
 from ropaca.library import NotFound
 from ropaca.matcher import Level, Trials
 from ropaca.protocol import ParamValue
@@ -64,7 +64,7 @@ def run(
     params: Params,
     *,
     arm: Arm = None,
-    sim: Annotated[bool, typer.Option("--sim", help="Use a simulated arm.")] = False,
+    sim: Sim = False,
     seed: Seed = None,
     headless: Headless = False,
     quiet: Annotated[bool, typer.Option("--quiet", help="Only print how it ended.")] = False,
@@ -73,30 +73,45 @@ def run(
     say: Callable[[str], None] = _nothing if quiet or json else typer.echo
     arm = _which(arm)
     robot = _arm(arm)
-    _refuse_unless_it_fits(skill, robot, say)
-    seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
-    here = "This is a simulation" + ("." if sim else ", because no real arm is set up.")
-    say(f"\n{here} Its seed is {seed}.")
-    with _stoppable() as stop, _live(not (headless or json), say) as show:
-        ended = runtime.simulate(
-            arm,
-            robot,
-            folder,
-            skill,
-            params,
-            Options(seed=seed),
-            say=lambda text: say(f"  {text}"),
-            show=show,
-            stop=stop,
-        )
+    config = _config()
+    level = _refuse_unless_it_fits(skill, robot, say)
+    if config and config.arm == arm and not sim:
+        if seed is not None:
+            raise words.stop("Only a simulation has a seed. Add --sim.", words.WRONG_USAGE)
+        with _stoppable(real=True) as stop:
+            ended = real.run(arm, robot, folder, skill, params, config, level, say, stop)
+        after = real.LET_GO
+    else:
+        _refuse_unless_it_can_be_simulated(skill)
+        seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
+        missing = robot.profile.display_name if config else "arm"
+        why = "." if sim else f", because no real {missing} is set up."
+        say(f"\nThis is a simulation{why} Its seed is {seed}.")
+        with _stoppable() as stop, _live(not (headless or json), say) as show:
+            ended = runtime.simulate(
+                arm,
+                robot,
+                folder,
+                skill,
+                params,
+                Options(seed=seed),
+                say=lambda text: say(f"  {text}"),
+                show=show,
+                stop=stop,
+            )
+        after = _only_simulated(skill, robot)
     recorder.tidy()
     if json:
         typer.echo(ended.model_dump_json(indent=1))
     else:
         say("")
-        typer.echo(("In simulation: " if quiet else "") + words.ending(ended))
+        in_simulation = quiet and ended.simulated
+        typer.echo(("In simulation: " if in_simulation else "") + words.ending(ended))
         if not ended.invalid:
-            say(f"It took {ended.seconds:.1f} seconds. {_only_simulated(skill, robot)}")
+            say(f"It took {ended.seconds:.1f} seconds.")
+        if after:
+            say(after)
+        if not ended.invalid:
             say(f"See it again with `{APP_NAME} replay {ended.id}`.")
     raise typer.Exit(words.STOPPED if stop.is_set() else words.exit_code(ended.result))
 
@@ -123,6 +138,7 @@ def test(
     say: Callable[[str], None] = _nothing if json else typer.echo
     arm = _which(arm)
     robot = _arm(arm)
+    _refuse_unless_it_can_be_simulated(skill)
     _refuse_unless_it_fits(skill, robot, say)
     first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
     began = datetime.now(UTC)
@@ -205,14 +221,14 @@ def list_skills(arm: str | None, *, json: bool) -> None:
     found = []
     for name in library.skills():
         _, skill = library.skill(name)
-        checks = _compare(robot, skill)
-        found.append((skill, checks))
+        found.append((skill, _compare(robot, skill), real.trials(skill, robot)))
     if json:
-        typer.echo(_json([{"name": s.name, "version": s.version, **_fit(c)} for s, c in found]))
+        entries = [{"name": s.name, "version": s.version, **_fit(c, k)} for s, c, k in found]
+        typer.echo(_json(entries))
         return
     typer.echo(f"On {robot.profile.display_name}:")
-    for skill, checks in found:
-        level = matcher.level(checks, Trials(0, 0))
+    for skill, checks, known in found:
+        level = matcher.level(checks, known)
         typer.echo(f"  {skill.name:<14} {level:<15} {skill.description}")
 
 
@@ -221,14 +237,17 @@ def check(name: str, arm: str | None, *, json: bool) -> None:
     robot = _arm(arm)
     _, skill = _skill(name)
     checks = _compare(robot, skill)
-    level = matcher.level(checks, Trials(0, 0))
+    known = real.trials(skill, robot)
+    level = matcher.level(checks, known)
     if json:
-        typer.echo(_json({"skill": skill.name, "arm": arm, **_fit(checks)}))
+        typer.echo(_json({"skill": skill.name, "arm": arm, **_fit(checks, known)}))
     else:
         typer.echo(words.headline(skill.name, robot.profile.display_name, level))
         typer.echo(words.table(checks))
         if level is Level.UNTESTED:
-            typer.echo("It has what the skill needs, but nobody has tried it on a real one.")
+            typer.echo("It has what the skill needs, but nobody has tested it on a real one.")
+        elif known.total:
+            typer.echo(f"It worked in {known} real trials.")
         if skill.setup and level is not Level.NOT_COMPATIBLE:
             typer.echo(f"Before you run it on a real arm: {skill.setup.text}")
     raise typer.Exit(words.NOT_COMPATIBLE if level is Level.NOT_COMPATIBLE else words.WORKED)
@@ -276,6 +295,26 @@ def doctor(*, json: bool) -> None:
     if json:
         typer.echo(_json([{"name": c.name, "ok": c.ok, "text": c.text} for c in checks]))
     raise typer.Exit(words.WORKED if all(each.ok for each in checks) else words.HARDWARE)
+
+
+def control(arm: str | None, *, sim: bool, headless: bool) -> None:
+    arm = _which(arm)
+    robot, config = _arm(arm), _config()
+    if sim or not config or config.arm != arm:
+        config = None
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise words.stop("This needs a keyboard. Run it in a terminal.", words.WRONG_USAGE)
+    with _stoppable(real=bool(config)) as stop, _live(not (headless or config), typer.echo) as show:
+        steering.control(robot, config, stop, show)
+    typer.echo("")
+    if config:
+        typer.echo(real.LET_GO)
+
+
+def stop(*, release: bool, yes: bool) -> None:
+    config = _config()
+    robot = _arm(config.arm) if config else None
+    real.stop(release=release, yes=yes, config=config, robot=robot)
 
 
 def settings(*, json: bool) -> None:
@@ -354,30 +393,38 @@ def _readable() -> Iterator[None]:
         raise words.stop(str(error), words.WRONG_USAGE) from None
 
 
-def _fit(checks: list[matcher.Check]) -> dict[str, Any]:
+def _fit(checks: list[matcher.Check], known: Trials) -> dict[str, Any]:
     return {
-        "level": matcher.level(checks, Trials(0, 0)),
+        "level": matcher.level(checks, known),
+        "real_trials": {"worked": known.successes, "of": known.total},
         "checks": [{"name": c.name, "ok": c.ok, "text": c.text} for c in checks],
     }
 
 
-def _refuse_unless_it_fits(skill: Skill, robot: Robot, say: Callable[[str], None]) -> None:
+def _refuse_unless_it_can_be_simulated(skill: Skill) -> None:
     if not skill.simulation.supported:
         raise words.stop(
-            f"{skill.name} can't be simulated. It needs a real arm, and none is set up.",
-            words.NOT_COMPATIBLE,
+            f"{skill.name} can't be simulated. It needs a real arm.", words.NOT_COMPATIBLE
         )
+
+
+def _refuse_unless_it_fits(skill: Skill, robot: Robot, say: Callable[[str], None]) -> Level:
     checks = _compare(robot, skill)
-    level = matcher.level(checks, Trials(0, 0))
+    level = matcher.level(checks, real.trials(skill, robot))
     summary = words.headline(skill.name, robot.profile.display_name, level)
     summary += "\n" + words.table(checks)
     if level is Level.NOT_COMPATIBLE:
         raise words.stop(summary, words.NOT_COMPATIBLE)
     say(summary)
+    return level
 
 
 def _only_simulated(skill: Skill, robot: Robot) -> str:
-    return f"Nobody has tried {skill.name} on a real {robot.profile.display_name} yet."
+    """Simulated runs say little about real ones, so say how much is known about those."""
+    known, name = real.trials(skill, robot), robot.profile.display_name
+    if known.total:
+        return f"On a real {name}, it worked in {known} trials."
+    return f"Nobody has tried {skill.name} on a real {name} yet."
 
 
 @contextlib.contextmanager
@@ -421,8 +468,10 @@ def _interrupt() -> None:
 
 
 @contextlib.contextmanager
-def _stoppable(end: Callable[[], None] = _interrupt) -> Iterator[threading.Event]:
-    """Ctrl+C, `kill` and closing the terminal stop the arm.
+def _stoppable(
+    end: Callable[[], None] = _interrupt, *, real: bool = False
+) -> Iterator[threading.Event]:
+    """Ctrl+C, `kill` and closing the terminal stop the arm. With a real one, so does Ctrl+Z.
 
     If that hasn't worked after two seconds, doing it again ends the program. Before that it does
     nothing, because it would interrupt the stopping, and a key that is held down repeats itself.
@@ -438,7 +487,9 @@ def _stoppable(end: Callable[[], None] = _interrupt) -> Iterator[threading.Event
             end()
         stop.set()
 
-    wanted = ("SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT")  # Windows doesn't have the last two
+    wanted = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"]  # Windows doesn't have the last two
+    if real:  # it would put the program to sleep, and the arm would be left to itself
+        wanted.append("SIGTSTP")
     signals = [getattr(signal, name) for name in wanted if hasattr(signal, name)]
     before = [signal.signal(each, ask) for each in signals]
     try:
@@ -511,21 +562,26 @@ def _list_runs(count: int, *, json: bool) -> None:
     for runs in reversed(entries):
         last, first = runs[0], runs[-1]
         when = first.started.astimezone().strftime("%d %b %H:%M")
-        how = "simulated, true positions" if first.true_positions else "simulated"
-        what = f"{first.skill} on {first.arm_name}, {how}"
+        what = f"{first.skill} on {_on_what(first)}"
         if first.test:
             typer.echo(f"{first.id}-{last.id}  {when}  {what}: {words.count(runs)}")
         else:
             typer.echo(f"{first.id}  {when}  {what}: {_short(first)}")
 
 
+def _on_what(run: Run) -> str:
+    if not run.simulated:
+        return f"a real {run.arm_name}"
+    return f"{run.arm_name}, simulated" + (", true positions" if run.true_positions else "")
+
+
 def _explain(ended: Run) -> str:
     when = ended.started.astimezone().strftime("%d %B %Y at %H:%M")
     options = ", ".join(f"{key} {value}" for key, value in ended.params.items())
     lines = [
-        f"Run {ended.id}: {ended.skill} {ended.skill_version} on {ended.arm_name}, simulated, "
-        f"{when}",
-        f"With {options or 'no options'} and seed {ended.seed}.",
+        f"Run {ended.id}: {ended.skill} {ended.skill_version} on {_on_what(ended)}, {when}",
+        f"With {options or 'no options'}"
+        + (f" and seed {ended.seed}." if ended.simulated else "."),
         "",
         *(f"{event.time:6.1f} s  {event.text}" for event in ended.events),
         *([""] if ended.events else []),

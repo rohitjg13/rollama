@@ -173,6 +173,11 @@ class SafetyLayer:
     def state(self) -> State:
         return self._state
 
+    @property
+    def stopped(self) -> bool:
+        """Whether the arm confirmed the last stop, or was never told to do anything."""
+        return not self._unstopped
+
     # --- What the runtime calls ---------------------------------------------------------------
 
     @_in_turn

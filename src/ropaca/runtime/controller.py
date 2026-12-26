@@ -1,5 +1,6 @@
 """The control loop. In every tick it works out the next target, sends it and reads the arm."""
 
+import math
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -19,8 +20,7 @@ from ropaca.types import TICK, JointTargets, RobotState, now
 LATEST = 0.1
 
 # Every call to an arm is over long before that many seconds, unless its driver hangs.
-HANGS = 1.0
-STUCK = "The arm hasn't reacted for a second, not even to a stop. Switch off its power now."
+PATIENCE = 1.0
 
 # The safety layer may round what it sends. A larger difference means that it held the arm back.
 SAME = 1e-3
@@ -32,12 +32,21 @@ STILL_GRIPPER = 0.002
 SETTLE = 1.0
 
 
+class Hangs(SafetyStop):
+    """The arm's driver doesn't come back. Whoever calls it now has to wait as well."""
+
+    def __init__(self) -> None:
+        why = "The arm hasn't reacted for a second, not even to a stop. Switch off its power now."
+        super().__init__("hardware_fault", why)
+
+
 @dataclass
 class _Script:
     """What to send, as a function of the seconds since it began."""
 
     at: Callable[[float], JointTargets]
     seconds: float
+    exact: bool = True  # whether the run is over if the arm can't do it
     elapsed: float = 0.0
 
 
@@ -94,7 +103,7 @@ class Controller:
     ) -> None:
         self._closed.set()
         if self._thread:
-            self._thread.join(HANGS)
+            self._thread.join(PATIENCE)
 
     # --- For the skill's side ---
 
@@ -115,6 +124,19 @@ class Controller:
         seconds = max(abs(opening - start) * seconds_to_close, TICK)
         self._play(seconds, lambda t: JointTargets(joints, start + (opening - start) * t / seconds))
         self._settle()
+
+    def steer(
+        self, step: Callable[[JointTargets], JointTargets], goes_on: Callable[[], bool]
+    ) -> None:
+        """Let a person decide. `step` gets what was sent last, and says what comes next.
+
+        The safety layer may hold the arm back, which ends nothing here. It has to stand still when
+        `goes_on` ends it.
+        """
+        self.check()
+        self._script = _Script(lambda _: step(self.sent), math.inf, exact=False)
+        while goes_on():
+            self._next()
 
     def wait(self, seconds: float) -> None:
         hold = self.sent
@@ -152,9 +174,9 @@ class Controller:
             self._tick()
         else:
             with self._ticked:
-                ticked = self._ticked.wait(HANGS)
+                ticked = self._ticked.wait(PATIENCE)
             if not ticked and self._over is None:
-                self._over = SafetyStop("hardware_fault", STUCK)
+                self._over = Hangs()
         self.check()
 
     def _tick(self) -> None:
@@ -168,7 +190,7 @@ class Controller:
         self._on_tick(self.state, sent)
         script.elapsed = elapsed
         away = max(np.abs(sent.joints - wanted.joints).max(), abs(sent.gripper - wanted.gripper))
-        if away > SAME:
+        if away > SAME and script.exact:
             why = self._safety.obstacle(wanted.joints, wanted.gripper)
             why = why or "it would have moved faster than this arm may"
             self._finish(Refused("collision_risk", f"The arm was held back, because {why}."))

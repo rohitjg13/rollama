@@ -314,7 +314,7 @@ def test_a_scene_cannot_take_for_ever(tmp_path: Path, monkeypatch: pytest.Monkey
 def test_a_mistake_of_our_own_is_written_down_like_every_other_ending(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("ropaca.runtime.run._facts", lambda *_: 1 / 0)
+    monkeypatch.setattr("ropaca.runtime.run._facts", lambda *_, **__: 1 / 0)
     done = ropaca("run", "wave", "--times", "1")
     assert done.exit_code == 1
     assert "ropaca itself made a mistake. ZeroDivisionError" in done.output

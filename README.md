@@ -30,7 +30,8 @@ works, let it try twenty tables:
 ropaca test pick-cube --object "red cube" --trials 20
 ```
 
-`ropaca logs` lists what has been run, and `ropaca replay` shows one of those runs again.
+`ropaca logs` lists what has been run, and `ropaca replay` shows one of those runs again. `ropaca control`
+lets you move the arm yourself, with the keyboard.
 
 Without `--arm`, you get the SO-101. These simulated arms are built in:
 

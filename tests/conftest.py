@@ -4,12 +4,13 @@ import shutil
 import sys
 import threading
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import hypothesis
 import pytest
 
-from ropaca import library
+from ropaca import library, own
 from ropaca.robot import Robot
 from ropaca.serial_bus import bus
 from servos import RealClock, ServoArm
@@ -45,6 +46,21 @@ def changed_skill(folder: Path, name: str, *changes: tuple[str, str], file: str)
 def sketch() -> Robot:
     """A made-up arm, so that the tests don't depend on anyone's real one."""
     return Robot.load(SKETCH)
+
+
+def set_up(port: str, arm: ServoArm) -> None:
+    """What `ropaca setup` leaves behind."""
+    own.save(own.Config(arm="so101", port=port))
+    names = [joint.name for joint in arm.robot.profile.joints]
+    own.save(
+        own.Calibration(
+            arm_model="so101",
+            made=datetime(2026, 12, 27, 12, tzinfo=UTC),
+            zeros=dict(zip(names, arm.encoders.zeros, strict=True)),
+            gripper_closed=arm.encoders.closed,
+            gripper_open=arm.encoders.open,
+        )
+    )
 
 
 @pytest.fixture

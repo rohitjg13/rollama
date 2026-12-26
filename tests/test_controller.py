@@ -216,7 +216,7 @@ def test_a_laptop_that_was_closed_stops_the_arm(
 
 
 def test_a_driver_that_never_comes_back(layer: FakeLayer, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(controller_module, "HANGS", 0.1)
+    monkeypatch.setattr(controller_module, "PATIENCE", 0.1)
     free = threading.Event()
 
     def hang(targets: JointTargets) -> JointTargets:

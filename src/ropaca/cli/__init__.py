@@ -9,8 +9,8 @@ from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "calibrate", "control", "finetune", "flash", "profile", "publish", "pull", "record",
-    "report", "rm", "search", "setup", "show", "skill", "stop", "submit", "update",
+    "calibrate", "finetune", "flash", "profile", "publish", "pull", "record",
+    "report", "rm", "search", "setup", "show", "skill", "submit", "update",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
@@ -58,6 +58,7 @@ Arm = Annotated[
     ),
 ]
 Json = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
+Sim = Annotated[bool, typer.Option("--sim", help="Use a simulated arm.")]
 Headless = Annotated[bool, typer.Option("--headless", help="Don't open the live view.")]
 
 
@@ -147,6 +148,27 @@ def doctor(
     from ropaca.cli import commands
 
     commands.settings(json=json) if config else commands.doctor(json=json)
+
+
+@app.command()
+def control(arm: Arm = None, sim: Sim = False, headless: Headless = False) -> None:
+    """Move an arm with the keyboard."""
+    from ropaca.cli import commands
+
+    commands.control(arm, sim=sim, headless=headless)
+
+
+@app.command()
+def stop(
+    release: Annotated[
+        bool, typer.Option("--release", help="Also switch the motors off. The arm goes limp.")
+    ] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="Don't wait until you hold the arm.")] = False,
+) -> None:
+    """Stop a real arm that another terminal is moving."""
+    from ropaca.cli import commands
+
+    commands.stop(release=release, yes=yes)
 
 
 def main() -> None:

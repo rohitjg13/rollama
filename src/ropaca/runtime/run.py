@@ -1,4 +1,4 @@
-"""Runs a skill from start to finish on a simulated arm, and writes down what happens."""
+"""Runs a skill from start to finish, and writes down what happens."""
 
 import contextlib
 import math
@@ -6,7 +6,7 @@ import random
 import threading
 import time
 import traceback
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,7 +27,7 @@ from ropaca.protocol import (
 )
 from ropaca.recorder import Recording, Run
 from ropaca.robot import Robot
-from ropaca.runtime.controller import Controller, Flag
+from ropaca.runtime.controller import Controller, Flag, Hangs
 from ropaca.runtime.planner import TILT, Planner
 from ropaca.runtime.session import Session
 from ropaca.runtime.worker import Worker, WorkerFailed
@@ -35,7 +35,9 @@ from ropaca.safety import Obstacles, SafetyLayer, SafetyStop
 from ropaca.schemas import Skill
 from ropaca.schemas.skill import Region
 from ropaca.sim import Simulation
-from ropaca.types import Array, JointTargets
+from ropaca.types import Array, Backend, Camera, JointTargets, RobotState, now
+
+type Params = Mapping[str, ParamValue]
 
 # Between two things on the table, so that open fingers fit in between.
 ROOM = 0.07
@@ -49,8 +51,10 @@ LAYING = 30.0
 # How long things get to come to rest before the skill begins, and how far they may move meanwhile.
 SETTLING, STAYS = 0.3, 0.005
 
-# After a run, the arm goes home gently.
+# After a run, and before one on a real arm, the arm goes home gently.
 HOMEWARD = 0.4
+# Seconds that a real arm may take for that, from wherever someone left it.
+HOMING = 120.0
 
 
 @dataclass(frozen=True)
@@ -59,6 +63,7 @@ class Options:
     speed: float = 1.0  # caps every movement
     true_positions: bool = False  # tell the skill where things are, and don't use a camera
     test: datetime | None = None  # when the test began that this is a trial of
+    calibration: str = ""  # a fingerprint of a real arm's, to tell its runs apart from others'
 
 
 def planner_for(robot: Robot, skill: Skill) -> Planner:
@@ -72,51 +77,26 @@ def simulate(
     robot: Robot,
     folder: Path,
     skill: Skill,
-    params: Mapping[str, ParamValue],
+    params: Params,
     options: Options,
     *,
     say: Callable[[str], None] = lambda text: None,
     show: Callable[[Simulation], contextlib.AbstractContextManager[Any]] = contextlib.nullcontext,
     stop: Flag | None = None,
 ) -> Run:
-    """Run the skill in `folder`. `say` gets a sentence whenever something happens.
+    """Run the skill in `folder` on a simulated arm. `say` gets a sentence whenever something
+    happens.
 
     `show` is for people who want to watch, and setting `stop` ends the run at once.
     """
     stop = stop or threading.Event()
-    recording = Recording(
-        Run(
-            started=datetime.now(UTC),
-            ropaca=__version__,
-            skill=skill.name,
-            skill_version=skill.version,
-            skill_hash=library.fingerprint(folder),
-            arm=arm,
-            arm_name=robot.profile.display_name,
-            arm_model=robot.profile.model,
-            profile_version=robot.profile.profile_version,
-            simulated=True,
-            seed=options.seed,
-            speed=options.speed,
-            params=dict(params),
-            true_positions=options.true_positions,
-            test=options.test,
-        ),
-        robot.joints,
-    )
-
-    def tell(text: str) -> None:
-        recording.say(text)
-        say(text)
-
     planner = planner_for(robot, skill)
-    things: Sequence[SceneObject] = ()
-    seconds, trace, tried = 0.0, "", False
-    try:
+
+    def attempt(ending: _Ending, recording: Recording, tell: Callable[[str], None]) -> None:
         with Worker(folder) as worker:
             worker.hello()
-            things = _set_the_table(worker, planner, skill, params, options.seed, stop)
-            simulation = Simulation(robot, things, seed=options.seed)
+            ending.objects = _set_the_table(worker, planner, skill, params, options.seed, stop)
+            simulation = Simulation(robot, ending.objects, seed=options.seed)
             safety = SafetyLayer(simulation, robot, speed=options.speed, on_event=tell)
             try:
                 safety.connect()
@@ -142,29 +122,171 @@ def simulate(
                         )
                         controller.wait(SETTLING)
                         _nothing_moves_by_itself(simulation)
-                        began = controller.state.time
-                        job = protocol.RunSkill(
-                            params=dict(params), robot=_facts(planner, simulation)
-                        )
-                        tried = True
-                        result, trace = _perform(worker, job, session, controller)
-                        seconds = controller.state.time - began
-                        # The gripper stays as the skill left it, so that nothing falls.
-                        with contextlib.suppress(Refused, SafetyStop):
-                            session.go_home(HOMEWARD)
+                        facts = _facts(planner, simulation.cameras, simulated=True)
+                        _let_it_try(ending, worker, session, controller, params, facts)
                         safety.stop()
             finally:
                 safety.disconnect()
+
+    run = _new_run(arm, robot, folder, skill, params, options, simulated=True)
+    return _write_down(Recording(run, robot.joints), say, attempt)
+
+
+def perform(
+    arm: str,
+    robot: Robot,
+    folder: Path,
+    skill: Skill,
+    params: Params,
+    options: Options,
+    backend: Backend,
+    cameras: Mapping[str, Camera],
+    *,
+    say: Callable[[str], None] = lambda text: None,
+    stop: Flag,
+    reachable: Callable[
+        [SafetyLayer], contextlib.AbstractContextManager[Any]
+    ] = contextlib.nullcontext,
+) -> Run:
+    """Run the skill in `folder` on a real arm. It goes home first, wherever it stands.
+
+    `reachable` is for others who may want to stop the arm while this runs.
+    """
+    planner = planner_for(robot, skill)
+
+    def attempt(ending: _Ending, recording: Recording, tell: Callable[[str], None]) -> None:
+        def moving(limit: float, on_tick: Callable[[RobotState, JointTargets], None]) -> Controller:
+            return Controller(safety, live=True, limit=limit, stop=stop, on_tick=on_tick)
+
+        def session(controller: Controller) -> Session:
+            return Session(
+                planner,
+                controller,
+                cameras,
+                skill,
+                speed=options.speed,
+                share=worker.share,
+                say=tell,
+            )
+
+        with Worker(folder) as worker:
+            worker.hello()
+            with held(backend, robot, options.speed, tell) as safety, reachable(safety):
+                # Not written down, so that a replay can begin where the skill does.
+                with moving(HOMING, lambda state, sent: None) as controller:
+                    session(controller).go_home(HOMEWARD)
+                tell("Went home, to begin from there.")
+                # Its author measured the time at full speed.
+                limit = skill.success.timeout_s / options.speed
+                with moving(limit, recording.tick) as controller:
+                    facts = _facts(planner, cameras, simulated=False)
+                    _let_it_try(ending, worker, session(controller), controller, params, facts)
+                safety.stop()
+
+    run = _new_run(arm, robot, folder, skill, params, options, simulated=False)
+    return _write_down(Recording(run, robot.joints, start=now()), say, attempt)
+
+
+@contextlib.contextmanager
+def held(
+    backend: Backend, robot: Robot, speed: float, say: Callable[[str], None]
+) -> Iterator[SafetyLayer]:
+    """An arm with its motors on. In the end it is disconnected, whatever happens."""
+    safety = SafetyLayer(backend, robot, speed=speed, on_event=say)
+    try:
+        safety.connect()
+        safety.enable()
+        yield safety
+    except Hangs:
+        raise  # disconnecting would wait for the driver too, and the user has to hear this now
+    except BaseException:
+        safety.disconnect()
+        raise
+    else:
+        safety.disconnect()
+
+
+@dataclass
+class _Ending:
+    result: Result
+    seconds: float = 0
+    trace: str = ""
+    objects: tuple[SceneObject, ...] = ()
+    tried: bool = False  # whether the skill got its turn
+
+
+def _new_run(
+    arm: str,
+    robot: Robot,
+    folder: Path,
+    skill: Skill,
+    params: Params,
+    options: Options,
+    *,
+    simulated: bool,
+) -> Run:
+    return Run(
+        started=datetime.now(UTC),
+        ropaca=__version__,
+        skill=skill.name,
+        skill_version=skill.version,
+        skill_hash=library.fingerprint(folder),
+        arm=arm,
+        arm_name=robot.profile.display_name,
+        arm_model=robot.profile.model,
+        profile_version=robot.profile.profile_version,
+        simulated=simulated,
+        seed=options.seed,
+        speed=options.speed,
+        params=dict(params),
+        true_positions=options.true_positions,
+        test=options.test,
+        calibration=options.calibration,
+    )
+
+
+def _write_down(
+    recording: Recording,
+    say: Callable[[str], None],
+    attempt: Callable[[_Ending, Recording, Callable[[str], None]], None],
+) -> Run:
+    """Record how an attempt went, however it ends."""
+
+    def tell(text: str) -> None:
+        recording.say(text)
+        with contextlib.suppress(OSError):  # the terminal was closed, which must not end a run
+            say(text)
+
+    ending = _Ending(Result(success=False))
+    try:
+        attempt(ending, recording, tell)
     except (Refused, SafetyStop) as error:
-        result = Result(success=False, code=error.code, message=str(error))
+        ending.result = Result(success=False, code=error.code, message=str(error))
     except WorkerFailed as error:
-        result = Result(success=False, message=str(error))
+        ending.result = Result(success=False, message=str(error))
     except Exception as error:  # written down like every other ending, and a test goes on
         why = f"{APP_NAME} itself made a mistake. {type(error).__name__}: {error}"
-        result, trace = Result(success=False, message=why), traceback.format_exc()
+        ending.result, ending.trace = Result(success=False, message=why), traceback.format_exc()
     # If the skill never got its turn, this says nothing about how well it works.
-    invalid = "" if tried else f"It never started. {result.message}"
-    return recording.finish(result, seconds, trace, things, invalid)
+    invalid = "" if ending.tried else f"It never started. {ending.result.message}"
+    return recording.finish(ending.result, ending.seconds, ending.trace, ending.objects, invalid)
+
+
+def _let_it_try(
+    ending: _Ending,
+    worker: Worker,
+    session: Session,
+    controller: Controller,
+    params: Params,
+    facts: RobotFacts,
+) -> None:
+    began, ending.tried = controller.state.time, True
+    job = protocol.RunSkill(params=dict(params), robot=facts)
+    ending.result, ending.trace = _perform(worker, job, session, controller)
+    ending.seconds = controller.state.time - began
+    # The gripper stays as the skill left it, so that nothing falls.
+    with contextlib.suppress(Refused, SafetyStop):
+        session.go_home(HOMEWARD)
 
 
 def replay(
@@ -211,7 +333,7 @@ def _perform(
     return Result(success=False, message=message), ending.trace
 
 
-def _facts(planner: Planner, simulation: Simulation) -> RobotFacts:
+def _facts(planner: Planner, cameras: Iterable[str], *, simulated: bool) -> RobotFacts:
     profile = planner.robot.profile
     return RobotFacts(
         name=profile.display_name,
@@ -219,8 +341,8 @@ def _facts(planner: Planner, simulation: Simulation) -> RobotFacts:
         reach=planner.kinematics.furthest(),
         max_opening=profile.gripper.max_opening,
         payload=profile.limits.payload,
-        cameras=tuple(simulation.cameras),
-        simulated=True,
+        cameras=tuple(cameras),
+        simulated=simulated,
     )
 
 
@@ -228,7 +350,7 @@ def _set_the_table(
     worker: Worker,
     planner: Planner,
     skill: Skill,
-    params: Mapping[str, ParamValue],
+    params: Params,
     seed: int,
     stop: Flag,
 ) -> tuple[SceneObject, ...]:

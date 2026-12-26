@@ -53,16 +53,19 @@ class Run(Message):
     seconds: float = 0  # of the arm's own time
     trace: str = ""  # where the skill's own code went wrong
     invalid: str = ""  # why this trial doesn't count
+    judged_by_person: bool = False  # someone said whether it worked, because the arm couldn't tell
+    calibration: str = ""  # which one a real arm had
 
 
 class Recording:
     """Writes a run down while it happens."""
 
-    def __init__(self, run: Run, joints: Sequence[str]) -> None:
+    def __init__(self, run: Run, joints: Sequence[str], start: float = 0) -> None:
+        """`start` is the time on the arm's clock when the run began."""
         self.folder = _new_folder()
         self.run = run.model_copy(update={"id": int(self.folder.name)})
         self._events: list[Event] = []
-        self._time = 0.0
+        self._start, self._time = start, 0.0
         self._save()
         self._motion: TextIO | None = (self.folder / MOTION).open(
             "w", encoding="utf-8", buffering=1
@@ -74,8 +77,8 @@ class Recording:
         self._events.append(Event(time=round(self._time, 2), text=text))
 
     def tick(self, state: RobotState, sent: JointTargets) -> None:
-        self._time = state.time
-        measured = [f"{value:.5f}" for value in (state.time, *state.joints, state.gripper)]
+        self._time = state.time - self._start
+        measured = [f"{value:.5f}" for value in (self._time, *state.joints, state.gripper)]
         # In full, so that a replay does exactly the same again.
         targets = [repr(float(value)) for value in (*sent.joints, sent.gripper)]
         self._write(",".join(measured + targets))
@@ -151,6 +154,15 @@ def targets(run: Run) -> Array:
 def leave_out(number: int, why: str) -> None:
     """Say that a trial doesn't count. It stays in the list, with the reason."""
     _save(load(number).model_copy(update={"invalid": why}))
+
+
+def judge(number: int, worked: bool) -> Run:
+    """What a person says about a run that nobody else could judge."""
+    run = load(number)
+    result = Result(success=worked, message=f"You said that it {'worked' if worked else 'failed'}.")
+    run = run.model_copy(update={"result": result, "judged_by_person": True})
+    _save(run)
+    return run
 
 
 def tidy(most: int = MOST) -> None:
