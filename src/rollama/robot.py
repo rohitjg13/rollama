@@ -4,6 +4,7 @@ Model files put their origin, directions and tool point wherever their author li
 only place that knows about that. Everything after it uses the frames in docs/conventions.md.
 """
 
+import logging
 import math
 from pathlib import Path
 
@@ -20,6 +21,9 @@ PREFIX = "arm/"
 TOOL = PREFIX + "tool"
 
 HINGE, SLIDE = mujoco.mjtJoint.mjJNT_HINGE, mujoco.mjtJoint.mjJNT_SLIDE
+
+# Or else MuJoCo writes its warnings to a file in whatever folder the user happens to be in.
+mujoco.set_mju_user_warning(logging.getLogger(__name__).warning)
 
 
 class Robot:

@@ -1,6 +1,5 @@
 """A simulated arm on a table, with cameras. To the rest of rollama it is one more arm."""
 
-import logging
 import math
 import weakref
 from collections.abc import Callable, Sequence
@@ -29,9 +28,6 @@ BROKEN = (
     mujoco.mjtWarning.mjWARN_BADQVEL,
     mujoco.mjtWarning.mjWARN_BADQACC,
 )
-
-# Or else MuJoCo writes its warnings to a file in whatever folder the user happens to be in.
-mujoco.set_mju_user_warning(logging.getLogger(__name__).warning)
 
 
 class Simulation:

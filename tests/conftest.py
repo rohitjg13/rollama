@@ -2,7 +2,6 @@ import os
 import sys
 from pathlib import Path
 
-import mujoco
 import pytest
 
 from rollama.robot import Robot
@@ -29,6 +28,8 @@ def _can_draw() -> bool:
         # GitHub's Macs have no OpenGL. On its Linux machines these tests must run, so that a broken
         # setup shows up as a failure and not as a quiet skip.
         return sys.platform == "linux"
+    import mujoco  # not at the top, because rollama has to be first to choose how it draws
+
     try:
         mujoco.Renderer(mujoco.MjSpec().compile(), 16, 16).close()
     except Exception:  # each system has its own kind of error
