@@ -48,9 +48,9 @@ class Server:
     def release(self, action: str) -> subprocess.CompletedProcess[str]:
         env = {
             **os.environ,
-            "ROLLAMA_ROOT": str(self.root),
-            "ROLLAMA_REPO": str(self.repo),
-            "ROLLAMA_RUNS": self.runs.as_uri(),
+            "ROPACA_ROOT": str(self.root),
+            "ROPACA_REPO": str(self.repo),
+            "ROPACA_RUNS": self.runs.as_uri(),
         }
         return subprocess.run(
             [sys.executable, SCRIPT, action], capture_output=True, text=True, env=env
@@ -68,79 +68,79 @@ class Server:
 @pytest.fixture
 def server(tmp_path: Path) -> Server:
     server = Server(tmp_path)
-    server.commit("rollama one")
+    server.commit("ropaca one")
     assert server.release("update").returncode == 0
     return server
 
 
 def test_a_new_commit_goes_live_once(server: Server) -> None:
-    commit = server.commit("rollama two")
+    commit = server.commit("ropaca two")
     server.release("update")
     server.release("update")
-    assert server.page == "rollama two"
+    assert server.page == "ropaca two"
     assert len(server.names) == 2
     build = json.loads((server.root / "current/build.json").read_text())
     assert build["commit"] == commit
 
 
 def test_rollback_stays_back_until_there_is_a_newer_commit(server: Server) -> None:
-    server.commit("rollama two")
+    server.commit("ropaca two")
     server.release("update")
     assert server.release("rollback").returncode == 0
-    assert server.page == "rollama one"
+    assert server.page == "ropaca one"
     server.release("update")
-    assert server.page == "rollama one"
-    server.commit("rollama three")
+    assert server.page == "ropaca one"
+    server.commit("ropaca three")
     server.release("update")
-    assert server.page == "rollama three"
+    assert server.page == "ropaca three"
 
 
 def test_rollback_with_nothing_older_changes_nothing(server: Server) -> None:
     assert server.release("rollback").returncode != 0
-    assert server.page == "rollama one"
+    assert server.page == "ropaca one"
 
 
 @pytest.mark.parametrize(
     ("page", "build"),
     [
-        ("rollama two", "exit 1"),
+        ("ropaca two", "exit 1"),
         ("something else", 'mkdir "$1"; cp index.html "$1"'),
-        ("rollama two", 'mkdir "$1"; cp index.html "$1"; ln -s /etc/passwd "$1/link"'),
+        ("ropaca two", 'mkdir "$1"; cp index.html "$1"; ln -s /etc/passwd "$1/link"'),
     ],
     ids=["build fails", "wrong page", "link to another folder"],
 )
 def test_a_bad_build_never_goes_live(server: Server, page: str, build: str) -> None:
     server.commit(page, build)
     assert server.release("update").returncode != 0
-    assert server.page == "rollama one"
+    assert server.page == "ropaca one"
     assert len(server.names) == 1
     assert not list((server.root / "shared").glob("build-*"))
 
 
 def test_a_commit_that_is_not_on_main_is_refused(server: Server) -> None:
     server.git("switch", "-q", "-c", "other")
-    server.commit("rollama from elsewhere")
+    server.commit("ropaca from elsewhere")
     assert server.release("update").returncode != 0
-    assert server.page == "rollama one"
+    assert server.page == "ropaca one"
 
 
 def test_an_older_commit_never_replaces_a_newer_one(server: Server) -> None:
     """While CI runs again for the live commit, GitHub names the one before it."""
     older = server.git("rev-parse", "HEAD")
-    server.commit("rollama two")
+    server.commit("ropaca two")
     server.release("update")
     server.passed(older)
     assert server.release("update").returncode == 0
-    assert server.page == "rollama two"
+    assert server.page == "ropaca two"
 
 
 def test_what_a_stopped_build_left_behind_is_removed(server: Server) -> None:
     left = server.root / "shared/build-stopped"
     left.mkdir()
     (left / "source.tar").write_text("half of it")
-    server.commit("rollama two")
+    server.commit("ropaca two")
     server.release("update")
-    assert server.page == "rollama two"
+    assert server.page == "ropaca two"
     assert not left.exists()
 
 
@@ -149,7 +149,7 @@ def test_only_the_last_five_releases_are_kept(server: Server) -> None:
     for day in range(1, 7):
         old = server.root / "releases" / f"2020010{day}T000000Z-{day:012}"
         old.mkdir()
-    server.commit("rollama two")
+    server.commit("ropaca two")
     server.release("update")
     assert len(server.names) == 5
-    assert server.page == "rollama two"
+    assert server.page == "ropaca two"

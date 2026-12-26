@@ -74,4 +74,4 @@ described in one file, and [this example](tests/arms/sketch/profile.yaml) shows 
 To hear about the first release, press *Watch* at the top of this page and choose *Releases*. Questions
 and ideas are welcome as [issues](https://github.com/rohitjg13/ropaca/issues).
 
-Apache-2.0. This project was called rollama until 27 December 2026.
+Apache-2.0.

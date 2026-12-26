@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Sets up the rollama website on a Debian server, or repairs it. Run as root. Safe to run twice.
+# Sets up the ropaca website on a Debian server, or repairs it. Run as root. Safe to run twice.
 # It adds one site to nginx and leaves every other site alone.
 set -euo pipefail
 cd "$(dirname "$0")"
-domain=${ROLLAMA_DOMAIN:-rollama.rohitjg.com}
-root=/srv/rollama
+domain=${ROPACA_DOMAIN:-ropaca.rohitjg.com}
+root=/srv/ropaca
 site=/etc/nginx/sites-available/$domain
 enabled=/etc/nginx/sites-enabled/$domain
 [ "$(id -u)" = 0 ] || { echo "Run this as root." >&2; exit 1; }
@@ -19,15 +19,15 @@ if [ ${#missing[@]} -gt 0 ]; then
   apt-get install -y -q --no-install-recommends --no-upgrade "${missing[@]}"
 fi
 
-id rollama >/dev/null 2>&1 ||
-  useradd --system --user-group --home-dir "$root" --no-create-home --shell /usr/sbin/nologin rollama
+id ropaca >/dev/null 2>&1 ||
+  useradd --system --user-group --home-dir "$root" --no-create-home --shell /usr/sbin/nologin ropaca
 
-# The sticky bit lets the rollama user switch the `current` link, but not replace root's folders.
-install -d -o root -g rollama -m 1775 "$root"
-install -d -o rollama -g rollama -m 755 "$root/releases" "$root/shared"
+# The sticky bit lets the ropaca user switch the `current` link, but not replace root's folders.
+install -d -o root -g ropaca -m 1775 "$root"
+install -d -o ropaca -g ropaca -m 755 "$root/releases" "$root/shared"
 install -d -o root -g root -m 755 "$root/bin" "$root/acme"
 install -o root -g root -m 755 release.py rollback.sh "$root/bin/"
-install -o root -g root -m 644 rollama-site.service rollama-site.timer /etc/systemd/system/
+install -o root -g root -m 644 ropaca-site.service ropaca-site.timer /etc/systemd/system/
 systemctl daemon-reload
 
 # Put a version of our nginx site in place. If nginx rejects it, put back what was there.
@@ -52,17 +52,17 @@ use_site() {
 }
 
 nginx -t || { echo "nginx already has a broken configuration. Fix that first." >&2; exit 1; }
-backup=/root/nginx-before-rollama.tar.gz
+backup=/root/nginx-before-ropaca.tar.gz
 [ -f "$backup" ] || (umask 077 && tar -czf "$backup.new" -C /etc nginx && mv "$backup.new" "$backup")
 
 # Build the site first, so that it is ready when nginx starts to answer.
-systemctl start rollama-site.service
-systemctl enable --now rollama-site.timer
+systemctl start ropaca-site.service
+systemctl enable --now ropaca-site.timer
 
 if [ ! -e "/etc/letsencrypt/live/$domain/fullchain.pem" ]; then
   sed -e '/^# HTTPS/,$d' -e "s/DOMAIN/$domain/g" nginx.conf | use_site
   account=(--register-unsafely-without-email)
-  [ -z "${ROLLAMA_ACME_EMAIL:-}" ] || account=(--email "$ROLLAMA_ACME_EMAIL")
+  [ -z "${ROPACA_ACME_EMAIL:-}" ] || account=(--email "$ROPACA_ACME_EMAIL")
   request=(certbot certonly --webroot -w "$root/acme" -d "$domain"
     --non-interactive --agree-tos "${account[@]}" --deploy-hook "systemctl reload nginx")
   "${request[@]}" --dry-run # the test environment first: failures there don't count

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put the website live from `main`, or take it back a step.
 
-Runs on the server as the `rollama` user, with Python 3.11 or later and nothing installed.
+Runs on the server as the `ropaca` user, with Python 3.11 or later and nothing installed.
 
     release.py update      build the newest commit on main that passed CI, unless it is already live
     release.py rollback    return to the previous release, and skip the bad commit from now on
@@ -18,12 +18,12 @@ import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
-GITHUB = "rohitjg13/rollama"
-ROOT = Path(os.environ.get("ROLLAMA_ROOT", "/srv/rollama"))
-REPO = os.environ.get("ROLLAMA_REPO", f"https://github.com/{GITHUB}.git")
+GITHUB = "rohitjg13/ropaca"
+ROOT = Path(os.environ.get("ROPACA_ROOT", "/srv/ropaca"))
+REPO = os.environ.get("ROPACA_REPO", f"https://github.com/{GITHUB}.git")
 # `event=push` leaves out pull requests, so a stranger's code is never built here.
 RUNS = os.environ.get(
-    "ROLLAMA_RUNS",
+    "ROPACA_RUNS",
     f"https://api.github.com/repos/{GITHUB}/actions/workflows/ci.yml/runs"
     "?branch=main&event=push&status=success&per_page=1",
 )
@@ -75,7 +75,7 @@ def check(site: Path) -> None:
         sys.exit("Refused: the build contains a symbolic link.")
     if sum(f.stat().st_size for f in files) > MAX_MB * 1024 * 1024:
         sys.exit(f"Refused: the build is larger than {MAX_MB} MB.")
-    if "rollama" not in (site / "index.html").read_text():
+    if "ropaca" not in (site / "index.html").read_text():
         sys.exit("Refused: the home page looks wrong.")
 
 

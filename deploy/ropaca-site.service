@@ -1,12 +1,12 @@
 [Unit]
-Description=Update the rollama website from main
+Description=Update the ropaca website from main
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=oneshot
-User=rollama
-ExecStart=/usr/bin/python3 /srv/rollama/bin/release.py update
+User=ropaca
+ExecStart=/usr/bin/python3 /srv/ropaca/bin/release.py update
 TimeoutStartSec=10min
 
 # Other things run on this server. This one always gives way.
@@ -18,7 +18,7 @@ IOSchedulingClass=idle
 
 # It needs the network and its own folder, nothing else.
 ProtectSystem=strict
-ReadWritePaths=/srv/rollama
+ReadWritePaths=/srv/ropaca
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
