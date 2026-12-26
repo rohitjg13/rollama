@@ -60,7 +60,11 @@ class BusServo(Model):
 
     type: Literal["bus_servo"]
     id: Annotated[int, Field(ge=1, le=253, examples=[1])]
-    model: Annotated[Text, Field(examples=["sts3215"])]
+    model: Annotated[Literal["sts3215"], Field(examples=["sts3215"])]
+    max_torque_percent: Annotated[
+        int,
+        Field(ge=1, le=100, description="How much of its strength the servo may use."),
+    ] = 100
 
 
 Actuator = Annotated[PwmServo | BusServo, Field(discriminator="type")]
@@ -200,7 +204,7 @@ class Gripper(Model):
                 "The gripper's open and closed positions are missing.",
                 "Add `open_deg` and `closed_deg`, or `open_mm` and `closed_mm` if it slides.",
             )
-        if self.actuator is not None and self.open_deg is None:
+        if isinstance(self.actuator, PwmServo) and self.open_deg is None:
             raise mistake(
                 "The servo's open and closed angles are missing.",
                 "Add `open_deg` and `closed_deg`. Keep `open_mm` and `closed_mm` for the model.",

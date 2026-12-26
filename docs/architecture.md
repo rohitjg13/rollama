@@ -14,7 +14,8 @@ It describes the whole design, and only part of that exists:
 | Safety layer | Built |
 | Runtime, which runs a robot skill and records what happens | Built |
 | `run`, `check`, `list`, `test`, `logs`, `replay`, `demo` | Built |
-| Real arms, firmware, calibration, learned robot skills, registry | Planned |
+| The messages and safety checks for arms with smart servos | Built, untested on hardware |
+| Setup and calibration of real arms, firmware, learned robot skills, registry | Planned |
 
 ## The core rule
 
@@ -93,10 +94,10 @@ version, never to one person's calibration.
 
 ## Backends
 
-A backend connects, enables, reads, writes targets, stops and disconnects. The first one is the
-simulator. Two more will follow: a serial bus of smart servos, and our own firmware for hobby servos.
-All of them have to pass the same tests, and so will a fake serial arm that delays, drops and corrupts
-messages.
+A backend connects, enables, reads, writes targets, stops and disconnects. There are two: the simulator, and
+a serial bus of smart servos. The second is tested against a fake arm that delays, drops and corrupts
+messages, and is untested on hardware. A third will follow, our own firmware for hobby servos. All of them
+have to pass the same tests, in `tests/test_backends.py`.
 
 Simulated and real arms share everything above the backend, including the vision code. Robot skills see
 rendered camera images, not the simulator's own knowledge of where things are.

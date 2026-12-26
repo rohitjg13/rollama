@@ -825,6 +825,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pyserial"
+version = "3.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1e/7d/ae3f0a63f41e4d2f6cb66a5b57197850f919f59e558159a4dd3a818f5082/pyserial-3.5.tar.gz", hash = "sha256:3c77e014170dfffbd816e6ffc205e9842efb10be9f58ec16d3e8675b4925cddb", size = 159125, upload-time = "2020-11-23T03:59:15.045Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/07/bc/587a445451b253b285629263eb51c2d8e9bcea4fc97826266d186f96f558/pyserial-3.5-py2.py3-none-any.whl", hash = "sha256:c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0", size = 90585, upload-time = "2020-11-23T03:59:13.41Z" },
+]
+
+[[package]]
 name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -926,6 +935,7 @@ dependencies = [
     { name = "numpy" },
     { name = "packaging" },
     { name = "pydantic" },
+    { name = "pyserial" },
     { name = "pyyaml" },
     { name = "typer" },
 ]
@@ -937,6 +947,7 @@ dev = [
     { name = "opencv-python-headless" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "types-pyserial" },
     { name = "types-pyyaml" },
 ]
 media = [
@@ -949,6 +960,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=2.0" },
     { name = "packaging", specifier = ">=24.0" },
     { name = "pydantic", specifier = ">=2.10" },
+    { name = "pyserial", specifier = ">=3.5" },
     { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "typer", specifier = ">=0.15" },
 ]
@@ -960,6 +972,7 @@ dev = [
     { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.8" },
+    { name = "types-pyserial", specifier = ">=3.5.0.20261226" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261223" },
 ]
 media = [{ name = "pillow", specifier = ">=12" }]
@@ -1021,6 +1034,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a8/84/3551659d0d3d54c329b8ac35754c17e4e1270f59910c2c1e5a13f7366d29/typer-0.29.5.tar.gz", hash = "sha256:10a9806f2b03a5579ab2ebce39c5daba9c268b61b1a3e485db040ea0e1342e68", size = 209246, upload-time = "2026-12-18T15:48:00.796Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0b/83/931bcfca2b987c78713060d24dcd017f39584588d0a6e0caafff037a4089/typer-0.29.5-py3-none-any.whl", hash = "sha256:4faa8363dddaf3637e17aa3c172ae6d8e036da07cf8956d405e9acaff78d737b", size = 124255, upload-time = "2026-12-18T15:47:59.879Z" },
+]
+
+[[package]]
+name = "types-pyserial"
+version = "3.5.0.20261226"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/17/b2/86e4a789a7402a68443cea40290f54bc3766d701202c2485d583d5bf5bd0/types_pyserial-3.5.0.20261226.tar.gz", hash = "sha256:d68b3abd4622b9c73d336f3baed94b6f4f6b4530b121b2a55573724057d3689e", size = 21640, upload-time = "2026-12-26T07:55:31.349Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/70/c1/2460ed4ca1d4a9d1cf1ad74ee8bd3adff2446bd9dff3c1580508cdb5bd94/types_pyserial-3.5.0.20261226-py3-none-any.whl", hash = "sha256:91a11dc8edd407628a32a6b94edb020e10dbc4a51b7280dc8307d5d459fbfd3b", size = 25469, upload-time = "2026-12-26T07:55:30.563Z" },
 ]
 
 [[package]]

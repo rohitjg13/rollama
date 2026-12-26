@@ -1,5 +1,7 @@
 """What the parts of the runtime hand to each other. Metres, radians and seconds, always."""
 
+import sys
+import time
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -11,6 +13,19 @@ type StopMode = Literal["hold", "release"]
 
 # Seconds between two commands to the arm. One tick reads, interpolates, checks and sends.
 TICK = 0.02
+
+
+def now() -> float:
+    """The time for everything about a real arm, in seconds from some point in the past.
+
+    `time.monotonic` stands still while a Mac or a Linux computer sleeps. With it, nobody would
+    notice that a laptop was closed in the middle of a movement.
+    """
+    if sys.platform == "win32":
+        return time.monotonic()
+    if sys.platform == "linux":
+        return time.clock_gettime(time.CLOCK_BOOTTIME)
+    return time.clock_gettime(time.CLOCK_MONOTONIC)
 
 
 @dataclass(frozen=True)

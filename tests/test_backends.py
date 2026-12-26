@@ -9,8 +9,10 @@ import pytest
 
 from ropaca.robot import Robot
 from ropaca.safety import SafetyLayer, State
+from ropaca.serial_bus import SerialBus
 from ropaca.sim import Simulation, scene
 from ropaca.types import TICK, Array, Backend, JointTargets
+from servos import ServoArm
 
 
 @dataclass
@@ -46,7 +48,19 @@ def simulated(sketch: Robot) -> Rig:
     return Rig(simulation, sketch, True, wait, writing_takes_a_tick=True)
 
 
-@pytest.fixture(params=[simulated])
+def of_servos(sketch: Robot) -> Rig:
+    arm = ServoArm.like(sketch)
+    backend = SerialBus(
+        arm.robot,
+        "/dev/fake",
+        arm.calibration,
+        open_port=lambda name: arm.servos,
+        clock=arm.servos.clock,
+    )
+    return Rig(backend, arm.robot, False, arm.servos.clock.sleep, writing_takes_a_tick=False)
+
+
+@pytest.fixture(params=[simulated, of_servos])
 def rig(request: pytest.FixtureRequest, sketch: Robot) -> Iterator[Rig]:
     rig: Rig = request.param(sketch)
     yield rig

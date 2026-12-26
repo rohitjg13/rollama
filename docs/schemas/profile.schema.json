@@ -20,12 +20,20 @@
           "type": "integer"
         },
         "model": {
+          "const": "sts3215",
           "examples": [
             "sts3215"
           ],
-          "minLength": 1,
           "title": "Model",
           "type": "string"
+        },
+        "max_torque_percent": {
+          "default": 100,
+          "description": "How much of its strength the servo may use.",
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Max Torque Percent",
+          "type": "integer"
         }
       },
       "required": [

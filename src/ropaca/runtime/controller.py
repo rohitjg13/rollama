@@ -1,7 +1,6 @@
 """The control loop. In every tick it works out the next target, sends it and reads the arm."""
 
 import threading
-import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from types import TracebackType
@@ -12,12 +11,16 @@ import numpy as np
 from ropaca.kinematics import Motion
 from ropaca.protocol import Refused
 from ropaca.runtime.realtime import punctual
-from ropaca.safety import SafetyLayer
-from ropaca.types import TICK, JointTargets, RobotState
+from ropaca.safety import SafetyLayer, SafetyStop
+from ropaca.types import TICK, JointTargets, RobotState, now
 
 # A real arm is told to stop if a tick comes this late, because then something is badly wrong with
 # the computer.
 LATEST = 0.1
+
+# Every call to an arm is over long before that many seconds, unless its driver hangs.
+HANGS = 1.0
+STUCK = "The arm hasn't reacted for a second, not even to a stop. Switch off its power now."
 
 # The safety layer may round what it sends. A larger difference means that it held the arm back.
 SAME = 1e-3
@@ -91,7 +94,7 @@ class Controller:
     ) -> None:
         self._closed.set()
         if self._thread:
-            self._thread.join()
+            self._thread.join(HANGS)
 
     # --- For the skill's side ---
 
@@ -149,7 +152,9 @@ class Controller:
             self._tick()
         else:
             with self._ticked:
-                self._ticked.wait(timeout=1)
+                ticked = self._ticked.wait(HANGS)
+            if not ticked and self._over is None:
+                self._over = SafetyStop("hardware_fault", STUCK)
         self.check()
 
     def _tick(self) -> None:
@@ -181,19 +186,19 @@ class Controller:
             self._tick_on_time()
 
     def _tick_on_time(self) -> None:
-        due = time.monotonic()
+        due = now()
         while not self._closed.is_set() and self._over is None:
             try:
                 self.check()
                 self._tick()
                 due += TICK
-                late = time.monotonic() - due
+                late = now() - due
                 if late > LATEST:
                     self._safety.fault("timeout", f"The computer was {late:.1f} seconds late.")
                 if late > TICK:  # what was missed is gone. Caught up, it would come in a burst
-                    due = time.monotonic()
+                    due = now()
             except Exception as error:  # whatever it is, the skill's side has to hear about it
                 self._over = self._over or error
             with self._ticked:
                 self._ticked.notify_all()
-            self._closed.wait(max(0.0, due - time.monotonic()))
+            self._closed.wait(max(0.0, due - now()))

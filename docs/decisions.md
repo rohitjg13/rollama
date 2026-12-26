@@ -103,5 +103,21 @@ eight small functions of it, which are now 150 lines of NumPy. In 80 rendered sc
 same share of objects within one in 200, with the same accuracy, in 10 ms instead of 4. The tests
 still compare the two. Real cameras may bring OpenCV back, as an extra.
 
+**Our own messages for smart servos.** The SO-101's servos have a simple protocol, and LeRobot already
+speaks it. But LeRobot 0.7.2 can't be installed without PyTorch, which is many times larger than ropaca.
+What it uses underneath, the package `feetech-servo-sdk` 1.0.0, takes any answer that has the right servo's
+number. One that comes late could pass for the answer to the next question, and so confirm a stop that never
+got through. Our part for the messages has 160 lines. No question waits longer than 30 ms for its answer,
+every stop is read back, and two questions in a row never ask for the same number of bytes, so that a late
+answer fits none of them. Before a motor is
+switched on, its servo has to confirm that its target is where it stands, because after power-on the target
+is 0. The fake arm that tests this is written from the maker's documents and not from our driver, and
+answers the examples in them byte for byte. It is untested on hardware.
+
+**The zero points of an arm belong to its encoders.** Other programs store an offset in each servo, and
+each has its own idea of it. ropaca adds that offset back before it calculates, so it still knows where the
+arm is after another program changed it. If an offset puts the end of the servo's count inside a joint's
+range, the servo would turn the long way round, and ropaca refuses to connect.
+
 **The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
 The page will be replaced before that is worth solving.

@@ -16,6 +16,7 @@ dependencies = [
     "numpy>=2.0",
     "packaging>=24.0",
     "pydantic>=2.10",
+    "pyserial>=3.5",
     "pyyaml>=6.0.2",
     "typer>=0.15",
 ]
@@ -73,6 +74,7 @@ dev = [
     "opencv-python-headless>=5.1.0.95",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
+    "types-pyserial>=3.5.0.20261226",
     "types-pyyaml>=6.0.12.20261223",
 ]
 media = [

@@ -1,24 +1,31 @@
 schema_version: 1
 model: so101
-profile_version: 1.0.0
+profile_version: 1.1.0
 display_name: "SO-101"
 author: ropaca
 license: Apache-2.0
-controller: {backend: sim}
+controller: {backend: serial_bus}
 geometry:
   file: so101.xml
   tool_link: gripperframe
   base_offset: {xyz_mm: [-38.84, 0, 2.40]}
   tool_offset: {xyz_mm: [5.09, 0.08, -19.03], rpy_deg: [90, 0, 90]}
 joints:
-  - {name: shoulder_pan, limits_deg: [-109, 109], max_speed_dps: 120}
-  - {name: shoulder_lift, limits_deg: [-99, 99], home_deg: -57.3, max_speed_dps: 120}
-  - {name: elbow_flex, limits_deg: [-96, 96], home_deg: 34.4, max_speed_dps: 120}
-  - {name: wrist_flex, limits_deg: [-94, 94], home_deg: 68.75, max_speed_dps: 120}
-  - {name: wrist_roll, limits_deg: [-156, 162], home_deg: 2.79, max_speed_dps: 180}
+  - {name: shoulder_pan, limits_deg: [-109, 109], max_speed_dps: 120,
+     actuator: {type: bus_servo, id: 1, model: sts3215}, feedback: position_and_load}
+  - {name: shoulder_lift, limits_deg: [-99, 99], home_deg: -57.3, max_speed_dps: 120,
+     actuator: {type: bus_servo, id: 2, model: sts3215}, feedback: position_and_load}
+  - {name: elbow_flex, limits_deg: [-96, 96], home_deg: 34.4, max_speed_dps: 120,
+     actuator: {type: bus_servo, id: 3, model: sts3215}, feedback: position_and_load}
+  - {name: wrist_flex, limits_deg: [-94, 94], home_deg: 68.75, max_speed_dps: 120,
+     actuator: {type: bus_servo, id: 4, model: sts3215}, feedback: position_and_load}
+  - {name: wrist_roll, limits_deg: [-156, 162], home_deg: 2.79, max_speed_dps: 180,
+     actuator: {type: bus_servo, id: 5, model: sts3215}, feedback: position_and_load}
 gripper:
   type: pivot
   joint: gripper
+  # At full strength it would press against a thing until it overheats.
+  actuator: {type: bus_servo, id: 6, model: sts3215, max_torque_percent: 50}
   open_deg: 40
   closed_deg: -10
   max_opening_mm: 71

@@ -11,8 +11,9 @@ import pytest
 
 from ropaca.kinematics import Motion
 from ropaca.protocol import Refused
+from ropaca.runtime import controller as controller_module
 from ropaca.runtime.controller import Controller
-from ropaca.safety import SafetyLayer
+from ropaca.safety import SafetyLayer, SafetyStop
 from ropaca.types import TICK, Array, JointTargets, RobotState
 
 
@@ -199,6 +200,35 @@ def test_a_computer_that_is_much_too_late_stops_the_arm(layer: FakeLayer) -> Non
         controller.check()
     assert layer.faults
     assert "seconds late" in layer.faults[0]
+
+
+def test_a_laptop_that_was_closed_stops_the_arm(
+    layer: FakeLayer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """While it sleeps, `time.monotonic` stands still, but the arm's own clock and `now` go on."""
+    slept = 0.0
+    monkeypatch.setattr(controller_module, "now", lambda: time.monotonic() + slept)
+    with make(layer, live=True) as controller:
+        controller.wait(0.1)
+        slept = 60
+        controller.wait(0.1)
+    assert "60.0 seconds late" in layer.faults[0]
+
+
+def test_a_driver_that_never_comes_back(layer: FakeLayer, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(controller_module, "HANGS", 0.1)
+    free = threading.Event()
+
+    def hang(targets: JointTargets) -> JointTargets:
+        free.wait(10)
+        return targets
+
+    layer.before_send = hang
+    start = time.monotonic()
+    with pytest.raises(SafetyStop, match="Switch off its power"), make(layer, live=True) as moving:
+        moving.follow(RAMP)
+    assert time.monotonic() - start < 2
+    free.set()
 
 
 def test_whatever_goes_wrong_in_the_loop_reaches_the_skill(layer: FakeLayer) -> None:

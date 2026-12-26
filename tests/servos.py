@@ -9,6 +9,10 @@ import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
+from ropaca.robot import Robot
+from ropaca.schemas import Profile
+from ropaca.serial_bus import Calibration
+
 TURN = 4096  # steps in one turn
 FASTEST = 3400.0  # steps a second
 LAG = 0.04  # seconds that a servo is behind its target
@@ -96,6 +100,12 @@ class Servo:
             self.registers[at] = value
             if at < KEPT and not self.registers[LOCK]:
                 self.kept[at] = value
+
+    def save(self, address: int, data: bytes) -> None:
+        """What a program for setting up servos does."""
+        self.write(LOCK, b"\x00")
+        self.write(address, data)
+        self.write(LOCK, b"\x01")
 
     def move(self, seconds: float) -> None:
         said = (round(self.place) - self.offset) % TURN
@@ -236,5 +246,43 @@ def _messages(data: bytes) -> list[bytes]:
     return found
 
 
+@dataclass
+class ServoArm:
+    """A fake arm that is ready for ropaca, and stands in its home pose with its gripper closed."""
+
+    robot: Robot
+    calibration: Calibration
+    servos: Servos
+
+    @classmethod
+    def like(cls, robot: Robot, clock: Clock | None = None) -> "ServoArm":
+        """The same arm, but with servos. No two of them are mounted in the same way."""
+        data = robot.profile.model_dump()
+        data["controller"] = {"backend": "serial_bus"}
+        for i, part in enumerate((*data["joints"], data["gripper"]), 1):
+            part["actuator"] = {"type": "bus_servo", "id": i, "model": "sts3215"}
+        data["joints"][1]["reversed"] = True
+        robot = Robot(Profile.model_validate(data), robot.file)
+
+        servos, zeros = Servos(range(1, len(robot.joints) + 2), clock), []
+        for i, joint in enumerate(robot.profile.joints):
+            servo, sign = servos[i + 1], -1 if joint.reversed else 1
+            zero = 300 + 900 * i  # anywhere on its encoder
+            low, high = joint.limits
+            servo.save(OFFSET, _signed(round(zero + sign * steps((low + high) / 2)) - 2048))
+            servo.place = zero + sign * steps(joint.home)
+            zeros.append(zero)
+        servos.pass_time()
+        servos[len(zeros) + 1].place = 2700  # closed. It opens by counting backwards
+        for servo in servos.servos.values():
+            servo.move(0)
+        return cls(robot, Calibration(zeros, closed=2700, open=1500), servos)
+
+
 def steps(radians: float) -> float:
     return radians * TURN / math.tau
+
+
+def _signed(offset: int) -> bytes:
+    offset = (offset + 2048) % TURN - 2048
+    return (min(abs(offset), 2047) | (0x800 if offset < 0 else 0)).to_bytes(2, "little")

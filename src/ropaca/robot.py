@@ -32,7 +32,7 @@ class Robot:
     def __init__(self, profile: Profile, file: Path) -> None:
         """`file` is the profile's own file. Raises FileError if it doesn't match the geometry."""
         self.profile = profile
-        self._file = file
+        self.file = file
         self._spec = self._read()
         self._check()
 
@@ -108,11 +108,11 @@ class Robot:
 
     def mistake(self, *field: str | int, problem: str, fix: str) -> FileError:
         """The error to raise about a field of the profile."""
-        return files.mistake_at(self._file, field, problem, fix)
+        return files.mistake_at(self.file, field, problem, fix)
 
     def _read(self) -> mujoco.MjSpec:
         geometry = self.profile.geometry
-        path = self._file.parent / geometry.file
+        path = self.file.parent / geometry.file
         if not path.is_file():
             raise self.mistake(
                 "geometry", "file", problem="There is no such file.", fix=f"It should be at {path}."
