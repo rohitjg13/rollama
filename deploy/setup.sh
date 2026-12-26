@@ -70,6 +70,7 @@ if [ ! -e "/etc/letsencrypt/live/$domain/fullchain.pem" ]; then
 fi
 sed "s/DOMAIN/$domain/g" nginx.conf | use_site
 
-live=$(curl -fsS --max-time 20 "https://$domain/build.json") ||
+# nginx answers with the old certificate for a moment after a reload, so ask more than once.
+live=$(curl -fsS --max-time 20 --retry 5 --retry-delay 1 --retry-all-errors "https://$domain/build.json") ||
   { echo "Everything is installed, but https://$domain does not answer yet." >&2; exit 1; }
 echo "Done. https://$domain is live: $live"
