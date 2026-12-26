@@ -84,8 +84,6 @@ def _find(kind: str, what: str, name: str, file: str) -> Path:
         raise NotFound(f"To use the folder that is here, write `./{name}`.")
     if close := difflib.get_close_matches(name, names, 1):
         hint = f"Did you mean `{close[0]}`?"
-    elif names:
-        hint = f"There is: {', '.join(names)}."
     else:
-        hint = "None is built in yet. Give the path of its folder, such as ./tests/arms/sketch."
+        hint = f"There is: {', '.join(names)}. For your own, give the path of its folder."
     raise NotFound(f"There is no {what} called `{name}`. {hint}")

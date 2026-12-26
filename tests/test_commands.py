@@ -318,6 +318,13 @@ def test_ctrl_c_ends_a_test_and_what_it_cut_short_does_not_count() -> None:
     assert re.search(r"simulated: (\d+) of \1 \(100%", ropaca("logs").output)
 
 
+@pytest.mark.rendering
+def test_the_demo_works_on_the_arm_that_comes_with_it() -> None:
+    done = ropaca("demo", "--headless", "--arm", "so101")
+    assert done.exit_code == 0, done.output
+    assert done.output.count("It worked.") == 3
+
+
 def test_the_demo_shows_nothing_if_a_part_of_it_does_not_fit() -> None:
     done = ropaca("demo")
     assert done.exit_code == 3

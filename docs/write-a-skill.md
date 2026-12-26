@@ -68,11 +68,9 @@ def two_things(world: World, object: str) -> None:
     world.place("yellow ball")
 ```
 
-Try it from the folder above. No arm is built in yet, so the first line picks the one that ropaca's own
-tests use. Change its path to where your copy of the repository is.
+Try it from the folder above. Without `--arm`, everything runs on a simulated SO-101.
 
 ```bash
-export ROPACA_ARM=~/ropaca/tests/arms/sketch
 ropaca check ./point-at
 ropaca run ./point-at --object "red cube"
 ropaca test ./point-at --object "red cube" --trials 20

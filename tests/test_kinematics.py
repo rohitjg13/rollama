@@ -2,7 +2,6 @@
 
 import itertools
 import math
-import os
 import shutil
 from pathlib import Path
 
@@ -10,7 +9,7 @@ import numpy as np
 import pytest
 
 from conftest import SKETCH
-from ropaca import frames
+from ropaca import frames, library
 from ropaca.kinematics import Kinematics, OutOfReach
 from ropaca.protocol import Pose
 from ropaca.robot import Robot
@@ -266,42 +265,8 @@ def test_the_furthest_it_can_get(arm: Kinematics, tmp_path: Path) -> None:
     assert Kinematics(stiff).furthest() == pytest.approx(math.sqrt(2) * 0.13 + 0.1, abs=0.0005)
 
 
-# A real arm. Its model isn't in this repository, so say where so101.xml is to run this one.
-SO101 = os.environ.get("ROPACA_SO101", "")
-SO101_PROFILE = """\
-schema_version: 1
-model: so101
-profile_version: 1.0.0
-display_name: SO-101
-author: ropaca
-license: Apache-2.0
-controller: {backend: sim}
-geometry:
-  file: model/so101.xml
-  tool_link: gripperframe
-  base_offset: {xyz_mm: [-38.84, 0, 2.4]}
-  tool_offset: {xyz_mm: [5.09, 0.08, -19.03], rpy_deg: [90, 0, 90]}
-joints:
-  - {name: shoulder_pan, limits_deg: [-109, 109], max_speed_dps: 120}
-  - {name: shoulder_lift, limits_deg: [-99, 99], home_deg: -57.3, max_speed_dps: 120}
-  - {name: elbow_flex, limits_deg: [-96, 96], home_deg: 34.4, max_speed_dps: 120}
-  - {name: wrist_flex, limits_deg: [-94, 94], home_deg: 68.75, max_speed_dps: 120}
-  - {name: wrist_roll, limits_deg: [-157, 162], home_deg: 2.79, max_speed_dps: 120}
-gripper: {type: pivot, joint: gripper, open_deg: 90, closed_deg: -9, max_opening_mm: 70}
-limits:
-  payload_g: 100
-  payload_source: estimated
-  max_tool_speed_mps: 0.4
-  workspace_mm: {min: [0, -400, 0], max: [450, 400, 400]}
-stop_mode: hold
-"""
-
-
-@pytest.mark.skipif(not SO101, reason="ROPACA_SO101 doesn't say where so101.xml is")
-def test_the_so101_grasps_things_on_the_table(tmp_path: Path) -> None:
-    (tmp_path / "model").symlink_to(Path(SO101).parent)
-    (tmp_path / "profile.yaml").write_text(SO101_PROFILE)
-    robot = Robot.load(tmp_path / "profile.yaml")
+def test_the_so101_grasps_things_on_the_table() -> None:
+    robot = library.arm("so101")
     arm = Kinematics(robot)
     chance = np.random.default_rng(0)
     for _ in range(200):

@@ -3,8 +3,7 @@
 On the arm you bought, the arm you built, or no arm at all.</p>
 
 **Early development.** The line above is the goal, not a description of today. So far ropaca only runs
-skills in a simulation, and the one arm that comes with it is made up, for its own tests. No real arm
-works yet, and ropaca isn't on PyPI.
+skills in a simulation, on one arm, the SO-101. No real arm works yet, and ropaca isn't on PyPI.
 
 ## Try what exists
 

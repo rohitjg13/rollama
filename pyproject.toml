@@ -4,7 +4,7 @@ version = "0.1.0.dev0"
 description = "Run any robot skill with one command"
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY.md", "profiles/*/LICENSE"]
 authors = [{ name = "The ropaca contributors" }]
 requires-python = ">=3.12"
 classifiers = [
@@ -34,6 +34,7 @@ build-backend = "hatchling.build"
 packages = ["src/ropaca"]
 
 [tool.hatch.build.targets.wheel.force-include]
+profiles = "ropaca/built_in/profiles"
 skills = "ropaca/built_in/skills"
 
 [tool.pytest.ini_options]
