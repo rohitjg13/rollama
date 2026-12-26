@@ -1,0 +1,300 @@
+"""What the runtime and a skill's worker say to each other.
+
+The runtime gives the worker one job at a time. While it works, the worker asks for things and waits
+for each answer, so there is never more than one message in flight. A message is one line of JSON on
+the worker's own input and output. Images don't fit in a line, so they go through a shared memory
+map, and a message says when one is ready.
+
+Nothing here names a pin, a motor or a board, because a skill must not know about them.
+"""
+
+import json
+from typing import Annotated, Any, BinaryIO, Literal, get_args
+
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+
+from rollama.objects import Colour, Shape
+from rollama.schemas.skill import FailureCode
+
+VERSION = 1
+
+# Far larger than any real message. A line longer than this is a fault, not a message.
+MAX_LINE = 1024 * 1024
+
+Vector = tuple[float, float, float]
+ParamValue = str | float | int | bool
+
+
+class Message(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+
+
+class Refused(Exception):
+    """rollama wouldn't do something, such as move to a place out of reach.
+
+    A skill may catch this and try something else. Otherwise the run ends as a failure with `code`.
+    """
+
+    def __init__(self, code: FailureCode, why: str) -> None:
+        self.code: FailureCode = code
+        super().__init__(why)
+
+
+# --- Things that messages carry ---------------------------------------------------------------
+
+
+class Pose(Message):
+    """A place for the tool, in the base frame. Without a rotation, any will do."""
+
+    position: Vector
+    rotation: tuple[float, float, float, float] | None = None  # w, x, y, z
+
+    def moved(self, x: float = 0, y: float = 0, z: float = 0) -> "Pose":
+        a, b, c = self.position
+        return Pose(position=(a + x, b + y, c + z), rotation=self.rotation)
+
+
+class Target(Message):
+    """An object that a camera can see."""
+
+    colour: Colour
+    shape: Shape
+    position: Vector  # its centre
+    size: Vector  # length, width, height
+    turn: float = 0  # of its length, anticlockwise from straight ahead
+
+
+class Grasp(Message):
+    """Where the tool goes to hold something, worked out for this arm's gripper."""
+
+    pose: Pose
+    width: float  # how wide the thing is between the fingers
+
+
+class RobotFacts(Message):
+    """What a skill may know about the arm."""
+
+    name: str
+    joints: int
+    reach: float
+    max_opening: float
+    payload: float
+    cameras: tuple[str, ...]
+    simulated: bool
+
+
+class Result(Message):
+    """How a run ended. `success` is None when nobody can tell."""
+
+    success: bool | None
+    code: FailureCode | None = None
+    message: str = ""
+
+
+class SceneObject(Message):
+    name: str
+    colour: Colour
+    shape: Shape
+    position: Vector
+    size: Vector
+    turn: float = 0
+
+
+class Spot(Message):
+    x: float
+    y: float
+    turn: float
+
+
+# --- What a worker can ask for ----------------------------------------------------------------
+
+
+class Request[Answer](Message):
+    """A question from the worker. `Answer` is the type of the reply."""
+
+
+class Find(Request[tuple[Target, ...]]):
+    ask: Literal["vision.find"] = "vision.find"
+    description: str
+
+
+class TakeImage(Request[tuple[int, int, int]]):
+    """The image itself is in the shared memory map. The answer is its shape."""
+
+    ask: Literal["vision.image"] = "vision.image"
+    camera: str
+
+
+class PlanGrasp(Request[Grasp]):
+    ask: Literal["grasp.top_down"] = "grasp.top_down"
+    target: Target
+
+
+class CanReach(Request[bool]):
+    ask: Literal["arm.can_reach"] = "arm.can_reach"
+    pose: Pose
+
+
+class Move(Request[None]):
+    """Go to a pose, or to a point `above` it. The answer comes when the arm has arrived."""
+
+    ask: Literal["arm.move"] = "arm.move"
+    pose: Pose
+    above: Annotated[float, Field(ge=0)] = 0
+    speed: Annotated[float, Field(gt=0, le=1)]
+    straight: bool = False
+
+
+class GoHome(Request[None]):
+    ask: Literal["arm.home"] = "arm.home"
+    speed: Annotated[float, Field(gt=0, le=1)]
+
+
+class WhereIsTool(Request[Pose]):
+    ask: Literal["arm.pose"] = "arm.pose"
+
+
+class SetGripper(Request[None]):
+    ask: Literal["gripper.set"] = "gripper.set"
+    opening: Annotated[float, Field(ge=0, le=1)]
+
+
+class IsHolding(Request[bool | None]):
+    ask: Literal["gripper.is_holding"] = "gripper.is_holding"
+
+
+class Wait(Request[None]):
+    """Time passes in the arm's world, which in a fast simulation isn't the computer's time."""
+
+    ask: Literal["wait"] = "wait"
+    seconds: Annotated[float, Field(ge=0, le=60)]
+
+
+class CheckSuccess(Request[Result]):
+    ask: Literal["check_success"] = "check_success"
+
+
+class Log(Request[None]):
+    ask: Literal["log"] = "log"
+    text: Annotated[str, Field(max_length=2000)]
+
+
+class FindSpot(Request[Spot]):
+    """While building a scene: a random place where this arm can pick up a thing of this size.
+
+    The runtime keeps it clear of the places it has already given to this scene.
+    """
+
+    ask: Literal["scene.spot"] = "scene.spot"
+    size: Vector
+
+
+AnyRequest = Annotated[
+    Find
+    | TakeImage
+    | PlanGrasp
+    | CanReach
+    | Move
+    | GoHome
+    | WhereIsTool
+    | SetGripper
+    | IsHolding
+    | Wait
+    | CheckSuccess
+    | Log
+    | FindSpot,
+    Field(discriminator="ask"),
+]
+
+
+class Answer(Message):
+    """The runtime's reply. Either a value, or the reason it wouldn't do it."""
+
+    value: Any = None
+    refused: FailureCode | None = None
+    why: str = ""
+
+
+# --- Jobs, and how they end -------------------------------------------------------------------
+
+
+class BuildScene(Message):
+    job: Literal["scene"] = "scene"
+    seed: int
+    params: dict[str, ParamValue]
+
+
+class RunSkill(Message):
+    job: Literal["run"] = "run"
+    params: dict[str, ParamValue]
+    robot: RobotFacts
+
+
+Job = Annotated[BuildScene | RunSkill, Field(discriminator="job")]
+
+
+class Hello(Message):
+    done: Literal["hello"] = "hello"
+    protocol: int
+
+
+class SceneBuilt(Message):
+    done: Literal["scene"] = "scene"
+    objects: tuple[SceneObject, ...]
+
+
+class SkillFinished(Message):
+    done: Literal["run"] = "run"
+    result: Result
+
+
+class Crashed(Message):
+    """The skill's own code went wrong."""
+
+    done: Literal["crashed"] = "crashed"
+    error: str
+    trace: str
+
+
+Ending = Annotated[Hello | SceneBuilt | SkillFinished | Crashed, Field(discriminator="done")]
+
+REQUEST: TypeAdapter[Any] = TypeAdapter(AnyRequest)
+JOB: TypeAdapter[BuildScene | RunSkill] = TypeAdapter(Job)
+ENDING: TypeAdapter[Hello | SceneBuilt | SkillFinished | Crashed] = TypeAdapter(Ending)
+
+
+class ProtocolError(Exception):
+    """The other side sent something that isn't a valid message."""
+
+
+def send(stream: BinaryIO, message: Message) -> None:
+    stream.write(message.model_dump_json().encode() + b"\n")
+    stream.flush()
+
+
+def receive(stream: BinaryIO) -> dict[str, Any] | None:
+    """The next message, not yet checked, or None if the other side has gone."""
+    line = stream.readline(MAX_LINE + 1)
+    if not line:
+        return None
+    if len(line) > MAX_LINE or not line.endswith(b"\n"):
+        raise ProtocolError("The message was cut off or is far too long.")
+    try:
+        message = json.loads(line)
+    except ValueError:
+        raise ProtocolError("The message isn't JSON.") from None
+    if not isinstance(message, dict):
+        raise ProtocolError("The message isn't an object.")
+    return message
+
+
+def answer_type(request: Request[Any]) -> TypeAdapter[Any]:
+    """The type that a request's answer must have."""
+    for parent in type(request).__mro__:
+        arguments = getattr(parent, "__pydantic_generic_metadata__", {}).get("args")
+        if arguments:
+            return TypeAdapter(arguments[0])
+    raise TypeError(f"{type(request).__name__} doesn't say what its answer is.")
+
+
+ALL_REQUESTS: tuple[type[Request[Any]], ...] = get_args(get_args(AnyRequest)[0])
