@@ -210,7 +210,10 @@ def test_the_live_page_is_private_and_changes_nothing(
 ) -> None:
     monkeypatch.setattr(viewer, "PATIENCE", 1.0)
     addresses: list[str] = []
-    with viewer.watch(simulation, addresses.append, open_browser=False):
+    with (
+        viewer.LiveView(addresses.append, open_browser=False) as page,
+        page.watch(simulation),
+    ):
         (address,) = addresses
         with urllib.request.urlopen(address, timeout=5) as page:  # noqa: S310 - our own page
             assert page.status == 200
