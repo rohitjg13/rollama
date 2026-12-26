@@ -159,6 +159,7 @@ def test_printing_does_not_disturb_the_messages(run: Run) -> None:
         ("sys.exit(3)", "SystemExit"),
         ("ctx.arm.move_to(Pose(position=(0.2, 0, 0.1)), speed=7)", "less than or equal to 1"),
         ("ctx.arm.move_to(Pose(position=(float('nan'), 0, 0)))", "finite number"),
+        ("Pose(position=(0.2, 0, 0.1), rotation=(0, 0, 0, 0))", "can't all be 0"),
     ],
 )
 def test_a_mistake_in_the_skill_is_reported(run: Run, body: str, expected: str) -> None:

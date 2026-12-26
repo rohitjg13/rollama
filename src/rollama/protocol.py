@@ -9,10 +9,12 @@ Nothing here names a pin, a motor or a board, because a skill must not know abou
 """
 
 import json
+import math
 from typing import Annotated, Any, BinaryIO, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
+from rollama.frames import Quaternion
 from rollama.objects import Colour, Shape
 from rollama.schemas.skill import FailureCode
 
@@ -50,7 +52,14 @@ class Pose(Message):
     """A place for the tool, in the base frame. Without a rotation, any will do."""
 
     position: Vector
-    rotation: tuple[float, float, float, float] | None = None  # w, x, y, z
+    rotation: Quaternion | None = None
+
+    @field_validator("rotation")
+    @classmethod
+    def _has_a_direction(cls, rotation: Quaternion | None) -> Quaternion | None:
+        if rotation is not None and not 1e-6 < math.hypot(*rotation) < 1e6:
+            raise ValueError("a rotation is w, x, y and z, and they can't all be 0")
+        return rotation
 
     def moved(self, x: float = 0, y: float = 0, z: float = 0) -> "Pose":
         a, b, c = self.position
