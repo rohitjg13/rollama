@@ -34,11 +34,22 @@ arm on another without a warning. A rollama skill has to state both.
 [LeLab](https://github.com/huggingface/leLab) is a graphical app on top of LeRobot for the SO-101. If
 you want to train on that arm, start there.
 
+## What we reuse
+
+- [MuJoCo](https://github.com/google-deepmind/mujoco) simulates the arms, draws what their cameras see and
+  shows them in the browser.
+- [OpenCV](https://opencv.org) finds objects in camera images.
+- The [SO-101](https://github.com/TheRobotStudio/SO-ARM100) by TheRobotStudio will be the first arm, with the
+  model from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie).
+- LeRobot will train and run learned skills, as described above.
+
+[THIRD_PARTY.md](../THIRD_PARTY.md) lists every file in this repository that someone else made.
+
 ## Close relatives
 
 | Project | What it is | Main difference |
 |---|---|---|
-| OpenRAL | YAML robots, versioned skills, a safety layer and simulation | Built for Ubuntu and ROS 2. New hardware needs a Python class. Its published results are simulated |
+| OpenRAL | YAML robots, versioned skills, a safety layer and simulation | Built for Ubuntu and ROS 2. New hardware needs a Python class. The result files in its repository come from simulators, and it also shows scored clips that it says are from real hardware |
 | RoboSkillHub | A catalogue of 211 skills, mostly for YAM and Franka arms | It chooses skills for a coding agent. Its folder for verified results is still empty |
 | skillpack | "Checks your robot's capabilities before it moves" | Compares numbers such as joint count, with no arm geometry. Quiet since July 2026 |
 | Roboglot, formerly quackd | A language model picks each robot action | rollama's skills are ordinary programs that do the same thing each time |
