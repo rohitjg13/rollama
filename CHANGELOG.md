@@ -2,7 +2,9 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.1.0, 27 December 2026
+
+Everything runs in simulation. Untested on hardware.
 
 - The project begins. The design is written down.
 - The project is now called ropaca. It was rollama before, which is too close to Ollama.
