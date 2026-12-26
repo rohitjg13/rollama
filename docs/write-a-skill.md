@@ -1,9 +1,9 @@
-# Write a skill
+# Write a robot skill
 
-A skill is a folder with three files, and it can be anywhere. This one points at something on the table.
-You can copy it as it is, and it needs no robot.
+A robot skill is a folder with three files, and it can be anywhere. This one points at something on the
+table. You can copy it as it is, and it needs no robot.
 
-`point-at/skill.yaml` says what the skill needs and which options it takes:
+`point-at/skill.yaml` says what the robot skill needs and which options it takes:
 
 ```yaml
 schema_version: 1
@@ -31,10 +31,10 @@ success:
   timeout_s: 20
 ```
 
-`kind: coded` means that you write the movements yourself, and `sdk` says which versions of ropaca the
-skill is written for. After `timeout_s` seconds the run ends as a failure, wherever it is. An option can
-be a `string`, an `integer`, a `number` or a `boolean`. It has `required: true` or a `default`, and
-numbers can have a `min` and a `max`.
+`kind: coded` means that you write the movements yourself, and `sdk` says which versions of ropaca the robot
+skill is written for. After `timeout_s` seconds the run ends as a failure, wherever it is. An option can be
+a `string`, an `integer`, a `number` or a `boolean`. It has `required: true` or a `default`, and numbers can
+have a `min` and a `max`.
 
 `point-at/skill.py` does the work:
 
@@ -55,7 +55,7 @@ def point_at(ctx: Context, object: str) -> Result:
     return ctx.check_success()
 ```
 
-`point-at/scene.py` sets the table for a simulated run. It gets the same options as the skill, all of
+`point-at/scene.py` sets the table for a simulated run. It gets the same options as the robot skill, all of
 them:
 
 ```python
@@ -82,7 +82,7 @@ If your computer doesn't know the command `ropaca`, write
 `run` prints the seed of its scene. `--seed` with that number gives the same scene again, which helps
 when something goes wrong in only one scene out of twenty.
 
-## What a skill can do
+## What a robot skill can do
 
 Positions are in metres. The origin is on the table under the arm's first axis, +x points forward, +y
 left and +z up. Speeds go from 0 to 1, where 1 is as fast as the arm is allowed to go.
@@ -114,7 +114,7 @@ you don't, the run ends as a failure, with the reason.
 ## Three rules
 
 **Don't mention the arm.** No joint numbers, no servo angles, no lengths that only suit your own. Ask
-`ctx.robot.reach`, or let `ctx.grasp` work it out. That is what lets your skill run on an arm you have
+`ctx.robot.reach`, or let `ctx.grasp` work it out. That is what lets your robot skill run on an arm you have
 never seen.
 
 **Say what you need.** If the hand has to work straight down between 17 and 30 cm away, write that
@@ -122,12 +122,12 @@ under `requires`, as [pick-cube](../skills/pick-cube/skill.yaml) does. Then ropa
 that can't do it, before it moves.
 
 **Don't judge yourself.** End with `ctx.check_success()`. ropaca does its own check anyway: with
-`object_lifted` it looks where the object really is, or whether the gripper still holds it. With
-`completed` it only knows that your skill ran to its end, so claim no more than that.
+`object_lifted` it looks where the object really is, or whether the gripper still holds it. With `completed`
+it only knows that your robot skill ran to its end, so claim no more than that.
 
 ## Good to know
 
 - Your code runs in a process of its own. If it crashes or hangs, the arm still stops safely.
-- That is no protection against bad intentions. A skill can read your files like any other program, so
-  only run skills you trust.
+- That is no protection against bad intentions. A robot skill can read your files like any other program, so
+  only run robot skills you trust.
 - Working in simulation says little about a real arm. Only trials on a real arm do.

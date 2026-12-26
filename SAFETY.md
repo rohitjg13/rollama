@@ -21,13 +21,13 @@ before you switch one on.
 
 ## What ropaca does
 
-- Everything a skill asks the arm to do goes through one part of the program that checks it. There is
+- Everything a robot skill asks the arm to do goes through one part of the program that checks it. There is
   no way to switch that part off.
 - It limits how far each joint turns, how fast the joints and the hand move, and where the hand may go.
 - It refuses movements that would hit the table or the arm itself, as far as the model of the arm
   shows it.
-- It stops the arm when a skill crashes, hangs or takes too long, and when you press Ctrl+C. If the arm
-  hasn't stopped after two seconds, pressing it again ends the program.
+- It stops the arm when a robot skill crashes, hangs or takes too long, and when you press Ctrl+C. If the
+  arm hasn't stopped after two seconds, pressing it again ends the program.
 
 ## What it can't do
 
@@ -43,11 +43,11 @@ before you switch one on.
 - **A hobby servo can jump.** It doesn't say where it is, so when it is switched on, it may turn to a new
   position with full force.
 
-## Skills are programs
+## Robot skills are programs
 
-A skill can do anything that you can do on your computer. It runs in a process of its own, which keeps
+A robot skill can do anything that you can do on your computer. It runs in a process of its own, which keeps
 a mistake in it from taking the arm down, but that is no protection against bad intentions. One that is
-written to do harm could send commands to an arm by itself, past every check on this page. Only run
+written to do harm could send commands to an arm by itself, past every check on this page. Only run robot
 skills from people you trust.
 
 Found a way to get an unsafe movement past the checks? Please

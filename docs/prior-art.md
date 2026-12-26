@@ -11,8 +11,8 @@ This page compares plans with finished work. The [README](../README.md) says wha
 | Idea | Who does it already | What ropaca tries to add |
 |---|---|---|
 | Homemade arms without writing a driver | [Synthiam ARC](https://synthiam.com/Support/Skills/Servo/Inverse-Kinematic-Arm?id=21839) has a form for each hobby servo, on Windows. [Beam Bots](https://github.com/beam-bots/bb) declares them in Elixir | One YAML file and a guided setup in Python, which also opens LeRobot to that arm |
-| Checking whether a skill fits a robot | [OpenRAL](https://github.com/OpenRAL/openral), [Inspect Robots](https://github.com/robocurve/inspect-robots), [Roboglot](https://github.com/rokbenko/roboglot), [skillpack](https://github.com/dcharlot-physicalai-bmi/skillpack) and [SkillCrate](https://github.com/megazron/skillcrate-spec) compare things such as joints, control modes and cameras, and give reasons | Geometry: whether this arm can get its hand to the whole working area at the right angle, worked out from its model, besides how wide it opens and what it carries. The check by itself isn't new |
-| Versioned skills you can install | OpenRAL, and [RoboSkillHub](https://github.com/runtime-si/RoboSkillHub) with coded and learned skills and a lock file | A success rate for each arm beside each skill, with the number of trials |
+| Checking whether a robot skill fits a robot | [OpenRAL](https://github.com/OpenRAL/openral), [Inspect Robots](https://github.com/robocurve/inspect-robots), [Roboglot](https://github.com/rokbenko/roboglot), [skillpack](https://github.com/dcharlot-physicalai-bmi/skillpack) and [SkillCrate](https://github.com/megazron/skillcrate-spec) compare things such as joints, control modes and cameras, and give reasons | Geometry: whether this arm can get its hand to the whole working area at the right angle, worked out from its model, besides how wide it opens and what it carries. The check by itself isn't new |
+| Versioned robot skills you can install | OpenRAL, and [RoboSkillHub](https://github.com/runtime-si/RoboSkillHub) with coded and learned robot skills and a lock file | A success rate for each arm beside each robot skill, with the number of trials |
 | Success measured on real arms | [RoboColosseum](https://robocolosseum.ai/) and [RobotReplica](https://robot-replica.org/) publish real trials | The same kind of numbers, attached to something you can install and run |
 | A demo with no robot, GPU or PyTorch | [ROSClaw](https://github.com/ros-claw/rosclaw) reaches with a simulated arm. [phosphobot](https://github.com/phospho-app/phosphobot) simulates an SO-100 that you drive by hand | One command that finishes a task, and that later works on your own arm |
 
@@ -22,14 +22,14 @@ someone who built their own arm.
 ## LeRobot
 
 [LeRobot](https://github.com/huggingface/lerobot) records data, trains policies and runs them, and has
-drivers for many arms. ropaca doesn't rebuild any of that. Its learned skills are LeRobot policies,
+drivers for many arms. ropaca doesn't rebuild any of that. Its learned robot skills are LeRobot policies,
 and its recordings will use LeRobot's format.
 
-Two things are left to us. LeRobot's
-[guide for new hardware](https://huggingface.co/docs/lerobot/integrate_hardware) asks for a Python
-class, and none of its drivers that we found controls hobby (PWM) servos. A policy file also doesn't say
-which joint each number belongs to or in what unit, so LeRobot can load a policy made for one six-joint
-arm on another without a warning. A ropaca skill has to state both.
+Two things are left to us. LeRobot's [guide for new
+hardware](https://huggingface.co/docs/lerobot/integrate_hardware) asks for a Python class, and none of its
+drivers that we found controls hobby (PWM) servos. A policy file also doesn't say which joint each number
+belongs to or in what unit, so LeRobot can load a policy made for one six-joint arm on another without a
+warning. A ropaca robot skill has to state both.
 
 [LeLab](https://github.com/huggingface/leLab) is a graphical app on top of LeRobot for the SO-101. If
 you want to train on that arm, start there.
@@ -53,7 +53,7 @@ December 2026, at commit `dabe6c6`, before planning our own bridge.
 | One command | A single point without a time or an end | A short trajectory that ends at rest, so the arm stops if ropaca dies |
 | Where it runs | In LeRobot's own Python, which has to match ROS's | In ROS's Python, connected to ropaca by a local socket |
 | Other programs that move the arm | Not looked for | A warning. ropaca can't block them |
-| From ROS to the other side | Not covered | MoveIt drives a ropaca arm, and skills become a ROS action |
+| From ROS to the other side | Not covered | MoveIt drives a ropaca arm, and robot skills become a ROS action |
 
 What we reuse are its ideas: how it finds joints by name, and that a gripper needs two ways to be driven.
 We don't plan to copy its code.
@@ -65,7 +65,7 @@ We don't plan to copy its code.
 - [OpenCV](https://opencv.org) checks our own image processing in the tests.
 - The [SO-101](https://github.com/TheRobotStudio/SO-ARM100) by TheRobotStudio is the first arm, with the
   model from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie).
-- LeRobot will train and run learned skills, as described above.
+- LeRobot will train and run learned robot skills, as described above.
 
 [THIRD_PARTY.md](../THIRD_PARTY.md) lists every file in this repository that someone else made.
 
@@ -73,19 +73,19 @@ We don't plan to copy its code.
 
 | Project | What it is | Main difference |
 |---|---|---|
-| OpenRAL | YAML robots, versioned skills, a safety layer and simulation | Built for Ubuntu and ROS 2. New hardware needs a Python class. The result files in its repository come from simulators, and it also shows scored clips that it says are from real hardware |
-| RoboSkillHub | A catalogue of 211 skills, mostly for YAM and Franka arms | It chooses skills for a coding agent. Its folder for verified results is still empty |
+| OpenRAL | YAML robots, versioned robot skills, a safety layer and simulation | Built for Ubuntu and ROS 2. New hardware needs a Python class. The result files in its repository come from simulators, and it also shows scored clips that it says are from real hardware |
+| RoboSkillHub | A catalogue of 211 robot skills, mostly for YAM and Franka arms | It chooses robot skills for a coding agent. Its folder for verified results is still empty |
 | skillpack | "Checks your robot's capabilities before it moves" | Compares numbers such as joint count, with no arm geometry. Quiet since July 2026 |
-| Roboglot, formerly quackd | A language model picks each robot action | ropaca's skills are ordinary programs that do the same thing each time |
-| Inspect Robots | Tests any policy on any robot or simulator | It evaluates. It doesn't package skills |
+| Roboglot, formerly quackd | A language model picks each robot action | ropaca's robot skills are ordinary programs that do the same thing each time |
+| Inspect Robots | Tests any policy on any robot or simulator | It evaluates. It doesn't package robot skills |
 | [RoboSandbox](https://github.com/amarrmb/robosandbox) | Any arm from a model and a YAML file, with a reach check | Simulation only |
 
-Robot Skill Hub, a catalogue for coding agents that has a name close to RoboSkillHub's, was offline when
-we checked.
+Robot Skill Hub, a catalogue for coding agents that has a name close to RoboSkillHub's, was offline
+when we checked.
 
 ## What we learned from them
 
-- Pin a skill to a commit and a SHA-256 hash, and keep a lock file (RoboSkillHub).
+- Pin a robot skill to a commit and a SHA-256 hash, and keep a lock file (RoboSkillHub).
 - Only ever add to the index, and let CI check each entry ([dora Hub](https://github.com/dora-rs/dora-hub)).
 - Write `unknown` instead of guessing, and say who reported a result (Robot Skill Hub).
 - Publish the failures too (RoboColosseum, OpenRAL).
