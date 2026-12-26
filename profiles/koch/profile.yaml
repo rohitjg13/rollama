@@ -1,0 +1,33 @@
+schema_version: 1
+model: koch
+profile_version: 1.0.0
+display_name: "Koch low-cost arm"
+author: ropaca
+license: Apache-2.0
+controller: {backend: sim}
+geometry:
+  file: low_cost_robot_arm.xml
+  tool_link: gripper_static_finger
+  base_offset: {xyz_mm: [12, 0, 0], rpy_deg: [0, 0, 180]}
+  tool_offset: {xyz_mm: [-67.8, 7.6, 0.5], rpy_deg: [180, 90, 0]}
+joints:
+  - {name: base_rotation, limits_deg: [-126, 126], max_speed_dps: 120}
+  - {name: pitch, limits_deg: [-89, 34], home_deg: -15, max_speed_dps: 120}
+  - {name: elbow, limits_deg: [-89, 83], home_deg: -30, max_speed_dps: 120}
+  - {name: wrist_pitch, limits_deg: [-114, 114], home_deg: -105, max_speed_dps: 120}
+  - {name: wrist_roll, limits_deg: [-179, 179], max_speed_dps: 180}
+gripper:
+  type: pivot
+  joint: gripper
+  open_deg: -50
+  closed_deg: 1
+  max_opening_mm: 49
+  feedback: position_and_load
+cameras:
+  - {role: front, mount: fixed}
+limits:
+  payload_g: 50
+  payload_source: estimated
+  max_tool_speed_mps: 0.5
+  workspace_mm: {min: [60, -320, 0], max: [340, 320, 380]}
+stop_mode: hold

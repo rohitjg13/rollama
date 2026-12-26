@@ -48,5 +48,23 @@ None of these projects endorses ropaca.
 - **Our changes:** We left out the detailed meshes that are only for looks. The simpler meshes that the arm
   collides with are shown instead. Masses, joints and collision shapes are the same.
 
+## Koch low-cost arm
+
+- **Files:** [`profiles/koch`](profiles/koch), except `profile.yaml`, which was made for ropaca
+- **Source:** MuJoCo Menagerie, folder
+  [`low_cost_robot_arm`](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/low_cost_robot_arm)
+- **Revision:** `0b8773ab17a2472e819ac366cd9f73d4df352435`
+- **Original design:** Alexander Koch,
+  [low_cost_robot](https://github.com/AlexanderKoch-Koch/low_cost_robot), and version 1.1 of it,
+  [koch-v1-1](https://github.com/jess-moss/koch-v1-1)
+- **Credit:** Alexander Koch, Jess Moss, the Hugging Face team and the MuJoCo Menagerie contributors
+- **Licence:** Apache-2.0 for the model and for version 1.1. Its text is in
+  [`profiles/koch/LICENSE`](profiles/koch/LICENSE). MIT, copyright 2024 Alexander Koch, for the original
+  arm. Its text is in [`profiles/koch/LICENSE.low_cost_robot`](profiles/koch/LICENSE.low_cost_robot).
+- **Our changes:** The detailed meshes of the servos are left out, because we found no permission from their maker
+  to pass them on. Plain boxes and discs, measured on those meshes, stand in for them. The base has its
+  inertia written down, because it came from those meshes too. Contact between the base and the upper arm is
+  switched off. They come close but never touch. Masses, joints and collision shapes are the same.
+
 Python packages that ropaca depends on aren't listed. They aren't part of ropaca, and your installer
 downloads them from their own publishers.
