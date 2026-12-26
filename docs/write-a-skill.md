@@ -62,13 +62,18 @@ def two_things(world: World, object: str) -> None:
     world.place("yellow ball")
 ```
 
-Try it from the folder above:
+Try it from the folder above. No arm is built in yet, so the first line picks the one that rollama's own
+tests use. Change its path to where your copy of the repository is.
 
 ```bash
+export ROLLAMA_ARM=~/rollama/tests/arms/sketch
 rollama check ./point-at
 rollama run ./point-at --object "red cube"
 rollama test ./point-at --object "red cube" --trials 20
 ```
+
+If your computer doesn't know the command `rollama`, write
+`uv run --project ~/rollama rollama` instead.
 
 `run` prints the seed of its scene. `--seed` with that number gives the same scene again, which helps
 when something goes wrong in only one scene out of twenty.
