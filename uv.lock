@@ -848,7 +848,6 @@ source = { editable = "." }
 dependencies = [
     { name = "mujoco" },
     { name = "numpy" },
-    { name = "opencv-python-headless" },
     { name = "packaging" },
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -859,6 +858,7 @@ dependencies = [
 dev = [
     { name = "hypothesis" },
     { name = "mypy" },
+    { name = "opencv-python-headless" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "types-pyyaml" },
@@ -868,7 +868,6 @@ dev = [
 requires-dist = [
     { name = "mujoco", specifier = ">=4.2" },
     { name = "numpy", specifier = ">=2.0" },
-    { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
     { name = "packaging", specifier = ">=24.0" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pyyaml", specifier = ">=6.0.2" },
@@ -879,6 +878,7 @@ requires-dist = [
 dev = [
     { name = "hypothesis", specifier = ">=6.179.0" },
     { name = "mypy", specifier = ">=2.5.0" },
+    { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.8" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261223" },

@@ -58,7 +58,10 @@ class Backend(Protocol):
 
 @dataclass(frozen=True)
 class Lens:
-    """How a camera turns directions into pixels, in OpenCV's terms."""
+    """How a camera turns directions into pixels, in OpenCV's terms.
+
+    `distortion` is k1, k2, p1, p2 and k3. What is left out is 0.
+    """
 
     width: int
     height: int

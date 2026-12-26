@@ -44,5 +44,11 @@ which is half a tick, and more than half of all ticks came late when we measured
 system's real-time policy every tick was on time, even while Python was busy. If the system refuses,
 the loop runs without it.
 
+**Finding objects doesn't use OpenCV.** It was planned, and it worked. But it took 174 MB of 324 on
+Linux, more than our limit of 300 leaves room for, and its packages for Macs need macOS 15. We used
+eight small functions of it, which are now 150 lines of NumPy. In 80 rendered scenes both find the
+same share of objects within one in 200, with the same accuracy, in 10 ms instead of 4. The tests
+still compare the two. Real cameras may bring OpenCV back, as an extra.
+
 **The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
 The page will be replaced before that is worth solving.

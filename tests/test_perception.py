@@ -19,7 +19,7 @@ import pytest
 from conftest import SKETCH
 from rollama import frames
 from rollama.objects import BLOCK_LENGTH, COLOURS, SHAPES, Colour, Shape, Thing
-from rollama.perception import find
+from rollama.perception import find, pictures
 from rollama.protocol import Target
 from rollama.robot import Robot
 from rollama.types import Array, Lens, View
@@ -262,6 +262,56 @@ def test_what_the_camera_sees_only_partly_is_left_out(shape: Shape) -> None:
             replace(view, image=view.image[:, column:], lens=lens),
         ):
             assert not any(find(part, Thing("blue", other)) for other in SHAPES)
+
+
+# --- The same as OpenCV does ---------------------------------------------------------------------
+
+
+def test_the_parts_agree_with_opencv() -> None:
+    view = draw(look(), six(0), "light wood")
+    image = view.image.astype(np.float32)
+    smooth = cv2.GaussianBlur(image, (0, 0), 0.8)
+    planes = pictures.blur(image.transpose(2, 0, 1))
+    assert planes.transpose(1, 2, 0) == pytest.approx(smooth, abs=0.01)
+    hue, strength, _ = cv2.split(cv2.cvtColor(smooth, cv2.COLOR_RGB2HSV))
+    assert pictures.saturation(planes) == pytest.approx(strength, abs=1e-3)
+    away = abs(pictures.hue(planes) - hue)[strength > 0.1]
+    assert np.minimum(away, 360 - away).max() < 0.02
+
+    spots = np.random.default_rng(1).uniform(-5, 645, (50, 4, 2))
+    x, y = np.moveaxis(spots.astype(np.float32), 2, 0)
+    colours = cv2.remap(image, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    assert pictures.sample(image, spots) == pytest.approx(colours, abs=4)  # it rounds more
+
+    lens = replace(LENS, distortion=(-0.3, 0.1, 0.001, -0.001, 0.02))
+    matrix = np.array([[lens.fx, 0, lens.cx], [0, lens.fy, lens.cy], [0, 0, 1]])
+    ends = np.array([[0, 0], [639, 0], [0, 479], [639, 479], [300, 200.0]])
+    straight = cv2.undistortPoints(ends[:, None], matrix, np.array(lens.distortion))[:, 0]
+    assert pictures.straighten(ends, lens) == pytest.approx(straight, abs=1e-3)
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_the_patches_agree_with_opencv(seed: int) -> None:
+    noise = np.random.default_rng(seed).normal(size=(120, 160))
+    mask = cv2.GaussianBlur(noise, (0, 0), 1 + seed) > 0
+    count, names, boxes, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+    large = {tuple(box[:4]): name for name, box in enumerate(boxes[1:], 1) if box[4] >= 20}
+    found = list(pictures.patches(mask, smallest=20))
+    assert count > 1
+    assert len(found) == len(large)
+    for left, top, patch in found:
+        height, width = patch.shape
+        name = large[left, top, width, height]
+        assert (patch == (names == name)[top : top + height, left : left + width]).all()
+        corners = cv2.convexHull(np.argwhere(patch)[:, ::-1].astype(np.int32))
+        hull = pictures.hull(patch)
+        assert {tuple(corner) for corner in hull} == {tuple(corner) for corner in corners[:, 0]}
+        assert pictures.hull_area(hull) == cv2.contourArea(corners)
+        filled = cv2.fillConvexPoly(np.zeros(patch.shape, np.uint8), corners, 1) > 0
+        assert (
+            pictures.within(hull, patch.shape) <= filled
+        ).all()  # it adds a pixel here and there
+        assert pictures.area(patch) <= pictures.hull_area(hull)
 
 
 # --- Rendered pictures -------------------------------------------------------------------------

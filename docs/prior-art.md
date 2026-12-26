@@ -38,7 +38,7 @@ you want to train on that arm, start there.
 
 - [MuJoCo](https://github.com/google-deepmind/mujoco) simulates the arms, draws what their cameras see and
   shows them in the browser.
-- [OpenCV](https://opencv.org) finds objects in camera images.
+- [OpenCV](https://opencv.org) checks our own image processing in the tests.
 - The [SO-101](https://github.com/TheRobotStudio/SO-ARM100) by TheRobotStudio will be the first arm, with the
   model from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie).
 - LeRobot will train and run learned skills, as described above.

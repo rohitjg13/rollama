@@ -12,11 +12,11 @@ tell where an object is that the gripper holds.
 import math
 from collections.abc import Iterator
 
-import cv2
 import numpy as np
 from numpy.typing import NDArray
 
 from rollama.objects import BLOCK_LENGTH, SHAPES, Colour, Shape, Thing
+from rollama.perception import pictures
 from rollama.protocol import Target
 from rollama.types import Array, View
 
@@ -94,40 +94,39 @@ def _outlines(view: View, colour: Colour) -> Iterator[Array]:
     """
     image = view.image.astype(np.float32)
     table = _table(view)
-    smooth = cv2.GaussianBlur(image, (0, 0), 0.8)
-    hue, saturation, brightness = cv2.split(cv2.cvtColor(smooth, cv2.COLOR_RGB2HSV))
+    smooth = pictures.blur(np.ascontiguousarray(image.transpose(2, 0, 1)))
+    saturation, brightness = pictures.saturation(smooth), np.maximum.reduce(smooth)
     # As if everything were a little brighter, or noise would give black things a strong colour.
     strong = saturation * brightness / (brightness + 20)
     # Wood is a weak orange, so what counts is also how much the colour differs from the table's.
-    other = cv2.cvtColor((smooth + 20) / (table + 20), cv2.COLOR_RGB2HSV)[..., 1]
+    other = pictures.saturation((smooth + 20) / (table[:, None, None] + 20))
+    coloured = (strong > 0.33) & (other > 0.22)
     # How far each hue is from the middle of the name, either way around the circle of hues.
     low, high = HUES[colour]
-    away, most = 180 - abs(180 - abs(hue - (low + high) / 2)), (high - low) / 2
-    coloured = (strong > 0.33) & (other > 0.22)
+    away, most = np.full(coloured.shape, 180, np.float32), (high - low) / 2
+    away[coloured] -= abs(180 - abs(pictures.hue(smooth[:, coloured]) - (low + high) / 2))
     named = coloured & (away <= most)
     # Noise moves the hue a little. Whether the name is right is settled below, for the whole patch.
     mask = coloured & (away < most + 6)
-    contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    for contour in contours:
-        hull = cv2.convexHull(contour)
-        left, top, width, height = cv2.boundingRect(hull)
+    for left, top, patch in pictures.patches(mask, smallest=20):
+        height, width = patch.shape
         if (
             min(left, top) < 2
             or left + width > mask.shape[1] - 2
             or top + height > mask.shape[0] - 2
         ):
             continue  # it goes on beyond the edge of the picture
-        area = cv2.contourArea(contour)
-        if area < 20 or area < 0.85 * cv2.contourArea(hull):
+        area, hull = pictures.area(patch), pictures.hull(patch)
+        if area < 20 or area < 0.85 * pictures.hull_area(hull):
             continue  # a speck, or something with a dent: partly hidden, or two things at once
-        inside = cv2.fillConvexPoly(np.zeros((height, width), np.uint8), hull - (left, top), 1) > 0
-        patch = slice(top, top + height), slice(left, left + width)
+        inside = pictures.within(hull, patch.shape)
+        here = slice(top, top + height), slice(left, left + width)
         # Where one colour fades into another, there is a rim of a third. So the rim isn't enough.
         if (
-            named[patch][inside].mean() > 0.5
-            and np.percentile(saturation[patch][inside], 75) >= PALEST[colour]
+            named[here][inside].mean() > 0.5
+            and np.percentile(saturation[here][inside], 75) >= PALEST[colour]
         ):
-            rays = _rays(view, _edge(image, table, hull[:, 0].astype(float)))
+            rays = _rays(view, _edge(image, table, hull + np.array([left, top])))
             if (rays[:, 2] < 0).all():
                 yield rays
 
@@ -148,9 +147,7 @@ def _table(view: View) -> NDArray[np.float32]:
 
 def _rays(view: View, pixels: Array) -> Array:
     """The directions in which these pixels look, in the base frame."""
-    lens = view.lens
-    matrix = np.array([[lens.fx, 0, lens.cx], [0, lens.fy, lens.cy], [0, 0, 1]])
-    straight = cv2.undistortPoints(pixels[:, None], matrix, np.array(lens.distortion))[:, 0]
+    straight = pictures.straighten(pixels, view.lens)
     rays = np.column_stack([straight, np.ones(len(pixels))]) @ view.rotation.T
     directions: Array = rays / np.linalg.norm(rays, axis=1, keepdims=True)
     return directions
@@ -164,10 +161,7 @@ def _edge(image: NDArray[np.float32], table: NDArray[np.float32], hull: Array) -
     points = np.column_stack([np.interp(even, way, hull[:, i]) for i in (0, 1)])
     along = np.roll(points, -2, axis=0) - np.roll(points, 2, axis=0)
     out = np.column_stack([along[:, 1], -along[:, 0]]) / np.linalg.norm(along, axis=1)[:, None]
-    spots = (points[:, None] + LOOKS[:, None] * out[:, None]).astype(np.float32)
-    colours = cv2.remap(
-        image, spots[..., 0], spots[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
-    )
+    colours = pictures.sample(image, points[:, None] + LOOKS[:, None] * out[:, None])
     # A shadow has the table's colour, only darker. So differences in that direction count for less.
     shade = (table + 5) / np.linalg.norm(table + 5)
     colours = colours - 0.7 * (colours @ shade)[..., None] * shade

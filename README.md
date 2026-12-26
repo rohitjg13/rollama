@@ -9,7 +9,7 @@ works yet, and rollama isn't on PyPI.
 ## Try what exists
 
 You need Linux or a Mac with Apple silicon, and [uv](https://docs.astral.sh/uv/), which installs Python
-programs. Nobody has tried it on Windows. The first run downloads about 60 MB on a Mac and 100 MB on
+programs. Nobody has tried it on Windows. The first run downloads about 35 MB on a Mac and 50 MB on
 Linux, and needs no account and no graphics card.
 
 ```bash
