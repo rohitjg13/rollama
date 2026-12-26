@@ -43,7 +43,7 @@ PALEST: dict[Colour, float] = {
 # Pixels: how far the best outline may be from the one in the picture, as a root mean square.
 CLOSE = 0.3
 # The outline of every other shape has to be worse than this by so much, or it could be either.
-CLEARLY = 0.8
+CLEARLY = 0.6
 # Metres. The expected sizes are 15 to 60 mm, and a measured size is never quite right.
 SMALLEST, LARGEST = 0.012, 0.07
 
@@ -100,10 +100,11 @@ def _outlines(view: View, colour: Colour) -> Iterator[Array]:
     strong = saturation * brightness / (brightness + 20)
     # Wood is a weak orange, so what counts is also how much the colour differs from the table's.
     other = cv2.cvtColor((smooth + 20) / (table + 20), cv2.COLOR_RGB2HSV)[..., 1]
-    # Noise moves the hue a little. Whether the name is right is settled below, for the whole patch.
+    # How far each hue is from the middle of the name, either way around the circle of hues.
     low, high = HUES[colour]
-    hue = np.where(hue < low - 180, hue + 360, hue) - low  # degrees past the lowest that fits
-    mask = (hue > -6) & (hue < high - low + 6) & (strong > 0.33) & (other > 0.22)
+    away, most = 180 - abs(180 - abs(hue - (low + high) / 2)), (high - low) / 2
+    # Noise moves the hue a little. Whether the name is right is settled below, for the whole patch.
+    mask = (away < most + 6) & (strong > 0.33) & (other > 0.22)
     contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     for contour in contours:
         hull = cv2.convexHull(contour)
@@ -120,7 +121,7 @@ def _outlines(view: View, colour: Colour) -> Iterator[Array]:
         inside = cv2.fillConvexPoly(np.zeros((height, width), np.uint8), hull - (left, top), 1) > 0
         patch = slice(top, top + height), slice(left, left + width)
         if (
-            0 <= np.median(hue[patch][inside]) <= high - low
+            np.median(away[patch][inside]) <= most
             and np.percentile(saturation[patch][inside], 75) >= PALEST[colour]
         ):
             rays = _rays(view, _edge(image, table, hull[:, 0].astype(float)))

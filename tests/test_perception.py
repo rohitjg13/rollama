@@ -196,6 +196,23 @@ def test_from_dim_to_overexposed(light: float) -> None:
     check(draw(look(), six(1), light=light), six(1))
 
 
+def out_of_focus(view: View) -> View:
+    return replace(view, image=cv2.GaussianBlur(view.image, (0, 0), 1).astype(np.uint8))
+
+
+def test_pure_red_on_wood_is_not_orange(monkeypatch: pytest.MonkeyPatch) -> None:
+    """It fades into the wood through orange, and its hue is just below 360 or just above 0."""
+    monkeypatch.setitem(HUES, "red", (359, 360))
+    things = [thing("red", SHAPES[i], 0.2, 0.1 * i - 0.1, 0.02, 0.4) for i in range(3)]
+    check(out_of_focus(draw(look(), things, "light wood")), things)
+
+
+def test_a_small_cube_is_not_a_ball() -> None:
+    """Seen over a corner, from far away and out of focus, it looks nearly round."""
+    view = draw(look(1.1, 35), [thing("red", "cube", 0.2, 0, 0.015, math.pi / 4)])
+    assert find(out_of_focus(view), Thing("red", "ball")) == []
+
+
 def test_a_lens_that_bends_straight_lines() -> None:
     lens = replace(LENS, distortion=(-0.3, 0.1, 0.001, -0.001))
     check(draw(look(lens=lens), six(2)), six(2))
