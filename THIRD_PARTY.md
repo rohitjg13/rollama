@@ -21,5 +21,18 @@ None of these projects endorses ropaca.
   servo meshes, `sts3215_03a_v1.stl` and `sts3215_03a_no_horn_v1.stl`, because we couldn't confirm who owns
   them, and one mesh that nothing used. Masses, joints and collision shapes are the same.
 
+## WidowX 250 S
+
+- **Files:** [`profiles/wx250s`](profiles/wx250s), except `profile.yaml`, which was made for ropaca
+- **Source:** MuJoCo Menagerie, folder
+  [`trossen_wx250s`](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/trossen_wx250s)
+- **Revision:** `0b8773ab17a2472e819ac366cd9f73d4df352435`
+- **Original design:** Trossen Robotics,
+  [interbotix_ros_manipulators](https://github.com/Interbotix/interbotix_ros_manipulators)
+- **Credit:** Trossen Robotics and the MuJoCo Menagerie contributors
+- **Licence:** BSD-3-Clause, copyright 2023 Trossen Robotics. Its text is in
+  [`profiles/wx250s/LICENSE`](profiles/wx250s/LICENSE).
+- **Our changes:** None
+
 Python packages that ropaca depends on aren't listed. They aren't part of ropaca, and your installer
 downloads them from their own publishers.
