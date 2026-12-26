@@ -32,7 +32,8 @@ systemctl daemon-reload
 
 # Put a version of our nginx site in place. If nginx rejects it, put back what was there.
 use_site() {
-  local before
+  local before was_on=yes
+  [ -e "$enabled" ] || was_on=no
   before=$(mktemp)
   [ ! -f "$site" ] || cp "$site" "$before"
   cat > "$site.new"
@@ -40,7 +41,8 @@ use_site() {
   mv "$site.new" "$site"
   ln -sfn "$site" "$enabled"
   if ! nginx -t; then
-    if [ -s "$before" ]; then cp "$before" "$site"; else rm -f "$site" "$enabled"; fi
+    if [ -s "$before" ]; then cp "$before" "$site"; else rm -f "$site"; fi
+    [ "$was_on" = yes ] || rm -f "$enabled"
     rm "$before"
     echo "nginx rejected the new site, so nothing was changed." >&2
     exit 1
@@ -51,7 +53,7 @@ use_site() {
 
 nginx -t || { echo "nginx already has a broken configuration. Fix that first." >&2; exit 1; }
 backup=/root/nginx-before-rollama.tar.gz
-[ -f "$backup" ] || (umask 077 && tar -czf "$backup" -C /etc nginx)
+[ -f "$backup" ] || (umask 077 && tar -czf "$backup.new" -C /etc nginx && mv "$backup.new" "$backup")
 
 # Build the site first, so that it is ready when nginx starts to answer.
 systemctl start rollama-site.service

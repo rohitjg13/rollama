@@ -124,6 +124,26 @@ def test_a_commit_that_is_not_on_main_is_refused(server: Server) -> None:
     assert server.page == "rollama one"
 
 
+def test_an_older_commit_never_replaces_a_newer_one(server: Server) -> None:
+    """While CI runs again for the live commit, GitHub names the one before it."""
+    older = server.git("rev-parse", "HEAD")
+    server.commit("rollama two")
+    server.release("update")
+    server.passed(older)
+    assert server.release("update").returncode == 0
+    assert server.page == "rollama two"
+
+
+def test_what_a_stopped_build_left_behind_is_removed(server: Server) -> None:
+    left = server.root / "shared/build-stopped"
+    left.mkdir()
+    (left / "source.tar").write_text("half of it")
+    server.commit("rollama two")
+    server.release("update")
+    assert server.page == "rollama two"
+    assert not left.exists()
+
+
 def test_only_the_last_five_releases_are_kept(server: Server) -> None:
     # Older releases, so the test doesn't have to wait for the clock.
     for day in range(1, 7):

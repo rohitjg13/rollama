@@ -23,6 +23,7 @@ jobs:
           openssl s_client -connect "$SITE:443" -servername "$SITE" </dev/null 2>/dev/null |
             openssl x509 -noout -enddate -checkend $((14 * 24 * 3600))
       - name: The newest commit that passed CI is live
+        shell: bash # stops at a failure in the middle of a pipe, which the default doesn't
         run: |
           live=$(curl -fsS --retry 3 --max-time 20 "https://$SITE/build.json" | jq -r .commit)
           read -r wanted passed < <(gh api \

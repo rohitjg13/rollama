@@ -55,6 +55,11 @@ def newest_passing_commit() -> str | None:
     return runs[0]["head_sha"] if runs else None
 
 
+def is_older(git: Path, commit: str, than: str) -> bool:
+    command = ("git", "-C", git, "merge-base", "--is-ancestor", commit, than)
+    return subprocess.run(command).returncode == 0
+
+
 def go_live(release: Path) -> None:
     """Switch the `current` link in one step, so no visitor sees a half-finished site."""
     link = ROOT / "current.new"
@@ -87,7 +92,12 @@ def update() -> None:
     run("git", "-C", git, "fetch", "--quiet", REPO, "+refs/heads/main:refs/heads/main")
     # Only commits that are really on main, whatever the web answer said.
     run("git", "-C", git, "merge-base", "--is-ancestor", commit, "main")
+    # While CI runs again for the live commit, the newest one that passed is an older one.
+    if CURRENT.exists() and is_older(git, commit, commit_of(CURRENT)):
+        return
 
+    for stopped in SHARED.glob("build-*"):  # systemd ended an earlier build before it could tidy up
+        shutil.rmtree(stopped)
     with tempfile.TemporaryDirectory(dir=SHARED, prefix="build-") as folder:
         source, site = Path(folder, "source"), Path(folder, "site")
         source.mkdir()
