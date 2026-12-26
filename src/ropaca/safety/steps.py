@@ -143,11 +143,10 @@ class Steps:
             self._states[i] = self._robot.qpos(joints, gripper)
         self._batch.forward(np.arange(count), stage=POSITIONS)
         tools: Array = self._sites[:count, obstacles.tool].copy()
-        fine = (
-            (self._contacts[:count] == 0)
-            & _within(path, self._low, self._high)
-            & _within(tools, obstacles.low, obstacles.high)
-        )
+        fine = _within(path, self._low, self._high) & _within(tools, obstacles.low, obstacles.high)
+        # A contact means that something is close. Whether it is too close takes a longer look.
+        for close in np.flatnonzero(fine & (self._contacts[:count] > 0)):
+            fine[close] = obstacles(path[close], gripper) is None
         return tools, fine
 
 

@@ -512,14 +512,16 @@ def test_a_home_pose_that_is_not_safe(tmp_path: Path) -> None:
         Obstacles(robot)
 
 
-def test_parts_that_are_always_close_are_meant_to_be(tmp_path: Path) -> None:
+def test_parts_that_are_always_close_are_meant_to_be(tmp_path: Path, arm: FakeArm) -> None:
     """This wheel turns with the upper arm, 2 mm above the foot, whatever the arm does."""
-    arm = '<geom type="capsule" size="0.014" fromto="0 0 0.01 0 0 0.12"/>'
+    upper = '<geom type="capsule" size="0.014" fromto="0 0 0.01 0 0 0.12"/>'
     wheel = '<geom type="cylinder" size="0.058" fromto="-0.005 0 0 0.005 0 0"/>'
-    robot = Robot.load(copy(tmp_path, (arm, arm + wheel), file="arm.xml"))
-    assert Obstacles(robot)(robot.home, 0) is None
+    robot = Robot.load(copy(tmp_path, (upper, upper + wheel), file="arm.xml"))
     folded = str(Obstacles(robot)(np.radians([0, 0, 80, 0, 0]), 0))
     assert folded.startswith("the hand would touch")  # everything else still counts
+
+    path = smoothly(partial(line, HOME, HOME + np.radians([30, 20, -10, 0, 40])))
+    assert abs(follow(SafetyLayer(arm, robot), arm, path) - path).max() < 1e-12
 
 
 def test_parts_that_the_model_says_can_never_touch(tmp_path: Path) -> None:
