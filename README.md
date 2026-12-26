@@ -2,8 +2,9 @@
 <p align="center"><b>Run any robot skill with one command.</b><br>
 On the arm you bought, the arm you built, or no arm at all.</p>
 
-**Early development.** The line above is the goal, not a description of today. So far the package can
-print its version. It can't move an arm yet, real or simulated, and it isn't on PyPI.
+**Early development.** The line above is the goal, not a description of today. So far the only thing
+you can do is print the version. There is early simulator code, but no command uses it yet, and
+rollama isn't on PyPI.
 
 ## The idea
 
@@ -12,6 +13,12 @@ camera. A **profile** says what your arm has. rollama compares the two before an
 out the joint angles, and checks every movement against your arm's limits.
 
 The same skill should then run on arms its author has never seen, including homemade ones.
+
+## Will it work with my arm?
+
+Not yet, whichever arm you have. The first real one will be the SO-101, which has smart servos. After
+that come homemade arms with ordinary hobby servos, driven by a small ESP32 board. Each arm is
+described in one file, and [this example](tests/arms/sketch/profile.yaml) shows what goes in it.
 
 ## What comes first
 
@@ -33,12 +40,17 @@ The same skill should then run on arms its author has never seen, including home
 
 ## Run what exists
 
-You need [uv](https://docs.astral.sh/uv/).
+You need Linux or a Mac with Apple silicon, and [uv](https://docs.astral.sh/uv/), which installs Python
+programs. Nobody has tried it on Windows. The first run downloads about 80 MB, most of it a simulator,
+and then prints the version.
 
 ```bash
 git clone https://github.com/rohitjg13/rollama.git
 cd rollama
-uv run rollama --version
+uv run --no-dev rollama --version
 ```
+
+To hear about the first release, press *Watch* at the top of this page and choose *Releases*. Questions
+and ideas are welcome as [issues](https://github.com/rohitjg13/rollama/issues).
 
 Apache-2.0. Not affiliated with Ollama, or with the R package of the same name.

@@ -1,6 +1,16 @@
 # Architecture
 
-This is the design. The [README](../README.md) says which parts exist today.
+For contributors. You don't need this page to use rollama.
+
+It describes the whole design, and only part of that exists:
+
+| Part | Today |
+|---|---|
+| Skill and profile files, and the checks on them | Built |
+| The worker process, its messages and the SDK | Built |
+| Simulated arms, cameras and the live view | Built |
+| Kinematics, safety layer, vision, runtime, commands | Being built |
+| Real arms, firmware, calibration, learned skills, registry | Planned |
 
 ## The core rule
 
@@ -30,7 +40,8 @@ the arm does. This gives us three things:
 - PyTorch stays out of the runtime, so the base install stays small.
 
 **This is not a security sandbox.** A skill's code still runs with the user's permissions. It can read
-their files. The registry's pinned hashes, first-run question and revocation list exist for that reason.
+their files. That is why the registry will have pinned hashes, a question before the first run and a
+revocation list.
 
 Messages have a version number and a type, and are validated on arrival. Pickle is never used, since
 unpickling a message runs whatever code its sender chose.
@@ -77,16 +88,17 @@ profile version, never to one person's calibration.
 
 ## Backends
 
-A backend connects, enables, reads, writes targets, stops and disconnects. There are three: the
-simulator, a serial bus of smart servos, and our own firmware for hobby servos. All of them must pass
-the same tests, and so must a fake serial arm that delays, drops and corrupts messages.
+A backend connects, enables, reads, writes targets, stops and disconnects. The first one is the
+simulator. Two more will follow: a serial bus of smart servos, and our own firmware for hobby servos.
+All of them have to pass the same tests, and so will a fake serial arm that delays, drops and corrupts
+messages.
 
 Simulated and real arms share everything above the backend, including the vision code. Skills see
 rendered camera images, not the simulator's own knowledge of where things are.
 
 ## Where things live
 
-`src/rollama/` holds the code, `profiles/` the built-in arms, `skills/` the built-in skills,
-`firmware/` the ESP32 program, `registry/` the public index, `website/` the site and `deploy/` its
-server scripts. Choices worth explaining are in [decisions.md](decisions.md). Units and frames are in
+`src/rollama/` holds the code, `website/` the site and `deploy/` its server scripts. Still to come are
+`profiles/` for the built-in arms, `skills/` for the built-in skills, `firmware/` for the ESP32 program
+and `registry/` for the public index. Choices worth explaining are in [decisions.md](decisions.md). Units and frames are in
 [conventions.md](conventions.md).

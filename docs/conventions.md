@@ -1,5 +1,7 @@
 # Conventions
 
+For contributors. You don't need this page to use rollama.
+
 Most robot bugs are unit bugs and frame bugs. These choices are made once, here, and tested.
 
 ## Units
