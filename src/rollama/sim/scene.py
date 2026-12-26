@@ -25,9 +25,10 @@ STEP = 0.005
 CAMERA_ANGLE = math.radians(50)
 CAMERA_VIEW = math.radians(45)  # from the bottom of the picture to the top
 
-# The view for people: from one side, a little above.
-SHOW_SIDE, SHOW_ANGLE = math.radians(-40), math.radians(24)
+# The view for people: from one side, a little above, and close enough to see what the hand does.
+SHOW_SIDE, SHOW_ANGLE = math.radians(-52), math.radians(18)
 SHOW_VIEW = math.radians(30)
+SHOW_PART = (0.62, 0.46, 1)  # of the table
 
 # The largest picture that anyone can ask for.
 MAX_WIDTH, MAX_HEIGHT = 1920, 1440
@@ -83,20 +84,22 @@ def _add_table_and_light(scene: mujoco.MjSpec, robot: Robot, chance: np.random.G
         friction=(1, 0.005, 0.0001),
     )
 
-    brightness = chance.uniform(0.8, 1.15)
+    brightness = chance.uniform(0.8, 1.05)
     side, slope = chance.uniform(-1, 1), chance.uniform(0.35, 0.75)
     head = scene.visual.headlight
-    head.ambient[:], head.diffuse[:], head.specular[:] = 0.30 * brightness, 0.22 * brightness, 0
+    head.ambient[:], head.diffuse[:], head.specular[:] = 0.50 * brightness, 0.38 * brightness, 0
+    direction = np.array([-0.35 * slope, side * slope, -1])
     world.add_light(
         name="lamp",
         type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL,
-        pos=(0.3, -0.6, 1.5),
-        dir=(-0.35 * slope, side * slope, -1),
-        diffuse=[0.45 * brightness] * 3,
+        pos=(end / 2, 0, 0) - 1.5 * direction,
+        dir=direction,
+        diffuse=[0.42 * brightness] * 3,
         specular=[0.15] * 3,
         castshadow=True,
     )
-    scene.visual.quality.shadowsize = 4096
+    # Shadows are drawn for this part of the scene. The smaller it is, the finer their edges.
+    scene.visual.quality.shadowsize, scene.visual.map.shadowclip = 4096, 0.5
     scene.add_texture(
         name="sky",
         type=mujoco.mjtTexture.mjTEXTURE_SKYBOX,
@@ -196,8 +199,8 @@ def _add_cameras(scene: mujoco.MjSpec, robot: Robot) -> None:
             shape = camera.min_width / camera.min_height
             _add_camera(scene, CAMERA + camera.role, table, 0, CAMERA_ANGLE, CAMERA_VIEW, shape)
     arm = _at_home(robot).geom_xpos
-    near = table * (0.75, 0.6, 1)
-    _add_camera(scene, SHOW, np.vstack([arm, near]), SHOW_SIDE, SHOW_ANGLE, SHOW_VIEW, 4 / 3)
+    points = np.vstack([arm, table * SHOW_PART])
+    _add_camera(scene, SHOW, points, SHOW_SIDE, SHOW_ANGLE, SHOW_VIEW, 4 / 3)
 
 
 def _add_camera(

@@ -221,6 +221,13 @@ def test_ctrl_c_ends_a_test_and_what_it_cut_short_does_not_count() -> None:
     assert re.search(r"simulated: (\d+) of \1 \(100%", rollama("logs").output)
 
 
+def test_the_demo_runs_its_skills_unless_one_does_not_fit() -> None:
+    done = rollama("demo")
+    assert done.exit_code == 3
+    assert "It worked." in done.output  # wave
+    assert "can't work straight down beyond 27 cm" in done.output  # pick-cube
+
+
 def test_every_command_speaks_json() -> None:
     def spoken(*words: str) -> Any:
         return json.loads(rollama(*words, "--json").stdout)

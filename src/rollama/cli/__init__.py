@@ -9,8 +9,8 @@ from rollama import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "calibrate", "control", "demo", "doctor", "finetune", "flash", "profile", "publish", "pull",
-    "record", "report", "rm", "search", "setup", "show", "skill", "stop", "submit", "update",
+    "calibrate", "control", "doctor", "finetune", "flash", "profile", "publish", "pull", "record",
+    "report", "rm", "search", "setup", "show", "skill", "stop", "submit", "update",
 )  # fmt: skip
 ROADMAP = "https://github.com/rohitjg13/rollama/blob/main/ROADMAP.md"
 
@@ -71,6 +71,14 @@ def root(
     ] = False,
 ) -> None:
     """Run any robot skill with one command."""
+
+
+@app.command()
+def demo(arm: Arm = "so101", headless: Headless = False) -> None:
+    """Watch a simulated arm do a few things. It needs no robot."""
+    from rollama.cli import commands
+
+    commands.demo(arm, headless=headless)
 
 
 @app.command("list")

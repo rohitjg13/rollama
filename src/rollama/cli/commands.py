@@ -33,6 +33,12 @@ from rollama.sim import Simulation
 type Params = Mapping[str, ParamValue]
 type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
 
+# What `rollama demo` shows, with the seed that sets the table.
+DEMO: tuple[tuple[str, Params, int], ...] = (
+    ("wave", {"times": 2, "speed": 1.0}, 0),
+    ("pick-cube", {"object": "red cube", "speed": 1.0}, 1),
+    ("pick-cube", {"object": "blue cube", "speed": 1.0}, 2),
+)
 
 Seed = Annotated[
     int | None, typer.Option(help="The same seed always gives the same scene. Random if left out.")
@@ -139,6 +145,35 @@ def test(
     say(f"\n{skill.name} on {robot.profile.display_name}, {how}: {words.count(runs)}")
     say(_only_simulated(skill, robot))
     raise typer.Exit(words.STOPPED if stop.is_set() else words.WORKED)
+
+
+def demo(arm: str, *, headless: bool) -> None:
+    robot = _arm(arm)
+    codes = []
+    with _stoppable() as stop, _live(not headless, typer.echo) as show:
+        for name, params, seed in DEMO:
+            folder, skill = library.skill(name)
+            _refuse_unless_it_fits(skill, robot, _nothing)
+            chosen = " ".join(f'--{key} "{value}"' for key, value in params.items())
+            typer.echo(f"\nrollama run {name} {chosen}")
+            ended = runtime.simulate(
+                arm,
+                robot,
+                folder,
+                skill,
+                params,
+                Options(seed=seed),
+                say=lambda text: typer.echo(f"  {text}"),
+                show=show,
+                stop=stop,
+            )
+            typer.echo(words.ending(ended))
+            codes.append(words.exit_code(ended.result))
+            if stop.is_set():
+                raise typer.Exit(words.STOPPED)
+    typer.echo("\nThat was a simulation. Now you, with a new scene every time:")
+    typer.echo('\n  rollama run pick-cube --object "green cube"')
+    raise typer.Exit(max(codes))
 
 
 def list_skills(arm: str, *, json: bool) -> None:
@@ -366,7 +401,7 @@ def _list_runs(count: int, *, json: bool) -> None:
         typer.echo("[" + ",\n".join(each.model_dump_json() for each in found) + "]")
         return
     if not entries:
-        typer.echo("Nothing has been run yet. Try `rollama run wave`.")
+        typer.echo("Nothing has been run yet. Try `rollama demo`.")
     for runs in reversed(entries):
         last, first = runs[0], runs[-1]
         when = first.started.astimezone().strftime("%d %b %H:%M")
