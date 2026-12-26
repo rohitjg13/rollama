@@ -23,7 +23,7 @@ EXIT_CODES = {
 # What to do about each kind of failure.
 ADVICE = {
     "object_not_found": "Check the colour and the shape, and that the camera can see it.",
-    "out_of_reach": "Put it nearer to the middle of the arm's range, or use a longer arm.",
+    "out_of_reach": "Stay nearer to the middle of the arm's range, or use a longer arm.",
     "grasp_missed": "Watch where the fingers closed: `{app} replay {id}`.",
     "dropped": "Watch where it slipped: `{app} replay {id}`.",
     "collision_risk": "Make room around the arm, or move the object, and try again.",

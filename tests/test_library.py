@@ -5,6 +5,7 @@ import pytest
 
 from rollama import library
 from rollama.library import NotFound
+from rollama.schemas import FileError
 
 ARMS = Path(__file__).parent / "arms"
 SKILLS = Path(__file__).parents[1] / "skills"
@@ -43,13 +44,28 @@ def test_a_folder_never_replaces_a_name(tmp_path: Path, monkeypatch: pytest.Monk
     [
         ("pick-cub", "Did you mean `pick-cube`"),
         ("make-coffee", "There is: pick-cube, wave"),
-        ("./nowhere", "There is no skill.yaml in"),
+        ("./nowhere", "There is no folder .*nowhere"),
         ("..", "There is no skill.yaml in"),
     ],
 )
 def test_a_wrong_name_gets_a_hint(name: str, hint: str) -> None:
     with pytest.raises(NotFound, match=hint):
         library.skill(name)
+
+
+def test_a_file_that_cannot_work_is_found_before_anything_runs(tmp_path: Path) -> None:
+    shutil.copytree(SKILLS / "wave", tmp_path / "wave")
+    for file in ("skill.py", "scene.py"):
+        code = tmp_path / "wave" / file
+        right = code.read_text()
+        code.write_text("x = 1\nif x\n")
+        with pytest.raises(FileError, match=rf"{file}, line 2\n  Problem: expected ':'"):
+            library.skill(str(tmp_path / "wave"))
+        code.unlink()
+        with pytest.raises(FileError, match=rf"{file}.*\n  Problem: The skill needs this file"):
+            library.skill(str(tmp_path / "wave"))
+        code.write_text(right)
+    library.skill(str(tmp_path / "wave"))
 
 
 def test_the_fingerprint_changes_with_any_file(tmp_path: Path) -> None:

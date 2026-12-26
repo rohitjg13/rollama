@@ -62,7 +62,7 @@ def run(
     robot = _arm(arm)
     _refuse_unless_it_fits(skill, robot, say)
     seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
-    here = "This is a simulation." if sim else "No arm is set up, so this is a simulation."
+    here = "This is a simulation" + ("." if sim else ", because no real arm is set up.")
     say(f"\n{here} Its seed is {seed}.")
     with _stoppable() as stop, _live(not (headless or json), say) as show:
         ended = runtime.simulate(
@@ -307,7 +307,10 @@ def _live(wanted: bool, say: Callable[[str], None]) -> Iterator[Show]:
         return
     from rollama.sim.viewer import LiveView
 
-    with _mujocos_log_apart(), LiveView(lambda address: say(f"Watch it at {address}")) as view:
+    with (
+        _mujocos_log_apart(),
+        LiveView(lambda address: say(f"Watch it at {address} until it ends.")) as view,
+    ):
         yield view.watch
 
 

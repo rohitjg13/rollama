@@ -79,6 +79,7 @@ def test_what_is_missing_comes_first_and_says_what_is_needed(
 
 def test_a_learned_skill_is_refused_for_now(sketch: Robot, tmp_path: Path) -> None:
     (tmp_path / "skill.yaml").write_text(LEARNED)
+    (tmp_path / "scene.py").touch()
     _, wants = library.skill(str(tmp_path))
     missing = [check for check in compare(wants, planner_for(sketch, wants)) if not check.ok]
     assert "those can't run yet" in {check.name: check.text for check in missing}["model"]

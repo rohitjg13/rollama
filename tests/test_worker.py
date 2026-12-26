@@ -168,7 +168,9 @@ def test_a_mistake_in_the_skill_is_reported(run: Run, body: str, expected: str) 
     ending = run(body)
     assert isinstance(ending, protocol.Crashed)
     assert expected in ending.error
-    assert "skill.py" in ending.trace
+    first, where = ending.trace.splitlines()[:2]
+    assert first.startswith("Traceback")
+    assert "skill.py" in where  # and not our own code
 
 
 def test_a_skill_must_return_a_result(run: Run) -> None:
@@ -221,8 +223,9 @@ def test_a_process_that_ends_just_too_late_is_no_problem(
 
 
 def test_a_frozen_skill_runs_out_of_patience(run: Run) -> None:
-    with pytest.raises(Refused, match=r"did nothing for 0\.5 seconds") as caught:
-        run("while True: pass", patience=0.5)
+    said = r"did nothing for 0\.5 seconds\. It was at line 6 of skill\.py\."
+    with pytest.raises(Refused, match=said) as caught:
+        run("x = 1\nwhile True: pass", patience=0.5)
     assert caught.value.code == "timeout"
 
 

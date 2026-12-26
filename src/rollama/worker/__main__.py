@@ -1,7 +1,9 @@
 """Started by the runtime as `python -m rollama.worker <skill folder> <image file>`."""
 
+import faulthandler
 import importlib.util
 import os
+import signal
 import sys
 import threading
 import time
@@ -77,6 +79,14 @@ def _do(job: protocol.BuildScene | protocol.RunSkill, runtime: Runtime, folder: 
     return protocol.SkillFinished(result=result)
 
 
+def _trace(error: BaseException, folder: Path) -> str:
+    """Python's own explanation, from the first line that belongs to the skill."""
+    start = error.__traceback__
+    while start and Path(start.tb_frame.f_code.co_filename).parent != folder:
+        start = start.tb_next
+    return "".join(traceback.format_exception(error.with_traceback(start or error.__traceback__)))
+
+
 def _exit_with_parent() -> None:
     """Don't outlive the runtime, even when the skill is stuck in a loop."""
     parent = os.getppid()
@@ -92,6 +102,8 @@ def main() -> None:
     os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
     os.dup2(2, 1)
     threading.Thread(target=_exit_with_parent, daemon=True).start()
+    if sys.platform != "win32":  # the runtime asks like this where a frozen skill is
+        faulthandler.register(signal.SIGUSR1, all_threads=False)
 
     runtime = Runtime(inbox, outbox, images)
     protocol.send(outbox, protocol.Hello(protocol=protocol.VERSION))
@@ -107,7 +119,7 @@ def main() -> None:
                 else str(error)
             )
             ending = protocol.Crashed(
-                error=f"{type(error).__name__}: {what}", trace=traceback.format_exc()
+                error=f"{type(error).__name__}: {what}", trace=_trace(error, folder)
             )
         protocol.send(outbox, ending)
 

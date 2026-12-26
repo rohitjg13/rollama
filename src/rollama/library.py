@@ -1,12 +1,14 @@
 """Finds skills and arms by name, or by the path of a folder."""
 
+import ast
 import difflib
 import hashlib
 from pathlib import Path
 
 from rollama import folders
 from rollama.robot import Robot
-from rollama.schemas import Skill, load_skill
+from rollama.schemas import FileError, Skill, load_skill
+from rollama.schemas.files import Problem
 
 # Files that Python makes by itself. They say nothing about what a skill does.
 IGNORED = "__pycache__"
@@ -23,7 +25,11 @@ def skills() -> list[str]:
 def skill(name: str) -> tuple[Path, Skill]:
     """A skill's folder and its manifest. Raises NotFound or FileError."""
     file = _find("skills", "skill", name, "skill.yaml")
-    return file.parent, load_skill(file)
+    manifest = load_skill(file)
+    for code in ("skill.py" if manifest.kind == "coded" else None, manifest.simulation.scene):
+        if code:
+            _is_python(file.parent / code)
+    return file.parent, manifest
 
 
 def arm(name: str) -> Robot:
@@ -41,6 +47,22 @@ def fingerprint(folder: Path) -> str:
     return total.hexdigest()
 
 
+def _is_python(file: Path) -> None:
+    """Raises FileError if this can't be a program. It is only read, never run."""
+    try:
+        ast.parse(file.read_bytes())
+    except OSError:
+        problem = Problem(file, 1, "", "The skill needs this file.", "Add it, or change its name.")
+    except (SyntaxError, ValueError) as error:
+        line, what = 1, str(error)
+        if isinstance(error, SyntaxError):
+            line, what = error.lineno or 1, error.msg
+        problem = Problem(file, line, "", f"{what}.", "Correct this. Python can't read the file.")
+    else:
+        return
+    raise FileError(problem)
+
+
 def _names(kind: str, file: str) -> list[str]:
     return sorted(path.parent.name for path in folders.built_in(kind).glob(f"*/{file}"))
 
@@ -52,6 +74,8 @@ def _find(kind: str, what: str, name: str, file: str) -> Path:
         path = path if path.name == file else path / file
         if path.is_file():
             return path
+        if not path.parent.is_dir():
+            raise NotFound(f"There is no folder {path.parent}.")
         raise NotFound(f"There is no {file} in {path.parent}.")
     names = _names(kind, file)
     if name in names:
@@ -63,5 +87,5 @@ def _find(kind: str, what: str, name: str, file: str) -> Path:
     elif names:
         hint = f"There is: {', '.join(names)}."
     else:
-        hint = "None is built in yet, so give the path of its folder."
+        hint = "None is built in yet. Give the path of its folder, such as ./tests/arms/sketch."
     raise NotFound(f"There is no {what} called `{name}`. {hint}")

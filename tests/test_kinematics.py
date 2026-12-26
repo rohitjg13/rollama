@@ -116,7 +116,7 @@ def test_a_place_too_far_away(
     # The shoulder is 10 cm above the table, and the stretched arm is 36 cm long.
     for heading in np.radians([-120, 0, 75]):
         place = (distance * math.cos(heading), distance * math.sin(heading), 0.1)
-        with pytest.raises(OutOfReach, match=r"^It is \d+ mm too far away\.$") as caught:
+        with pytest.raises(OutOfReach, match=r"^That place is \d+ mm too far away\.$") as caught:
             arm.reach(Pose(position=place, rotation=rotation), arm.robot.home)
         assert caught.value.distance == pytest.approx(distance - 0.36, abs=0.001)
 

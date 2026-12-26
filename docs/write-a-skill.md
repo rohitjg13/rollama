@@ -1,7 +1,7 @@
 # Write a skill
 
-A skill is a folder with three files. This one points at something on the table. You can copy it as it
-is, and it needs no robot.
+A skill is a folder with three files, and it can be anywhere. This one points at something on the table.
+You can copy it as it is, and it needs no robot.
 
 `point-at/skill.yaml` says what the skill needs and which options it takes:
 
@@ -31,6 +31,11 @@ success:
   timeout_s: 20
 ```
 
+`kind: coded` means that you write the movements yourself, and `sdk` says which versions of rollama the
+skill is written for. After `timeout_s` seconds the run ends as a failure, wherever it is. An option can
+be a `string`, an `integer`, a `number` or a `boolean`. It has `required: true` or a `default`, and
+numbers can have a `min` and a `max`.
+
 `point-at/skill.py` does the work:
 
 ```python
@@ -50,7 +55,8 @@ def point_at(ctx: Context, object: str) -> Result:
     return ctx.check_success()
 ```
 
-`point-at/scene.py` sets the table for a simulated run:
+`point-at/scene.py` sets the table for a simulated run. It gets the same options as the skill, all of
+them:
 
 ```python
 from rollama.sdk import World, scene
@@ -73,7 +79,7 @@ rollama test ./point-at --object "red cube" --trials 20
 ```
 
 If your computer doesn't know the command `rollama`, write
-`uv run --project ~/rollama rollama` instead.
+`uv run --no-dev --project ~/rollama rollama` instead.
 
 `run` prints the seed of its scene. `--seed` with that number gives the same scene again, which helps
 when something goes wrong in only one scene out of twenty.
@@ -95,6 +101,12 @@ left and +z up. Speeds go from 0 to 1, where 1 is as fast as the arm is allowed 
 | `ctx.gripper.is_holding()` | `True`, `False`, or `None` if this arm can't tell |
 | `ctx.robot` | Facts, such as `reach` and `max_opening` |
 | `ctx.wait(1)`, `ctx.log("...")` | Seconds of the arm's own time, and a line for `rollama logs` |
+
+A `Pose` can also say which way the hand points. `Pose(position=(x, y, z), rotation=(0, 1, 0, 0))` points
+straight down, with the fingers closing from side to side. The four numbers are a quaternion with its
+real part first, as in the [conventions](conventions.md). Without a rotation, the arm chooses.
+
+What you `print` isn't shown anywhere, so use `ctx.log`.
 
 rollama can recognise a red, orange, yellow, green, blue or purple `cube`, `block` or `ball`.
 

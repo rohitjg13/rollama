@@ -3,6 +3,7 @@
 import contextlib
 import os
 import queue
+import re
 import signal
 import subprocess
 import sys
@@ -36,13 +37,14 @@ class Worker:
     """Use as a context manager, so that the process never outlives the run."""
 
     def __init__(self, skill: Path, python: str = sys.executable) -> None:
+        self._skill = skill.resolve()
         self._folder = tempfile.TemporaryDirectory(prefix=f"{APP_NAME}-")
         self._images = Path(self._folder.name, "image")
         self._images.touch()
         self.output = Path(self._folder.name, "output.txt")
         with self.output.open("wb") as output:
             self._process = subprocess.Popen(  # noqa: S603 - running the skill is the point
-                [python, "-m", "rollama.worker", str(skill.resolve()), str(self._images)],
+                [python, "-m", "rollama.worker", str(self._skill), str(self._images)],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=output,
@@ -76,7 +78,7 @@ class Worker:
             except queue.Empty:
                 if time.monotonic() > deadline:
                     raise Refused(
-                        "timeout", f"The skill did nothing for {patience:g} seconds."
+                        "timeout", f"The skill did nothing for {patience:g} seconds.{self._where()}"
                     ) from None
                 continue
             if message is None:
@@ -85,6 +87,21 @@ class Worker:
             if isinstance(message, Exception):
                 raise WorkerFailed(f"The skill's process sent something unreadable. {message}")
             return message
+
+    def _where(self) -> str:
+        """Which line of the skill the process is at, if it can still say so."""
+        if sys.platform == "win32":
+            return ""
+        with contextlib.suppress(OSError):
+            os.kill(self._process.pid, signal.SIGUSR1)
+        time.sleep(0.1)
+        said = self.output.read_bytes()[-20_000:].decode(errors="replace")
+        lines = re.findall(r'^  File "(.+)", line (\d+) in ', said, re.M)  # the innermost first
+        found = (f" It was at line {n} of {Path(f).name}." for f, n in lines if self._owns(f))
+        return next(found, "")
+
+    def _owns(self, file: str) -> bool:
+        return Path(file).parent == self._skill and Path(file).is_file()
 
     def _send(self, message: protocol.Message) -> None:
         try:

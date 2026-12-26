@@ -37,13 +37,13 @@ def rollama(*words: str) -> Result:
 def test_wave_runs_and_can_be_looked_at_again(home: Path) -> None:
     done = rollama("run", "wave", "--times", "1", "--seed", "3")
     assert done.exit_code == 0, done.output
-    assert "wave on Sketch arm, for tests: UNTESTED" in done.output
-    assert "No arm is set up, so this is a simulation. Its seed is 3." in done.output
+    assert "wave on Sketch test arm: UNTESTED" in done.output
+    assert "This is a simulation, because no real arm is set up. Its seed is 3." in done.output
     assert "It worked." in done.output
-    assert "Nobody has tried wave on a real Sketch arm" in done.output
+    assert "Nobody has tried wave on a real Sketch test arm" in done.output
 
     listed = rollama("logs")
-    assert re.match(r"1  .* wave on Sketch arm, for tests, simulated: It worked", listed.output)
+    assert re.match(r"1  .* wave on Sketch test arm, simulated: It worked", listed.output)
     explained = rollama("logs", "1")
     assert "With times 1, speed 0.7 and seed 3." in explained.output
     assert "Went home." in explained.output

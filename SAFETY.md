@@ -21,8 +21,8 @@ before you switch one on.
 
 ## What rollama does
 
-- Every command to the arm goes through one part of the program that checks it. There is no way to
-  switch that part off.
+- Everything a skill asks the arm to do goes through one part of the program that checks it. There is
+  no way to switch that part off.
 - It limits how far each joint turns, how fast the joints and the hand move, and where the hand may go.
 - It refuses movements that would hit the table or the arm itself, as far as the model of the arm
   shows it.
@@ -45,7 +45,8 @@ before you switch one on.
 ## Skills are programs
 
 A skill can do anything that you can do on your computer. It runs in a process of its own, which keeps
-a mistake in it from taking the arm down, but that is no protection against bad intentions. Only run
+a mistake in it from taking the arm down, but that is no protection against bad intentions. One that is
+written to do harm could send commands to an arm by itself, past every check on this page. Only run
 skills from people you trust.
 
 Found a way to get an unsafe movement past the checks? Please

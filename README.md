@@ -25,10 +25,11 @@ pick up a cube:
 uv run --no-dev rollama check pick-cube --arm ./tests/arms/sketch
 ```
 
-It can't, and you see why before anything moves:
+(Where rollama itself tells you to type `rollama`, type `uv run --no-dev rollama`.) It can't, and you
+see why before anything moves:
 
 ```
-pick-cube on Sketch arm, for tests: NOT COMPATIBLE
+pick-cube on Sketch test arm: NOT COMPATIBLE
   x  reach     can't work straight down beyond 27 cm (needs 30 cm)
   ok joints    5 (needs 5)
   ok gripper   opens 60 mm (needs 35 mm)

@@ -331,7 +331,8 @@ class Kinematics:
             (-up, "too low"),
         )
         # What is missing can also lie to the side, if the first joint can't turn far enough.
-        return f"It is {missing * 1000:.0f} mm {how if most > 0.7 * missing else 'out of reach'}."
+        where = how if most > 0.7 * missing else "out of reach"
+        return f"That place is {missing * 1000:.0f} mm {where}."
 
 
 def _goal(pose: Pose, tilt: float, turn: float) -> _Goal:
