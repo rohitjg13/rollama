@@ -63,21 +63,5 @@ function draw(distance) {
 
 slider.closest("[hidden]").hidden = false;
 
-// One slow sweep on arrival shows that the cube moves. Touching the slider ends it.
-const goal = Number(slider.value);
-let sweeping = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-slider.addEventListener("input", () => { sweeping = false; draw(Number(slider.value)); });
-if (sweeping) {
-  const start = performance.now();
-  const step = (now) => {
-    if (!sweeping) return;
-    const t = Math.min(1, Math.max(0, now - start) / 1800);
-    const at = 12 + (goal - 12) * (1 - (1 - t) ** 3);
-    slider.value = at;
-    draw(at);
-    if (t < 1) requestAnimationFrame(step); else sweeping = false;
-  };
-  requestAnimationFrame(step);
-} else {
-  draw(goal);
-}
+slider.addEventListener("input", () => draw(Number(slider.value)));
+draw(Number(slider.value));
