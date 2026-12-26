@@ -9,7 +9,8 @@ It describes the whole design, and only part of that exists:
 | Skill and profile files, and the checks on them | Built |
 | The worker process, its messages and the SDK | Built |
 | Simulated arms, cameras and the live view | Built |
-| Kinematics, safety layer, vision, runtime, commands | Being built |
+| Kinematics and smooth movements | Built |
+| Safety layer, vision, runtime, commands | Being built |
 | Real arms, firmware, calibration, learned skills, registry | Planned |
 
 ## The core rule
