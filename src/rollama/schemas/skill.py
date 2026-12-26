@@ -24,7 +24,20 @@ from rollama.schemas.profile import Feedback
 
 # Options that `rollama run` has for every skill. A parameter can't take one of these names.
 RESERVED_OPTIONS = frozenset(
-    {"arm", "device", "headless", "help", "json", "quiet", "record-video", "seed", "sim", "yes"}
+    {
+        "arm",
+        "device",
+        "headless",
+        "help",
+        "json",
+        "quiet",
+        "record-video",
+        "seed",
+        "sim",
+        "trials",
+        "true-positions",
+        "yes",
+    }
 )
 
 FailureCode = Literal[

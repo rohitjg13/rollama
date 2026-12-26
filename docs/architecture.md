@@ -100,7 +100,7 @@ rendered camera images, not the simulator's own knowledge of where things are.
 
 ## Where things live
 
-`src/rollama/` holds the code, `website/` the site and `deploy/` its server scripts. Still to come are
-`profiles/` for the built-in arms, `skills/` for the built-in skills, `firmware/` for the ESP32 program
+`src/rollama/` holds the code, `skills/` the built-in skills, `website/` the site and `deploy/` its
+server scripts. Still to come are `profiles/` for the built-in arms, `firmware/` for the ESP32 program
 and `registry/` for the public index. Choices worth explaining are in [decisions.md](decisions.md). Units and frames are in
 [conventions.md](conventions.md).

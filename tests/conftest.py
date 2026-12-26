@@ -1,10 +1,12 @@
 import os
+import shutil
 import sys
 from pathlib import Path
 
 import hypothesis
 import pytest
 
+from rollama import library
 from rollama.robot import Robot
 
 SKETCH = Path(__file__).parent / "arms/sketch/profile.yaml"
@@ -13,6 +15,22 @@ SKETCH = Path(__file__).parent / "arms/sketch/profile.yaml"
 # whether the code is right.
 hypothesis.settings.register_profile("rollama", deadline=None)
 hypothesis.settings.load_profile("rollama")
+
+# The sketch arm can work straight down as far as 27 cm, and pick-cube asks for 30.
+SHORTER = ("radius_mm: [170, 300]", "radius_mm: [170, 250]")
+
+
+def changed_skill(folder: Path, name: str, *changes: tuple[str, str], file: str) -> str:
+    """The path of a copy of a built-in skill, with changes to one of its files."""
+    if not (folder / name).exists():
+        shutil.copytree(library.skill(name)[0], folder / name)
+    path = folder / name / file
+    text = path.read_text()
+    for old, new in changes:
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    path.write_text(text)
+    return str(folder / name)
 
 
 @pytest.fixture(scope="session")

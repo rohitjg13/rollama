@@ -1,0 +1,26 @@
+schema_version: 1
+name: wave
+version: 0.1.0
+description: "Raise the hand and wave"
+license: Apache-2.0
+kind: coded
+sdk: ">=0.1,<0.2"
+tags: [beginner]
+
+requires:
+  min_joints: 3
+
+params:
+  times: {type: integer, default: 3, min: 1, max: 10, help: "How often to wave"}
+  speed: {type: number, default: 0.7, min: 0.1, max: 1.0, help: "From 0.1 (slow) to 1 (as fast as the arm may go)"}
+
+setup:
+  text: "Clear everything away that the arm could hit. It needs room above the table and to both sides."
+
+simulation:
+  supported: true
+  scene: scene.py
+
+success:
+  check: completed
+  timeout_s: 60

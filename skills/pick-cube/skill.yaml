@@ -1,0 +1,37 @@
+schema_version: 1
+name: pick-cube
+version: 0.1.0
+description: "Pick up a coloured cube"
+license: Apache-2.0
+kind: coded
+sdk: ">=0.1,<0.2"
+tags: [pick, beginner]
+
+requires:
+  min_joints: 5
+  gripper: {type: two_finger, min_opening_mm: 35}
+  payload_g: 30
+  region:                      # where the hand must be able to work
+    shape: table_arc
+    radius_mm: [170, 300]
+    angle_deg: [-45, 45]
+    height_mm: [0, 60]
+    approach: down
+    tilt_tolerance_deg: 15
+  cameras:
+    - {role: front, min_width: 640, min_height: 480}
+
+params:
+  object: {type: string, required: true, help: 'What to pick up, such as "red cube"'}
+  speed: {type: number, default: 0.5, min: 0.1, max: 1.0, help: "From 0.1 (slow) to 1 (as fast as the arm may go)"}
+
+setup:
+  text: "Put a cube of 2 to 3 cm on the table, 17 to 30 cm in front of the arm."
+
+simulation:
+  supported: true
+  scene: scene.py
+
+success:
+  check: object_lifted
+  timeout_s: 30
