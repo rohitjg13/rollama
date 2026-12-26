@@ -5,6 +5,7 @@ scene that suits it.
 """
 
 import colorsys
+import itertools
 import math
 from collections.abc import Sequence
 
@@ -33,6 +34,7 @@ SHOW_PART = (0.62, 0.46, 1)  # of the table
 # The largest picture that anyone can ask for.
 MAX_WIDTH, MAX_HEIGHT = 1920, 1440
 
+TABLE = "table"
 OBJECT = "object/"
 CAMERA = "camera/"
 SHOW = "show"
@@ -65,6 +67,7 @@ def build(
     for thing in objects:
         _add_object(scene, thing, chance)
     robot.add_to(scene)
+    _let_the_arm_turn_on_its_base(scene)
     _add_motors(scene, robot)
     _add_cameras(scene, robot)
     return scene
@@ -75,8 +78,8 @@ def _add_table_and_light(scene: mujoco.MjSpec, robot: Robot, chance: np.random.G
     start, end = min(low[0], -0.12) - 0.05, high[0] + 0.10
     width = max(-low[1], high[1]) + 0.10
     world = scene.worldbody
-    world.add_geom(
-        name="table",
+    world.add_body(name=TABLE).add_geom(
+        name=TABLE,
         type=mujoco.mjtGeom.mjGEOM_BOX,
         size=((end - start) / 2, width, 0.015),
         pos=((start + end) / 2, 0, -0.015),
@@ -135,6 +138,26 @@ def _add_object(scene: mujoco.MjSpec, thing: SceneObject, chance: np.random.Gene
         condim=6,  # with friction against rolling, or a ball would never lie still
         friction=(chance.uniform(0.6, 1.2), 0.005, 0.0005),
     )
+
+
+def _let_the_arm_turn_on_its_base(scene: mujoco.MjSpec) -> None:
+    """Models often draw two parts inside each other where a joint connects them.
+
+    MuJoCo ignores that between parts that can move, but not beside a base that can't. There it
+    would press the two apart, and the friction would hold the arm.
+    """
+    base: list[str] = [scene.worldbody.name]
+    first: list[str] = []
+    for number, body in enumerate(scene.bodies):  # each one comes after what carries it
+        body.name = body.name or f"part {number}"
+        if body.name in (*base, TABLE) or body.name.startswith(OBJECT):
+            continue
+        if body.parent.name in (base if body.joints else first):
+            first.append(body.name)
+        elif body.parent.name in base:
+            base.append(body.name)
+    for fixed, turns in itertools.product(base, first):
+        scene.add_exclude(bodyname1=fixed, bodyname2=turns)
 
 
 def _add_motors(scene: mujoco.MjSpec, robot: Robot) -> None:

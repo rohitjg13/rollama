@@ -146,6 +146,31 @@ def test_an_arm_whose_model_has_motors_that_push(tmp_path: Path) -> None:
     assert simulation.read().joints == pytest.approx(joints, abs=0.005)
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [
+        [],
+        [  # the base isn't a part of its own, and what turns on it has no name
+            ('<body name="foot" pos="0 0.03 0.01">', '<frame pos="0 0.03 0.01">'),
+            ("</body>\n  </worldbody>", "</frame>\n  </worldbody>"),
+            ('<body name="turret" ', "<body "),
+        ],
+    ],
+    ids=["a body", "no body"],
+)
+def test_an_arm_turns_on_a_base_that_it_overlaps(
+    tmp_path: Path, changes: list[tuple[str, str]]
+) -> None:
+    higher = ('size="0.045 0.02" pos="0 0 0.02"', 'size="0.045 0.02" pos="0 0 0.028"')
+    robot = Robot.load(copy(tmp_path, higher, *changes, file="arm.xml"))
+    simulation = Simulation(robot)
+    simulation.connect()
+    simulation.enable()
+    joints = robot.home + np.array([1, 0, 0, 0, 0])
+    move(simulation, joints, 0)
+    assert simulation.read().joints == pytest.approx(joints, abs=0.005)
+
+
 def test_a_hand_whose_own_motor_pulls_on_both_fingers(tmp_path: Path) -> None:
     """It is told a number from 0 to 255, and is stronger than the motor that we would add."""
     hand = """

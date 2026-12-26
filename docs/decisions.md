@@ -86,8 +86,8 @@ would decide, and that its first 100 runs would count:
   picked up 100 of 100 cubes at the first attempt.
 - The **ReactorX-200** passed the check, but picked up only 15 of 100. Its base and the part above it
   overlap by 2 mm in its model. Our simulation took that for a collision, and the friction kept the arm from
-  turning. That is a fault of ours, and not of the arm or the robot skill. It will be fixed next, because
-  models of homemade arms can have the same overlap.
+  turning. That was a fault of ours, and not of the arm or the robot skill, and models of homemade arms can
+  have the same overlap. We fixed it after version 0.2.0. Since then, the arm picks up 100 of 100.
 
 So the idea holds in simulation, but a new arm can still show something we got wrong. All of this is
 untested on hardware.

@@ -4,6 +4,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 ## Not released yet
 
+- An arm can turn in simulation even if its model lets the base overlap with the part above it. Models of
+  homemade arms often do.
+
 ## 0.2.0, 27 December 2026
 
 Everything still runs in simulation. Untested on hardware.
