@@ -54,6 +54,13 @@ guided it. The checks had passed, but for a posture that the arm wasn't in. Now 
 what is missing while the arm stands still, slowly and at most 9 degrees. In 100 new runs the hand was
 at most 1 mm off when it stood still, and never closer to the table than 5 mm.
 
+**Some parts of an arm may be close to each other.** The checks keep 5 mm between the parts of an arm. In
+published models that rule forbade ordinary postures twice. The base of the I2RT YAM and what turns
+above it are 2 mm apart in every posture. Two parts of the Trossen WXAI have collision shapes that are
+rounder than the parts, so they overlap. ropaca now leaves out two parts if they are too close in all
+of 200 postures, or if the model's own file lists them under `<exclude>`. A wrong `<exclude>` takes
+away protection, so a profile's author has to look at that list.
+
 **The control loop asks for real-time treatment.** macOS wakes ordinary threads up to 10 ms late,
 which is half a tick, and more than half of all ticks came late when we measured it. With the
 system's real-time policy every tick was on time, even while Python was busy. If the system refuses,

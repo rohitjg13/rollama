@@ -8,7 +8,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   lean on the table with its hand.
 - `ropaca test` no longer hangs if Ctrl+C is pressed a second time while it is stopping.
 - A mistake in an arm's profile that only shows once the arm is built gets an explanation, not a traceback.
-- Two parts of an arm that are close together in every posture no longer make all of them forbidden.
+- Two parts of an arm that are close together in every posture no longer make all of them forbidden. The same
+  goes for parts that the model's own file lists under `<exclude>`.
 - Arms with six or more joints are no longer refused for places that they can only reach in another posture
   than the first one tried, and they avoid long swings.
 

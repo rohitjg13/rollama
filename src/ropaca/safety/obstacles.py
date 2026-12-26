@@ -110,7 +110,13 @@ class Obstacles:
         data.qpos[:] = self.robot.qpos(self.robot.home, 0)
         mujoco.mj_kinematics(model, data)
         names = self._name_shapes(scene, model)
+        # Solid shapes are often rounder than the real parts. Where two of them overlap in ordinary
+        # postures, whoever made the model has said that the two parts can't really touch.
+        never = {frozenset((pair.bodyname1, pair.bodyname2)) for pair in scene.excludes}
+        parts = [model.body(body).name for body in model.geom_bodyid]
         for a, b in itertools.combinations(self._solid(model), 2):
+            if {parts[a], parts[b]} in never:
+                continue
             if margin := self._margin(model, data, a, b):
                 # With a gap, MuJoCo only reports the contact and doesn't work out its forces.
                 scene.add_pair(geomname1=names[a], geomname2=names[b], margin=0, gap=margin)

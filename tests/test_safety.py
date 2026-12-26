@@ -496,6 +496,14 @@ def test_parts_that_are_always_close_are_meant_to_be(tmp_path: Path) -> None:
     assert folded.startswith("the hand would touch")  # everything else still counts
 
 
+def test_parts_that_the_model_says_can_never_touch(tmp_path: Path) -> None:
+    rules = "".join(f'<exclude body1="{part}" body2="foot"/>' for part in HAND)
+    change = ("<equality>", f"<contact>{rules}</contact><equality>")
+    robot = Robot.load(copy(tmp_path, change, file="arm.xml"))
+    folded = np.radians([0, 0, 80, 0, 0])
+    assert Obstacles(robot)(folded, 0) != "the hand would touch the base"
+
+
 # --- Nothing unsafe gets through ------------------------------------------------------------------
 
 GARBAGE: list[Any] = [
