@@ -14,6 +14,11 @@ faster format would buy nothing. JSON is easy to read in a log and can't run cod
 **The worker's own pipes, not a socket.** There is no address for another program to connect to, no
 socket file to leave behind, and both sides notice at once when the other one dies.
 
+**ROS 2 will stay outside.** The planned bridge is a program of its own, in ROS's Python, and talks to
+ropaca through a local socket. For that, our messages have to stay plain JSON with a version number, so
+that a program without any of ropaca's code can speak them. Joint names and angles will get messages of
+their own and never enter the ones that a skill can send.
+
 **A skill asks for a `two_finger` gripper.** Some arms slide both fingers together. Others, such as the
 SO-101, swing one towards the other. Most skills work with either, so that is the default, and
 `parallel` or `pivot` is for the few that depend on the movement.

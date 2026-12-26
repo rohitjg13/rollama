@@ -9,8 +9,7 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ropaca test` no longer hangs if Ctrl+C is pressed a second time while it is stopping.
 - A mistake in an arm's profile that only shows once the arm is built gets an explanation, not a traceback.
 - The parts of an arm may come closer than 5 mm to each other right beside a joint, where many arms are built
-  that way. Parts that the model's own file lists under `<exclude>`
-  aren't checked against each other.
+  that way. Parts that the model's own file lists under `<exclude>` aren't checked against each other.
 - An arm is no longer refused because its open hand would hit its own base, if the hand fits when it is
   turned.
 - Arms with six or more joints are no longer refused for places that they can only reach in another posture

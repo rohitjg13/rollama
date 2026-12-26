@@ -34,6 +34,30 @@ arm on another without a warning. A ropaca skill has to state both.
 [LeLab](https://github.com/huggingface/leLab) is a graphical app on top of LeRobot for the SO-101. If
 you want to train on that arm, start there.
 
+## ROS 2
+
+[ROS 2](https://docs.ros.org) is the common language of research robots, and most arms in it are driven
+through [ros2_control](https://control.ros.org). ropaca doesn't need ROS and won't. A separate package is
+[planned](../ROADMAP.md) to connect the two in both directions. Nothing of it exists yet.
+
+[lerobot-ros](https://github.com/ycheng517/lerobot-ros) already connects LeRobot to ROS arms, for Jazzy.
+If you want to record data or run a LeRobot policy on such an arm, use it. We read its source on 27
+December 2026, at commit `dabe6c6`, before planning our own bridge.
+
+| | lerobot-ros | Our plan |
+|---|---|---|
+| Reading the arm | `/joint_states`, matched by joint name | The same |
+| Moving the arm | ros2_control's position or trajectory controller, or MoveIt Servo | Only the trajectory controller |
+| Moving the gripper | A trajectory, or the `GripperCommand` action | A trajectory, or the newer parallel gripper controller. ROS 2 Lyrical no longer has the older one |
+| Describing the arm | A Python class for each arm, with joint names and limits | A draft made from `/robot_description`, which you confirm |
+| One command | A single point without a time or an end | A short trajectory that ends at rest, so the arm stops if ropaca dies |
+| Where it runs | In LeRobot's own Python, which has to match ROS's | In ROS's Python, connected to ropaca by a local socket |
+| Other programs that move the arm | Not looked for | A warning. ropaca can't block them |
+| From ROS to the other side | Not covered | MoveIt drives a ropaca arm, and skills become a ROS action |
+
+What we reuse are its ideas: how it finds joints by name, and that a gripper needs two ways to be driven.
+We don't plan to copy its code.
+
 ## What we reuse
 
 - [MuJoCo](https://github.com/google-deepmind/mujoco) simulates the arms, draws what their cameras see and
