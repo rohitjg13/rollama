@@ -79,5 +79,18 @@ None of these projects endorses ropaca.
   than 1.5 mm. In the URDF file, we added where the meshes are and left out the settings for a real
   arm's network address and login. Links, joints, limits and masses are the same.
 
+## ReactorX-200
+
+- **Files:** [`profiles/rx200`](profiles/rx200), except `profile.yaml`, which was made for ropaca
+- **Source:** Trossen Robotics' own ROS packages, folder
+  [`interbotix_xsarm_descriptions`](https://github.com/Interbotix/interbotix_ros_manipulators/tree/0bb2b0e6d0e619bff02cf74dbd5af5681dcf80c9/interbotix_ros_xsarms/interbotix_xsarm_descriptions)
+- **Revision:** `0bb2b0e6d0e619bff02cf74dbd5af5681dcf80c9`
+- **Credit:** Trossen Robotics and the contributors to interbotix_ros_manipulators
+- **Licence:** BSD-3-Clause, copyright 2023 Trossen Robotics. Its text is in
+  [`profiles/rx200/LICENSE`](profiles/rx200/LICENSE).
+- **Our changes:** We made one URDF file from the maker's templates and added where the meshes are. The small
+  propeller on the gripper's motor doesn't turn, the arm is plain grey, and settings that only ROS reads are
+  left out. Links, limits, masses and the other joints are the same.
+
 Python packages that ropaca depends on aren't listed. They aren't part of ropaca, and your installer
 downloads them from their own publishers.

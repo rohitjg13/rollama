@@ -138,5 +138,25 @@
     "trials": 100,
     "left_out": 0,
     "date": "2026-12-26"
+  },
+  {
+    "command": "ropaca test pick-cube --arm rx200 --object 'red cube' --trials 100 --seed 973518",
+    "skill": "pick-cube",
+    "skill_version": "0.1.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "rx200",
+    "arm_model": "rx200",
+    "arm_name": "ReactorX-200",
+    "profile_version": "1.0.0",
+    "ropaca": "0.3.0.dev0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-26"
   }
 ]

@@ -40,6 +40,7 @@ Without `--arm`, you get the SO-101. These simulated arms are built in:
 | `wx250s` | WidowX 250 S | 6 | Two fingers slide |
 | `panda` | Franka Panda | 7 | Two fingers slide |
 | `gen3lite` | Kinova Gen3 lite | 6 | Two fingers swing, with two joints each |
+| `rx200` | ReactorX-200 | 5 | Two fingers slide |
 | `koch` | Koch low-cost arm | 5 | One finger swings towards the other |
 
 ## Can your arm do it?
@@ -80,7 +81,7 @@ def pick_cube(ctx: Context, object: str, speed: float) -> Result:
 ```
 
 That is all its code. It has no pins, no motors and no joint angles, so nothing ties it to one arm. In
-simulation, this same file works on four arms with five, six and seven joints. We kept two arms for the end,
+simulation, this same file works on five arms with five, six and seven joints. We kept two arms for the end,
 without a change to ropaca. One worked at the first attempt, and the other
 [showed a fault in our simulation](docs/decisions.md).
 
@@ -96,6 +97,7 @@ We publish the numbers, including the bad ones.
 | pick-cube, red cube | WidowX 250 S | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, red cube | Franka Panda | 97 of 100 (97%, likely 92-99%) | not tried yet |
 | pick-cube, red cube | Kinova Gen3 lite | 100 of 100 (100%, likely 96-100%) | not tried yet |
+| pick-cube, red cube | ReactorX-200 | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, green block | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, blue ball | SO-101 | 0 of 100 (0%, likely 0-4%) | not tried yet |
 

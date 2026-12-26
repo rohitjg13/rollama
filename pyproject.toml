@@ -1,6 +1,6 @@
 [project]
 name = "ropaca"
-version = "0.2.0"
+version = "0.3.0.dev0"
 description = "Run any robot skill with one command"
 readme = "README.md"
 license = "Apache-2.0"

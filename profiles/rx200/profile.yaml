@@ -1,0 +1,32 @@
+schema_version: 1
+model: rx200
+profile_version: 1.0.0
+display_name: "ReactorX-200"
+author: ropaca
+license: BSD-3-Clause
+controller: {backend: sim}
+geometry:
+  file: rx200.urdf
+  tool_link: rx200/ee_gripper_link
+  tool_offset: {xyz_mm: [14, 0, 0], rpy_deg: [0, 90, 0]}
+joints:
+  - {name: waist, limits_deg: [-180, 180], max_speed_dps: 180}
+  - {name: shoulder, limits_deg: [-108, 113], home_deg: 0.6, max_speed_dps: 57}
+  - {name: elbow, limits_deg: [-108, 93], home_deg: -20.6, max_speed_dps: 180}
+  - {name: wrist_angle, limits_deg: [-100, 123], home_deg: 110, max_speed_dps: 180}
+  - {name: wrist_rotate, limits_deg: [-180, 180], max_speed_dps: 180}
+gripper:
+  type: parallel
+  joint: left_finger
+  open_mm: 37
+  closed_mm: 15
+  max_opening_mm: 56
+  feedback: position_and_load
+cameras:
+  - {role: front, mount: fixed}
+limits:
+  payload_g: 60  # its maker says 150 g, but only up to half of its reach
+  payload_source: estimated
+  max_tool_speed_mps: 0.5
+  workspace_mm: {min: [60, -500, 0], max: [550, 500, 550]}
+stop_mode: hold
