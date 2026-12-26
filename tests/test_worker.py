@@ -1,6 +1,8 @@
 """The skill's process, and everything that can go wrong in it."""
 
+import os
 import re
+import subprocess
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -180,6 +182,42 @@ def test_a_skill_that_dies_is_noticed_at_once(run: Run) -> None:
     with pytest.raises(WorkerFailed, match="exit code 7"):
         run("os._exit(7)")
     assert time.monotonic() - started < 10
+
+
+def test_nothing_that_a_skill_started_is_left_behind(run: Run, runtime: FakeRuntime) -> None:
+    ending = run(
+        "import subprocess\nchild = subprocess.Popen(['sleep', '60'])\n"
+        "return Result(success=False, message=str(child.pid))"
+    )
+    child = int(ending.result.message)
+    os.kill(child, 0)
+    assert runtime.worker
+    runtime.worker.close()
+    for _ in range(50):
+        try:
+            os.kill(child, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.1)
+    pytest.fail("It is still running.")
+
+
+def test_a_process_that_ends_just_too_late_is_no_problem(
+    run: Run, runtime: FakeRuntime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run("return Result(success=False)")
+    assert runtime.worker
+    process = runtime.worker._process
+    wait = process.wait
+
+    def slow(timeout: float | None = None) -> int:
+        if timeout is None:
+            return wait()
+        time.sleep(1)  # it has ended by now, but nobody has noticed
+        raise subprocess.TimeoutExpired("worker", timeout)
+
+    monkeypatch.setattr(process, "wait", slow)
+    runtime.worker.close()
 
 
 def test_a_frozen_skill_runs_out_of_patience(run: Run) -> None:

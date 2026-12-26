@@ -144,14 +144,16 @@ class Worker:
     def close(self) -> None:
         with contextlib.suppress(OSError):
             self._inbox.close()  # a worker with nothing left to read ends by itself
-        try:
+        with contextlib.suppress(subprocess.TimeoutExpired):
             self._process.wait(timeout=0.5)
-        except subprocess.TimeoutExpired:
-            if sys.platform == "win32":
-                self._process.kill()
-            else:
-                os.killpg(self._process.pid, signal.SIGKILL)  # and whatever it has started
-            self._process.wait()
+        if sys.platform == "win32":
+            self._process.kill()
+        else:
+            # Also whatever the skill has started, even if its own process has ended. If nothing is
+            # left, macOS says that it isn't permitted, and Linux that there is no such process.
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(self._process.pid, signal.SIGKILL)
+        self._process.wait()
         self._listener.join(timeout=1)
         if not self._listener.is_alive():
             self._outbox.close()

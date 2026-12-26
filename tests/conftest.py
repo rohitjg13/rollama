@@ -9,6 +9,9 @@ import pytest
 from rollama import library
 from rollama.robot import Robot
 
+# Typer looks for this when it is imported, and then writes in colour even if nobody is looking.
+os.environ.pop("GITHUB_ACTIONS", None)
+
 SKETCH = Path(__file__).parent / "arms/sketch/profile.yaml"
 
 # How long an example takes depends on what else the computer is doing. It says nothing about
