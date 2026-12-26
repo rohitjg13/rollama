@@ -2,11 +2,17 @@ import os
 import sys
 from pathlib import Path
 
+import hypothesis
 import pytest
 
 from rollama.robot import Robot
 
 SKETCH = Path(__file__).parent / "arms/sketch/profile.yaml"
+
+# How long an example takes depends on what else the computer is doing. It says nothing about
+# whether the code is right.
+hypothesis.settings.register_profile("rollama", deadline=None)
+hypothesis.settings.load_profile("rollama")
 
 
 @pytest.fixture(scope="session")
