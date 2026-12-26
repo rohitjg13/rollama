@@ -1,0 +1,29 @@
+schema_version: 1
+name: touch-in-order
+version: 0.1.0
+description: "Touch the red, green and blue cubes in that order"
+license: Apache-2.0
+kind: coded
+sdk: ">=0.1,<0.2"
+
+requires:
+  min_joints: 5
+  gripper: {type: two_finger, min_opening_mm: 35}
+  payload_g: 30
+  region:
+    shape: table_arc
+    radius_mm: [170, 300]
+    angle_deg: [-45, 45]
+    height_mm: [0, 60]
+    approach: down
+    tilt_tolerance_deg: 15
+  cameras:
+    - {role: front, min_width: 640, min_height: 480}
+
+simulation:
+  supported: true
+  scene: scene.py
+
+success:
+  check: completed  # judge.py replaces this
+  timeout_s: 90

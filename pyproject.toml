@@ -60,7 +60,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PTH", "RUF", "C4", "PT"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["src", "tests", "deploy", "scripts"]
+files = ["src", "tests", "deploy", "scripts", "experiments/skill-maker/judge.py"]
 
 [[tool.mypy.overrides]]
 module = ["mujoco.*", "PIL"]
