@@ -23,4 +23,4 @@ starts. Everything on this page is a plan. The [README](README.md) says what wor
 - Training large models.
 
 Want something that isn't here, or want to help with something that is?
-[Open an issue](https://github.com/rohitjg13/rollama/issues).
+[Open an issue](https://github.com/rohitjg13/ropaca/issues).

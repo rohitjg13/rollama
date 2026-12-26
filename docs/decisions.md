@@ -19,7 +19,7 @@ SO-101, swing one towards the other. Most skills work with either, so that is th
 `parallel` or `pivot` is for the few that depend on the movement.
 
 **A profile corrects the model file with two offsets.** Model files put their origin and tool point
-wherever their author liked. `base_offset` and `tool_offset` move them to rollama's frames, so the file
+wherever their author liked. `base_offset` and `tool_offset` move them to ropaca's frames, so the file
 itself stays untouched and can be updated.
 
 **Only learned skills state an `action`.** A coded skill's commands, such as `move_to`, already say what
@@ -29,13 +29,13 @@ The policy file holds neither, and without them a policy for one arm would run o
 **Scenes are data.** A skill's `scene.py` runs in the worker and returns a list of objects. Building
 the simulation directly would put a stranger's code inside the trusted process.
 
-**A run is judged by rollama, not by its skill.** In simulation it looks where the object really is.
+**A run is judged by ropaca, not by its skill.** In simulation it looks where the object really is.
 On a real arm it asks whether the gripper still holds something, and if the arm can't feel that, it
 asks you. A skill that calls itself a success when it isn't would make every published number
 worthless.
 
 **The table has to stand still before a skill begins.** A cube that starts inside the table is pushed out
-of it, and to the judge that looked like a cube that was lifted. So rollama first waits a third of a
+of it, and to the judge that looked like a cube that was lifted. So ropaca first waits a third of a
 second, and doesn't run a scene in which something moves by itself.
 
 **A second Ctrl+C counts only after two seconds.** Ending the program at once sounds safer, but a key that
@@ -44,7 +44,7 @@ arm was never told to stop. Now it was told in all 30.
 
 **The planner checks the whole swing of a finger.** A finger that pivots is lowest halfway. At a
 height where both an open and a closed hand are clear of the table, it can still hit it in between.
-So rollama looks for the lowest height at which the hand can close completely, and works a little
+So ropaca looks for the lowest height at which the hand can close completely, and works a little
 above it.
 
 **The control loop asks for real-time treatment.** macOS wakes ordinary threads up to 10 ms late,

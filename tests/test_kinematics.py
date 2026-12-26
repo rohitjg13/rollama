@@ -10,11 +10,11 @@ import numpy as np
 import pytest
 
 from conftest import SKETCH
-from rollama import frames
-from rollama.kinematics import Kinematics, OutOfReach
-from rollama.protocol import Pose
-from rollama.robot import Robot
-from rollama.types import Array
+from ropaca import frames
+from ropaca.kinematics import Kinematics, OutOfReach
+from ropaca.protocol import Pose
+from ropaca.robot import Robot
+from ropaca.types import Array
 from test_robot import tool
 
 ELBOW = '<joint name="elbow" axis="-1 0 0" range="-90 100"/>'
@@ -267,13 +267,13 @@ def test_the_furthest_it_can_get(arm: Kinematics, tmp_path: Path) -> None:
 
 
 # A real arm. Its model isn't in this repository, so say where so101.xml is to run this one.
-SO101 = os.environ.get("ROLLAMA_SO101", "")
+SO101 = os.environ.get("ROPACA_SO101", "")
 SO101_PROFILE = """\
 schema_version: 1
 model: so101
 profile_version: 1.0.0
 display_name: SO-101
-author: rollama
+author: ropaca
 license: Apache-2.0
 controller: {backend: sim}
 geometry:
@@ -297,7 +297,7 @@ stop_mode: hold
 """
 
 
-@pytest.mark.skipif(not SO101, reason="ROLLAMA_SO101 doesn't say where so101.xml is")
+@pytest.mark.skipif(not SO101, reason="ROPACA_SO101 doesn't say where so101.xml is")
 def test_the_so101_grasps_things_on_the_table(tmp_path: Path) -> None:
     (tmp_path / "model").symlink_to(Path(SO101).parent)
     (tmp_path / "profile.yaml").write_text(SO101_PROFILE)

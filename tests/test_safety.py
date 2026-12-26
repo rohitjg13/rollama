@@ -23,10 +23,10 @@ from hypothesis.stateful import RuleBasedStateMachine, initialize, rule, run_sta
 from numpy.typing import NDArray
 
 from conftest import SKETCH
-from rollama.robot import TOOL, Robot
-from rollama.safety import Obstacles, SafetyLayer, SafetyStop, State, WrongState
-from rollama.sim import Simulation
-from rollama.types import TICK, Array, JointTargets, RobotInfo, RobotState, StopMode
+from ropaca.robot import TOOL, Robot
+from ropaca.safety import Obstacles, SafetyLayer, SafetyStop, State, WrongState
+from ropaca.sim import Simulation
+from ropaca.types import TICK, Array, JointTargets, RobotInfo, RobotState, StopMode
 from test_robot import copy
 
 # --- The judge ------------------------------------------------------------------------------------

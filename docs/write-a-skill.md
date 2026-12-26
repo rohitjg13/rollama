@@ -31,7 +31,7 @@ success:
   timeout_s: 20
 ```
 
-`kind: coded` means that you write the movements yourself, and `sdk` says which versions of rollama the
+`kind: coded` means that you write the movements yourself, and `sdk` says which versions of ropaca the
 skill is written for. After `timeout_s` seconds the run ends as a failure, wherever it is. An option can
 be a `string`, an `integer`, a `number` or a `boolean`. It has `required: true` or a `default`, and
 numbers can have a `min` and a `max`.
@@ -39,7 +39,7 @@ numbers can have a `min` and a `max`.
 `point-at/skill.py` does the work:
 
 ```python
-from rollama.sdk import Context, Pose, Result, skill
+from ropaca.sdk import Context, Pose, Result, skill
 
 
 @skill
@@ -59,7 +59,7 @@ def point_at(ctx: Context, object: str) -> Result:
 them:
 
 ```python
-from rollama.sdk import World, scene
+from ropaca.sdk import World, scene
 
 
 @scene
@@ -68,18 +68,18 @@ def two_things(world: World, object: str) -> None:
     world.place("yellow ball")
 ```
 
-Try it from the folder above. No arm is built in yet, so the first line picks the one that rollama's own
+Try it from the folder above. No arm is built in yet, so the first line picks the one that ropaca's own
 tests use. Change its path to where your copy of the repository is.
 
 ```bash
-export ROLLAMA_ARM=~/rollama/tests/arms/sketch
-rollama check ./point-at
-rollama run ./point-at --object "red cube"
-rollama test ./point-at --object "red cube" --trials 20
+export ROPACA_ARM=~/ropaca/tests/arms/sketch
+ropaca check ./point-at
+ropaca run ./point-at --object "red cube"
+ropaca test ./point-at --object "red cube" --trials 20
 ```
 
-If your computer doesn't know the command `rollama`, write
-`uv run --no-dev --project ~/rollama rollama` instead.
+If your computer doesn't know the command `ropaca`, write
+`uv run --no-dev --project ~/ropaca ropaca` instead.
 
 `run` prints the seed of its scene. `--seed` with that number gives the same scene again, which helps
 when something goes wrong in only one scene out of twenty.
@@ -100,7 +100,7 @@ left and +z up. Speeds go from 0 to 1, where 1 is as fast as the arm is allowed 
 | `ctx.gripper.open()`, `close()`, `set(0.5)` | 0 is closed and 1 is open, on every arm |
 | `ctx.gripper.is_holding()` | `True`, `False`, or `None` if this arm can't tell |
 | `ctx.robot` | Facts, such as `reach` and `max_opening` |
-| `ctx.wait(1)`, `ctx.log("...")` | Seconds of the arm's own time, and a line for `rollama logs` |
+| `ctx.wait(1)`, `ctx.log("...")` | Seconds of the arm's own time, and a line for `ropaca logs` |
 
 A `Pose` can also say which way the hand points. `Pose(position=(x, y, z), rotation=(0, 1, 0, 0))` points
 straight down, with the fingers closing from side to side. The four numbers are a quaternion with its
@@ -108,7 +108,7 @@ real part first, as in the [conventions](conventions.md). Without a rotation, th
 
 What you `print` isn't shown anywhere, so use `ctx.log`.
 
-rollama can recognise a red, orange, yellow, green, blue or purple `cube`, `block` or `ball`.
+ropaca can recognise a red, orange, yellow, green, blue or purple `cube`, `block` or `ball`.
 
 If the arm can't do something, the call raises `Refused`. You can catch it and try something else. If
 you don't, the run ends as a failure, with the reason.
@@ -120,10 +120,10 @@ you don't, the run ends as a failure, with the reason.
 never seen.
 
 **Say what you need.** If the hand has to work straight down between 17 and 30 cm away, write that
-under `requires`, as [pick-cube](../skills/pick-cube/skill.yaml) does. Then rollama can refuse an arm
+under `requires`, as [pick-cube](../skills/pick-cube/skill.yaml) does. Then ropaca can refuse an arm
 that can't do it, before it moves.
 
-**Don't judge yourself.** End with `ctx.check_success()`. rollama does its own check anyway: with
+**Don't judge yourself.** End with `ctx.check_success()`. ropaca does its own check anyway: with
 `object_lifted` it looks where the object really is, or whether the gripper still holds it. With
 `completed` it only knows that your skill ran to its end, so claim no more than that.
 

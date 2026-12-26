@@ -9,11 +9,11 @@ from typing import cast
 import numpy as np
 import pytest
 
-from rollama.kinematics import Motion
-from rollama.protocol import Refused
-from rollama.runtime.controller import Controller
-from rollama.safety import SafetyLayer
-from rollama.types import TICK, Array, JointTargets, RobotState
+from ropaca.kinematics import Motion
+from ropaca.protocol import Refused
+from ropaca.runtime.controller import Controller
+from ropaca.safety import SafetyLayer
+from ropaca.types import TICK, Array, JointTargets, RobotState
 
 
 class FakeLayer:

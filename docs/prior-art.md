@@ -1,14 +1,14 @@
 # Prior art
 
-What already exists, and what rollama tries to add. Checked on 26 December 2026 by reading
+What already exists, and what ropaca tries to add. Checked on 26 December 2026 by reading
 documentation and source code, not by running it. This field moves quickly, so please open an issue if
 something here is wrong or out of date.
 
-This page compares plans with finished work. The [README](../README.md) says what rollama can do today.
+This page compares plans with finished work. The [README](../README.md) says what ropaca can do today.
 
 ## What is new, and what isn't
 
-| Idea | Who does it already | What rollama tries to add |
+| Idea | Who does it already | What ropaca tries to add |
 |---|---|---|
 | Homemade arms without writing a driver | [Synthiam ARC](https://synthiam.com/Support/Skills/Servo/Inverse-Kinematic-Arm?id=21839) has a form for each hobby servo, on Windows. [Beam Bots](https://github.com/beam-bots/bb) declares them in Elixir | One YAML file and a guided setup in Python, which also opens LeRobot to that arm |
 | A check before anything moves | [OpenRAL](https://github.com/OpenRAL/openral), [Inspect Robots](https://github.com/robocurve/inspect-robots), [Roboglot](https://github.com/rokbenko/roboglot), [skillpack](https://github.com/dcharlot-physicalai-bmi/skillpack) and [SkillCrate](https://github.com/megazron/skillcrate-spec) compare things such as joints, control modes and cameras, and give reasons | Geometry: can this arm reach the whole working area at the right angle, open wide enough and lift the object? |
@@ -22,14 +22,14 @@ someone who built their own arm.
 ## LeRobot
 
 [LeRobot](https://github.com/huggingface/lerobot) records data, trains policies and runs them, and has
-drivers for many arms. rollama doesn't rebuild any of that. Its learned skills are LeRobot policies,
+drivers for many arms. ropaca doesn't rebuild any of that. Its learned skills are LeRobot policies,
 and its recordings will use LeRobot's format.
 
 Two things are left to us. LeRobot's
 [guide for new hardware](https://huggingface.co/docs/lerobot/integrate_hardware) asks for a Python
 class, and none of its drivers that we found controls hobby (PWM) servos. A policy file also doesn't say
 which joint each number belongs to or in what unit, so LeRobot can load a policy made for one six-joint
-arm on another without a warning. A rollama skill has to state both.
+arm on another without a warning. A ropaca skill has to state both.
 
 [LeLab](https://github.com/huggingface/leLab) is a graphical app on top of LeRobot for the SO-101. If
 you want to train on that arm, start there.
@@ -52,7 +52,7 @@ you want to train on that arm, start there.
 | OpenRAL | YAML robots, versioned skills, a safety layer and simulation | Built for Ubuntu and ROS 2. New hardware needs a Python class. The result files in its repository come from simulators, and it also shows scored clips that it says are from real hardware |
 | RoboSkillHub | A catalogue of 211 skills, mostly for YAM and Franka arms | It chooses skills for a coding agent. Its folder for verified results is still empty |
 | skillpack | "Checks your robot's capabilities before it moves" | Compares numbers such as joint count, with no arm geometry. Quiet since July 2026 |
-| Roboglot, formerly quackd | A language model picks each robot action | rollama's skills are ordinary programs that do the same thing each time |
+| Roboglot, formerly quackd | A language model picks each robot action | ropaca's skills are ordinary programs that do the same thing each time |
 | Inspect Robots | Tests any policy on any robot or simulator | It evaluates. It doesn't package skills |
 | [RoboSandbox](https://github.com/amarrmb/robosandbox) | Any arm from a model and a YAML file, with a reach check | Simulation only |
 

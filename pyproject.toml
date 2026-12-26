@@ -1,11 +1,11 @@
 [project]
-name = "rollama"
+name = "ropaca"
 version = "0.1.0.dev0"
 description = "Run any robot skill with one command"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-authors = [{ name = "The rollama contributors" }]
+authors = [{ name = "The ropaca contributors" }]
 requires-python = ">=3.12"
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
@@ -21,20 +21,20 @@ dependencies = [
 ]
 
 [project.scripts]
-rollama = "rollama.cli:main"
+ropaca = "ropaca.cli:main"
 
 [project.urls]
-Repository = "https://github.com/rohitjg13/rollama"
+Repository = "https://github.com/rohitjg13/ropaca"
 
 [build-system]
 requires = ["hatchling>=1.33"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/rollama"]
+packages = ["src/ropaca"]
 
 [tool.hatch.build.targets.wheel.force-include]
-skills = "rollama/built_in/skills"
+skills = "ropaca/built_in/skills"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -51,10 +51,10 @@ src = ["src", "tests", "deploy"]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PTH", "RUF", "C4", "PT"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/**" = ["PT"] # `rollama test` isn't a test
+"src/**" = ["PT"] # `ropaca test` isn't a test
 "tests/**" = ["S101", "S603", "S607"]
 "deploy/**" = ["S310", "S603", "S607"]
-"src/rollama/schemas/**" = ["RUF012"] # Pydantic copies defaults, so a list is safe
+"src/ropaca/schemas/**" = ["RUF012"] # Pydantic copies defaults, so a list is safe
 
 [tool.mypy]
 strict = true

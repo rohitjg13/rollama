@@ -4,8 +4,8 @@
 import json
 from pathlib import Path
 
-from rollama.schemas.profile import PROFILE
-from rollama.schemas.skill import SKILL
+from ropaca.schemas.profile import PROFILE
+from ropaca.schemas.skill import SKILL
 
 FOLDER = Path(__file__).parents[1] / "docs" / "schemas"
 

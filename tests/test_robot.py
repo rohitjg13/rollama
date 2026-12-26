@@ -1,4 +1,4 @@
-"""The arm's geometry, in rollama's frames, and what happens when a profile doesn't match it."""
+"""The arm's geometry, in ropaca's frames, and what happens when a profile doesn't match it."""
 
 import shutil
 from pathlib import Path
@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 
 from conftest import SKETCH
-from rollama.robot import TOOL, Robot
-from rollama.schemas import FileError
-from rollama.types import Array
+from ropaca.robot import TOOL, Robot
+from ropaca.schemas import FileError
+from ropaca.types import Array
 
 
 def tool(robot: Robot, joints: Array) -> tuple[Array, Array]:

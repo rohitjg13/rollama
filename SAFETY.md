@@ -1,6 +1,6 @@
 # Safety
 
-**rollama is not a certified safety system. It can't replace a power switch.**
+**ropaca is not a certified safety system. It can't replace a power switch.**
 
 So far it only moves simulated arms. Real arms will come later, and this page is for them. Read it
 before you switch one on.
@@ -14,12 +14,12 @@ before you switch one on.
 
 ## Never
 
-- Never use rollama around children.
+- Never use ropaca around children.
 - Never use it on people or animals.
 - Never use it where a failure could hurt someone. That includes holding anything sharp, hot, heavy
   or made of glass.
 
-## What rollama does
+## What ropaca does
 
 - Everything a skill asks the arm to do goes through one part of the program that checks it. There is
   no way to switch that part off.
@@ -35,7 +35,7 @@ before you switch one on.
   cup or the edge of a shelf, and it doesn't count what the gripper holds as part of the arm.
 - **It notices late that the arm is pushing against something.** With motors that report their position,
   it stops after about half a second. With hobby servos it never notices.
-- **It trusts the profile.** If a file says that a joint may turn further than it really can, rollama
+- **It trusts the profile.** If a file says that a joint may turn further than it really can, ropaca
   will try.
 - **It can't stop an arm that no longer listens.** If the computer freezes or falls asleep, the cable comes
   out or a motor fails, only the power switch helps.
@@ -51,4 +51,4 @@ written to do harm could send commands to an arm by itself, past every check on 
 skills from people you trust.
 
 Found a way to get an unsafe movement past the checks? Please
-[tell us](https://github.com/rohitjg13/rollama/issues).
+[tell us](https://github.com/rohitjg13/ropaca/issues).

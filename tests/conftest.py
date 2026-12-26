@@ -6,8 +6,8 @@ from pathlib import Path
 import hypothesis
 import pytest
 
-from rollama import library
-from rollama.robot import Robot
+from ropaca import library
+from ropaca.robot import Robot
 
 # Typer looks for this when it is imported, and then writes in colour even if nobody is looking.
 os.environ.pop("GITHUB_ACTIONS", None)
@@ -16,8 +16,8 @@ SKETCH = Path(__file__).parent / "arms/sketch/profile.yaml"
 
 # How long an example takes depends on what else the computer is doing. It says nothing about
 # whether the code is right.
-hypothesis.settings.register_profile("rollama", deadline=None)
-hypothesis.settings.load_profile("rollama")
+hypothesis.settings.register_profile("ropaca", deadline=None)
+hypothesis.settings.load_profile("ropaca")
 
 # The sketch arm can work straight down as far as 27 cm, and pick-cube asks for 30.
 SHORTER = ("radius_mm: [170, 300]", "radius_mm: [170, 250]")
@@ -55,7 +55,7 @@ def _can_draw() -> bool:
         # GitHub's Macs have no OpenGL. On its Linux machines these tests must run, so that a broken
         # setup shows up as a failure and not as a quiet skip.
         return sys.platform == "linux"
-    import mujoco  # not at the top, because rollama has to be first to choose how it draws
+    import mujoco  # not at the top, because ropaca has to be first to choose how it draws
 
     try:
         mujoco.Renderer(mujoco.MjSpec().compile(), 16, 16).close()

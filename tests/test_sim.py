@@ -11,12 +11,12 @@ import mujoco
 import numpy as np
 import pytest
 
-from rollama import frames
-from rollama.objects import COLOURS
-from rollama.protocol import SceneObject
-from rollama.robot import Robot
-from rollama.sim import Simulation, viewer
-from rollama.types import Array, JointTargets
+from ropaca import frames
+from ropaca.objects import COLOURS
+from ropaca.protocol import SceneObject
+from ropaca.robot import Robot
+from ropaca.sim import Simulation, viewer
+from ropaca.types import Array, JointTargets
 from test_robot import copy
 
 THINGS = (

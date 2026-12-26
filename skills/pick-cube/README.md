@@ -2,7 +2,7 @@
 
 Finds a coloured cube with the front camera, picks it up from above and lifts it.
 
-    rollama run pick-cube --sim --object "red cube"
+    ropaca run pick-cube --sim --object "red cube"
 
 | Option | Default | |
 |---|---|---|

@@ -58,7 +58,7 @@ jobs:
           uv build --wheel
           uv venv clean
           uv pip install --python clean/bin/python dist/*.whl
-          clean/bin/rollama run wave --arm ./tests/arms/sketch --headless
+          clean/bin/ropaca run wave --arm ./tests/arms/sketch --headless
           size=$(du -sm clean | cut -f1)
           echo "$size MB"
           [ "$size" -lt 300 ]

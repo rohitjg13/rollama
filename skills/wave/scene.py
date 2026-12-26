@@ -1,4 +1,4 @@
-from rollama.sdk import World, scene
+from ropaca.sdk import World, scene
 
 
 @scene

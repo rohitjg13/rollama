@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from rollama import library
-from rollama.library import NotFound
-from rollama.schemas import FileError
+from ropaca import library
+from ropaca.library import NotFound
+from ropaca.schemas import FileError
 
 ARMS = Path(__file__).parent / "arms"
 SKILLS = Path(__file__).parents[1] / "skills"
@@ -30,7 +30,7 @@ def test_a_folder_is_found_by_its_path(tmp_path: Path, monkeypatch: pytest.Monke
 
 
 def test_a_folder_never_replaces_a_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Or `rollama run wave` could run whatever is in the folder that somebody unpacked."""
+    """Or `ropaca run wave` could run whatever is in the folder that somebody unpacked."""
     shutil.copytree(SKILLS / "pick-cube", tmp_path / "wave")
     shutil.copytree(SKILLS / "pick-cube", tmp_path / "other")
     monkeypatch.chdir(tmp_path)

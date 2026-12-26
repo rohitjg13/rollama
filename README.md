@@ -1,10 +1,10 @@
-<h1 align="center">rollama</h1>
+<h1 align="center">ropaca</h1>
 <p align="center"><b>Run any robot skill with one command.</b><br>
 On the arm you bought, the arm you built, or no arm at all.</p>
 
-**Early development.** The line above is the goal, not a description of today. So far rollama only runs
+**Early development.** The line above is the goal, not a description of today. So far ropaca only runs
 skills in a simulation, and the one arm that comes with it is made up, for its own tests. No real arm
-works yet, and rollama isn't on PyPI.
+works yet, and ropaca isn't on PyPI.
 
 ## Try what exists
 
@@ -13,19 +13,19 @@ programs. Nobody has tried it on Windows. The first run downloads about 35 MB on
 Linux, and needs no account and no graphics card.
 
 ```bash
-git clone https://github.com/rohitjg13/rollama.git
-cd rollama
-uv run --no-dev rollama run wave --arm ./tests/arms/sketch
+git clone https://github.com/rohitjg13/ropaca.git
+cd ropaca
+uv run --no-dev ropaca run wave --arm ./tests/arms/sketch
 ```
 
 A page opens in your browser, and a simulated arm waves at you there. Now ask whether the same arm could
 pick up a cube:
 
 ```bash
-uv run --no-dev rollama check pick-cube --arm ./tests/arms/sketch
+uv run --no-dev ropaca check pick-cube --arm ./tests/arms/sketch
 ```
 
-(Where rollama itself tells you to type `rollama`, type `uv run --no-dev rollama`.) It can't, and you
+(Where ropaca itself tells you to type `ropaca`, type `uv run --no-dev ropaca`.) It can't, and you
 see why before anything moves:
 
 ```
@@ -40,7 +40,7 @@ pick-cube on Sketch test arm: NOT COMPATIBLE
 ## The idea
 
 A **skill** says what it needs: how far the arm must reach, how wide the gripper must open, which
-camera. A **profile** says what your arm has. rollama compares the two before anything moves, works
+camera. A **profile** says what your arm has. ropaca compares the two before anything moves, works
 out the joint angles, and checks every movement against your arm's limits.
 
 The same skill should then run on arms its author has never seen, including homemade ones.
@@ -62,7 +62,7 @@ described in one file, and [this example](tests/arms/sketch/profile.yaml) shows 
 
 - **Make every skill work on every arm.** Skills that use a neural network often need fine-tuning on a
   new arm.
-- **Replace a power switch.** rollama will limit what an arm does, but it isn't a safety system.
+- **Replace a power switch.** ropaca will limit what an arm does, but it isn't a safety system.
   [Read more](SAFETY.md).
 
 ## Read more
@@ -72,6 +72,6 @@ described in one file, and [this example](tests/arms/sketch/profile.yaml) shows 
 - [Prior art](docs/prior-art.md): similar projects, and what is different here
 
 To hear about the first release, press *Watch* at the top of this page and choose *Releases*. Questions
-and ideas are welcome as [issues](https://github.com/rohitjg13/rollama/issues).
+and ideas are welcome as [issues](https://github.com/rohitjg13/ropaca/issues).
 
-Apache-2.0. Not affiliated with Ollama, or with the R package of the same name.
+Apache-2.0. This project was called rollama until 27 December 2026.

@@ -3,11 +3,11 @@ from pathlib import Path
 import pytest
 
 from conftest import SHORTER, changed_skill
-from rollama import library
-from rollama.matcher import Check, Level, Trials, compare, level
-from rollama.robot import Robot
-from rollama.runtime.run import planner_for
-from rollama.schemas.skill import Compute
+from ropaca import library
+from ropaca.matcher import Check, Level, Trials, compare, level
+from ropaca.robot import Robot
+from ropaca.runtime.run import planner_for
+from ropaca.schemas.skill import Compute
 from test_schemas import LEARNED
 
 FITS = [Check("joints", True, "5 (needs 5)")]

@@ -5,11 +5,11 @@ import math
 import numpy as np
 import pytest
 
-from rollama import frames
-from rollama.kinematics import Kinematics, Motion, plan
-from rollama.protocol import Pose
-from rollama.robot import Robot
-from rollama.types import TICK
+from ropaca import frames
+from ropaca.kinematics import Kinematics, Motion, plan
+from ropaca.protocol import Pose
+from ropaca.robot import Robot
+from ropaca.types import TICK
 
 PATHS = {
     "one swing": [[0, 0, 0, 90, 0], [60, 40, -20, 60, 90]],

@@ -1,0 +1,232 @@
+"""What a simulated arm stands on and works with: a table, light, cameras and a few objects.
+
+Everything is worked out from the arm's own profile, so that an arm nobody has thought of yet gets a
+scene that suits it.
+"""
+
+import colorsys
+import math
+from collections.abc import Sequence
+
+import mujoco
+import numpy as np
+
+from ropaca import frames
+from ropaca.objects import Colour
+from ropaca.protocol import SceneObject
+from ropaca.robot import TOOL, Robot
+from ropaca.types import Array
+
+# Seconds. At twice this, things slowly slip out of the fingers.
+STEP = 0.005
+
+# A camera stands straight ahead of the arm and looks back down at the table. From lower down, the
+# hand would hide more of the table. From higher up, the arm itself would.
+CAMERA_ANGLE = math.radians(50)
+CAMERA_VIEW = math.radians(45)  # from the bottom of the picture to the top
+
+# The view for people: from one side, a little above, and close enough to see what the hand does.
+SHOW_SIDE, SHOW_ANGLE = math.radians(-52), math.radians(18)
+SHOW_VIEW = math.radians(30)
+SHOW_PART = (0.62, 0.46, 1)  # of the table
+
+# The largest picture that anyone can ask for.
+MAX_WIDTH, MAX_HEIGHT = 1920, 1440
+
+OBJECT = "object/"
+CAMERA = "camera/"
+SHOW = "show"
+
+DENSITY = 770  # kg/m3, about that of a wooden toy block: a 25 mm cube weighs 12 g
+GRIP_FORCE = 10.0  # newtons, for an arm whose model has no motors of its own
+
+# Hue, saturation and brightness, from 0 to 1.
+PAINT: dict[Colour, tuple[float, float, float]] = {
+    "red": (0.0, 0.88, 0.82),
+    "orange": (0.075, 0.92, 0.94),
+    "yellow": (0.14, 0.88, 0.95),
+    "green": (0.38, 0.80, 0.58),
+    "blue": (0.60, 0.85, 0.78),
+    "purple": (0.77, 0.65, 0.62),
+}
+
+
+def build(
+    robot: Robot, objects: Sequence[SceneObject], chance: np.random.Generator
+) -> mujoco.MjSpec:
+    """The arm on its table. `chance` varies the light, the colours and how slippery things are."""
+    scene = mujoco.MjSpec()
+    # The settings that MuJoCo's documentation recommends for holding things.
+    option = scene.option
+    option.timestep, option.cone, option.impratio = STEP, mujoco.mjtCone.mjCONE_ELLIPTIC, 10
+    option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
+
+    _add_table_and_light(scene, robot, chance)
+    for thing in objects:
+        _add_object(scene, thing, chance)
+    robot.add_to(scene)
+    _add_motors(scene, robot)
+    _add_cameras(scene, robot)
+    return scene
+
+
+def _add_table_and_light(scene: mujoco.MjSpec, robot: Robot, chance: np.random.Generator) -> None:
+    low, high = np.array(robot.profile.limits.workspace)
+    start, end = min(low[0], -0.12) - 0.05, high[0] + 0.10
+    width = max(-low[1], high[1]) + 0.10
+    world = scene.worldbody
+    world.add_geom(
+        name="table",
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=((end - start) / 2, width, 0.015),
+        pos=((start + end) / 2, 0, -0.015),
+        rgba=(0.91, 0.90, 0.87, 1),
+        friction=(1, 0.005, 0.0001),
+    )
+
+    brightness = chance.uniform(0.8, 1.05)
+    side, slope = chance.uniform(-1, 1), chance.uniform(0.35, 0.75)
+    head = scene.visual.headlight
+    head.ambient[:], head.diffuse[:], head.specular[:] = 0.50 * brightness, 0.38 * brightness, 0
+    direction = np.array([-0.35 * slope, side * slope, -1])
+    world.add_light(
+        name="lamp",
+        type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL,
+        pos=(end / 2, 0, 0) - 1.5 * direction,
+        dir=direction,
+        diffuse=[0.42 * brightness] * 3,
+        specular=[0.15] * 3,
+        castshadow=True,
+    )
+    # Shadows are drawn for this part of the scene. The smaller it is, the finer their edges.
+    scene.visual.quality.shadowsize, scene.visual.map.shadowclip = 4096, 0.5
+    scene.add_texture(
+        name="sky",
+        type=mujoco.mjtTexture.mjTEXTURE_SKYBOX,
+        builtin=mujoco.mjtBuiltin.mjBUILTIN_GRADIENT,
+        rgb1=(0.95, 0.96, 0.97),
+        rgb2=(0.72, 0.77, 0.82),
+        width=256,
+        height=1536,
+    )
+
+
+def _add_object(scene: mujoco.MjSpec, thing: SceneObject, chance: np.random.Generator) -> None:
+    name = OBJECT + thing.name
+    hue, saturation, brightness = PAINT[thing.colour]
+    paint = colorsys.hsv_to_rgb(
+        (hue + chance.uniform(-0.012, 0.012)) % 1,
+        saturation * chance.uniform(0.9, 1.05),
+        brightness * chance.uniform(0.85, 1.05),
+    )
+    ball = thing.shape == "ball"
+    body = scene.worldbody.add_body(
+        name=name,
+        pos=thing.position,
+        quat=(math.cos(thing.turn / 2), 0, 0, math.sin(thing.turn / 2)),
+    )
+    body.add_freejoint(name=name)
+    body.add_geom(
+        name=name,
+        type=mujoco.mjtGeom.mjGEOM_SPHERE if ball else mujoco.mjtGeom.mjGEOM_BOX,
+        size=[side / 2 for side in thing.size],
+        rgba=(*paint, 1),
+        density=DENSITY,
+        condim=6,  # with friction against rolling, or a ball would never lie still
+        friction=(chance.uniform(0.6, 1.2), 0.005, 0.0005),
+    )
+
+
+def _add_motors(scene: mujoco.MjSpec, robot: Robot) -> None:
+    """Make sure that every joint has a motor that holds a position, as a servo does.
+
+    A URDF file never says what drives a joint, and some models have motors that take a force. Gears
+    make a servo's joint stiff and sluggish, which is what `armature` stands for. A servo also
+    pushes back against gravity until it is in place, so the arm's own weight is taken off.
+    """
+    joints = (*robot.joints, robot.gripper)
+    missing = set(joints)
+    for motor in list(scene.actuators):
+        holds_position = (
+            motor.trntype == mujoco.mjtTrn.mjTRN_JOINT
+            and motor.biastype == mujoco.mjtBias.mjBIAS_AFFINE
+            and motor.biasprm[1] == -motor.gainprm[0] != 0
+        )
+        if holds_position and motor.target in missing:
+            missing.remove(motor.target)
+        else:
+            scene.delete(motor)
+    if not missing:
+        return
+    for name in joints:
+        if name not in missing:
+            continue
+        joint = scene.joint(name)
+        slides = joint.type == mujoco.mjtJoint.mjJNT_SLIDE
+        gears, stiffness = (0.1, 1000.0) if slides else (0.01, 100.0)
+        joint.armature = max(joint.armature, gears)
+        motor = scene.add_actuator(name=name, target=name, trntype=mujoco.mjtTrn.mjTRN_JOINT)
+        motor.set_to_position(kp=stiffness, dampratio=1)
+        if name == robot.gripper:
+            strength = GRIP_FORCE * (1 if slides else _finger_length(robot))
+            motor.forcelimited, motor.forcerange = True, (-strength, strength)
+    for body in scene.bodies:
+        if body.name != "world" and not body.name.startswith(OBJECT):
+            body.gravcomp = 1
+
+
+def _finger_length(robot: Robot) -> float:
+    data = _at_home(robot)
+    axis = data.joint(robot.gripper).xanchor
+    return float(np.linalg.norm(data.site(TOOL).xpos - axis))
+
+
+def _at_home(robot: Robot) -> mujoco.MjData:
+    data = mujoco.MjData(robot.model)
+    data.qpos[:] = robot.qpos(robot.home, 0)
+    mujoco.mj_kinematics(robot.model, data)
+    return data
+
+
+def _add_cameras(scene: mujoco.MjSpec, robot: Robot) -> None:
+    low, high = np.array(robot.profile.limits.workspace)
+    table = np.array([(x, y, 0) for x in (low[0], high[0]) for y in (low[1], high[1])])
+    size = scene.visual.global_
+    size.offwidth, size.offheight = MAX_WIDTH, MAX_HEIGHT
+    for camera in robot.profile.cameras:
+        # A camera on the wrist would need its place on the hand, which a profile doesn't say yet.
+        if camera.mount == "fixed":
+            shape = camera.min_width / camera.min_height
+            _add_camera(scene, CAMERA + camera.role, table, 0, CAMERA_ANGLE, CAMERA_VIEW, shape)
+    arm = _at_home(robot).geom_xpos
+    points = np.vstack([arm, table * SHOW_PART])
+    _add_camera(scene, SHOW, points, SHOW_SIDE, SHOW_ANGLE, SHOW_VIEW, 4 / 3)
+
+
+def _add_camera(
+    scene: mujoco.MjSpec,
+    name: str,
+    points: Array,
+    side: float,
+    angle: float,
+    view: float,
+    shape: float,
+) -> None:
+    """Put a camera in this direction, just far enough away to see all the points."""
+    middle = (points.min(axis=0) + points.max(axis=0)) / 2
+    back = np.array(
+        [math.cos(angle) * math.cos(side), math.cos(angle) * math.sin(side), math.sin(angle)]
+    )
+    right = np.array([-math.sin(side), math.cos(side), 0])
+    up = np.cross(back, right)
+    away = points - middle
+    tall = math.tan(view / 2) * 0.94  # so that nothing touches the edge of the picture
+    wide = tall * shape
+    distance = np.max(away @ back + np.maximum(abs(away @ right) / wide, abs(away @ up) / tall))
+    # MuJoCo's cameras look along their own -z, with +y up.
+    scene.worldbody.add_camera(
+        name=name,
+        pos=middle + distance * back,
+        quat=frames.quaternion(np.column_stack([right, up, back])),
+        fovy=math.degrees(view),
+    )

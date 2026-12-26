@@ -8,7 +8,7 @@ import yaml
 from hypothesis import given
 from hypothesis import strategies as st
 
-from rollama.schemas import (
+from ropaca.schemas import (
     CodedSkill,
     FileError,
     LearnedSkill,

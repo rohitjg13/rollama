@@ -6,13 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from rollama import frames
-from rollama.kinematics import Kinematics
-from rollama.objects import Shape
-from rollama.protocol import HOVER, Pose, Refused, Target
-from rollama.robot import Robot
-from rollama.runtime.planner import GAP, SPARE, TILT, Planner
-from rollama.types import Array
+from ropaca import frames
+from ropaca.kinematics import Kinematics
+from ropaca.objects import Shape
+from ropaca.protocol import HOVER, Pose, Refused, Target
+from ropaca.robot import Robot
+from ropaca.runtime.planner import GAP, SPARE, TILT, Planner
+from ropaca.types import Array
 from test_robot import copy
 
 

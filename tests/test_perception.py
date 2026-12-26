@@ -17,12 +17,12 @@ import numpy as np
 import pytest
 
 from conftest import SKETCH
-from rollama import frames
-from rollama.objects import BLOCK_LENGTH, COLOURS, SHAPES, Colour, Shape, Thing
-from rollama.perception import find, pictures
-from rollama.protocol import Target
-from rollama.robot import Robot
-from rollama.types import Array, Lens, View
+from ropaca import frames
+from ropaca.objects import BLOCK_LENGTH, COLOURS, SHAPES, Colour, Shape, Thing
+from ropaca.perception import find, pictures
+from ropaca.protocol import Target
+from ropaca.robot import Robot
+from ropaca.types import Array, Lens, View
 
 # 45 degrees from the bottom of the picture to the top.
 LENS = Lens(640, 480, 579.4, 579.4, 319.5, 239.5)

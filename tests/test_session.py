@@ -8,16 +8,16 @@ from typing import Any, cast
 import numpy as np
 import pytest
 
-from rollama import library, protocol
-from rollama.kinematics import Kinematics
-from rollama.protocol import Pose, Refused, SceneObject
-from rollama.robot import Robot
-from rollama.runtime.controller import Controller
-from rollama.runtime.planner import Planner
-from rollama.runtime.session import Session
-from rollama.safety import SafetyLayer
-from rollama.sim import Simulation
-from rollama.types import Array, Camera, Lens, View
+from ropaca import library, protocol
+from ropaca.kinematics import Kinematics
+from ropaca.protocol import Pose, Refused, SceneObject
+from ropaca.robot import Robot
+from ropaca.runtime.controller import Controller
+from ropaca.runtime.planner import Planner
+from ropaca.runtime.session import Session
+from ropaca.safety import SafetyLayer
+from ropaca.sim import Simulation
+from ropaca.types import Array, Camera, Lens, View
 
 THINGS = (
     SceneObject(

@@ -5,7 +5,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from rollama import frames
+from ropaca import frames
 
 angle = st.floats(-math.pi, math.pi)
 

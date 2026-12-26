@@ -1,6 +1,6 @@
 # Architecture
 
-For contributors. You don't need this page to use rollama.
+For contributors. You don't need this page to use ropaca.
 
 It describes the whole design, and only part of that exists:
 
@@ -25,7 +25,7 @@ one skill run on arms its author has never seen.
 ## Two processes
 
 ```
- rollama command
+ ropaca command
      |
  runtime   trusted. Owns the arm, the cameras and the simulator. Never runs a skill's code.
      |     matcher, perception, kinematics, safety layer, backend, recorder
@@ -102,7 +102,7 @@ rendered camera images, not the simulator's own knowledge of where things are.
 
 ## Where things live
 
-`src/rollama/` holds the code, `skills/` the built-in skills, `website/` the site and `deploy/` its
+`src/ropaca/` holds the code, `skills/` the built-in skills, `website/` the site and `deploy/` its
 server scripts. Still to come are `profiles/` for the built-in arms, `firmware/` for the ESP32 program
 and `registry/` for the public index. Choices worth explaining are in [decisions.md](decisions.md). Units and frames are in
 [conventions.md](conventions.md).

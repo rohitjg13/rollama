@@ -11,10 +11,10 @@ from typing import Any
 import numpy as np
 import pytest
 
-import rollama.sdk
-from rollama import protocol
-from rollama.protocol import Grasp, Pose, Refused, Result, Target
-from rollama.runtime.worker import Worker, WorkerFailed
+import ropaca.sdk
+from ropaca import protocol
+from ropaca.protocol import Grasp, Pose, Refused, Result, Target
+from ropaca.runtime.worker import Worker, WorkerFailed
 
 ROBOT = protocol.RobotFacts(
     name="Test arm",
@@ -78,7 +78,7 @@ def run(tmp_path: Path, runtime: FakeRuntime) -> Iterator[Run]:
     def run(body: str, **options: Any) -> Any:
         lines = "\n    ".join(body.splitlines())
         (tmp_path / "skill.py").write_text(
-            "import os, sys, time\nfrom rollama.sdk import *\n"
+            "import os, sys, time\nfrom ropaca.sdk import *\n"
             f"@skill\ndef go(ctx, **options):\n    {lines}\n"
         )
         worker = Worker(tmp_path)
@@ -284,7 +284,7 @@ RAW = "raw = ctx.arm._ask.__self__\n"
         ("os.close(raw._outbox.fileno()); time.sleep(60)", "stopped talking"),
         ("os.write(raw._outbox.fileno(), b'[' * 200_000 + b'\\n'); time.sleep(60)", "isn't JSON"),
         (
-            "from rollama import protocol\n"
+            "from ropaca import protocol\n"
             "protocol.send(raw._outbox, protocol.SceneBuilt(objects=()))\ntime.sleep(60)",
             "something else than its job",
         ),
@@ -307,7 +307,7 @@ def test_a_skill_that_never_listens_cannot_hold_up_a_stop(run: Run) -> None:
 
     with pytest.raises(Refused, match="You stopped it"):
         run(
-            RAW + "from rollama import protocol\n"
+            RAW + "from ropaca import protocol\n"
             "while True: protocol.send(raw._outbox, protocol.Find(description='red cube'))",
             check=stop,
         )
@@ -339,7 +339,7 @@ def test_a_skill_cannot_break_a_picture_while_it_is_written(run: Run) -> None:
         RAW + "import threading\npath = str(raw._images)\n"
         "def cut():\n    while True: os.truncate(path, 0)\n"
         "threading.Thread(target=cut, daemon=True).start()\n"
-        "from rollama import protocol\n"
+        "from ropaca import protocol\n"
         "for _ in range(300):\n"
         "    protocol.send(raw._outbox, protocol.TakeImage(camera='front'))\n"
         "    protocol.receive(raw._inbox)\n"
@@ -350,7 +350,7 @@ def test_a_skill_cannot_break_a_picture_while_it_is_written(run: Run) -> None:
 
 def test_a_scene_comes_back_as_data(tmp_path: Path, runtime: FakeRuntime) -> None:
     (tmp_path / "scene.py").write_text(
-        "from rollama.sdk import scene\n"
+        "from ropaca.sdk import scene\n"
         "@scene\ndef table(world, object):\n"
         "    world.place(object)\n    world.place('blue block')\n"
     )
@@ -375,7 +375,7 @@ def test_every_request_says_what_its_answer_is() -> None:
 def test_the_core_rule() -> None:
     """A skill never mentions pins, motors or boards, so it isn't given any words for them."""
     words = re.compile(r"\b(pins?|motors?|servos?|boards?|pwm|serial|ports?|channels?)\b", re.I)
-    for module in (protocol, rollama.sdk):
+    for module in (protocol, ropaca.sdk):
         for name, thing in vars(module).items():
             fields = getattr(thing, "model_fields", {})
             for word in (name, *fields):

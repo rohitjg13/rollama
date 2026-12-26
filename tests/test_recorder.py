@@ -7,10 +7,10 @@ from typing import Any
 import numpy as np
 import pytest
 
-from rollama import recorder
-from rollama.protocol import Result, SceneObject
-from rollama.recorder import Recording, Run, Unreadable
-from rollama.types import JointTargets, RobotState
+from ropaca import recorder
+from ropaca.protocol import Result, SceneObject
+from ropaca.recorder import Recording, Run, Unreadable
+from ropaca.types import JointTargets, RobotState
 
 CUBE = SceneObject(
     name="red cube 1", colour="red", shape="cube", position=(0.2, 0, 0.0125), size=(0.025,) * 3
@@ -22,7 +22,7 @@ started: list[Recording] = []
 
 @pytest.fixture(autouse=True)
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    monkeypatch.setenv("ROLLAMA_HOME", str(tmp_path))
+    monkeypatch.setenv("ROPACA_HOME", str(tmp_path))
     yield tmp_path
     while started:
         if motion := started.pop()._motion:
@@ -32,7 +32,7 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 def start(**changes: Any) -> Recording:
     about: dict[str, Any] = {
         "started": datetime.now(UTC),
-        "rollama": "0.1.0",
+        "ropaca": "0.1.0",
         "skill": "pick-cube",
         "skill_version": "0.1.0",
         "skill_hash": "abc",

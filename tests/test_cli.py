@@ -4,21 +4,21 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 
-from rollama import APP_NAME
+from ropaca import APP_NAME
 
 SOURCE = Path(__file__).parents[1] / "src" / APP_NAME
 
 
-def rollama(*args: str) -> subprocess.CompletedProcess[str]:
+def ropaca(*args: str) -> subprocess.CompletedProcess[str]:
     """Run the installed command, as a user would."""
-    command = Path(sys.executable).with_name("rollama")
+    command = Path(sys.executable).with_name("ropaca")
     return subprocess.run([command, *args], capture_output=True, text=True, timeout=30)
 
 
 def test_version() -> None:
-    result = rollama("--version")
+    result = ropaca("--version")
     assert result.returncode == 0
-    assert result.stdout.strip() == f"rollama {version('rollama')}"
+    assert result.stdout.strip() == f"ropaca {version('ropaca')}"
 
 
 def test_the_name_is_written_in_one_place() -> None:
@@ -36,10 +36,10 @@ def test_the_name_is_written_in_one_place() -> None:
 
 def test_help_does_not_wait_for_the_simulator() -> None:
     """Or it would take seconds to appear."""
-    code = "import sys, rollama.cli; print({'mujoco', 'numpy', 'cv2'} & set(sys.modules))"
+    code = "import sys, ropaca.cli; print({'mujoco', 'numpy', 'cv2'} & set(sys.modules))"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert done.stdout.strip() == "set()", done.stderr
 
 
 def test_unknown_option_is_wrong_usage() -> None:
-    assert rollama("--no-such-option").returncode == 2
+    assert ropaca("--no-such-option").returncode == 2

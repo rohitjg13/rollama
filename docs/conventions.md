@@ -1,6 +1,6 @@
 # Conventions
 
-For contributors. You don't need this page to use rollama.
+For contributors. You don't need this page to use ropaca.
 
 Most robot bugs are unit bugs and frame bugs. These choices are made once, here, and each gets its
 tests along with the code that uses it.

@@ -1,4 +1,4 @@
-from rollama.sdk import Context, Result, skill
+from ropaca.sdk import Context, Result, skill
 
 
 @skill

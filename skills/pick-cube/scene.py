@@ -1,5 +1,5 @@
-from rollama.objects import COLOURS
-from rollama.sdk import World, scene
+from ropaca.objects import COLOURS
+from ropaca.sdk import World, scene
 
 
 @scene
