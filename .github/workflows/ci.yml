@@ -53,7 +53,12 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libegl1 libgl1-mesa-dri
       - run: uv sync --locked
       - run: uv run pytest -ra
-      - name: The built package runs on its own
+      - name: The built package runs on its own, and takes less than 300 MB
         run: |
           uv build --wheel
-          uvx --from dist/*.whl rollama --version
+          uv venv clean
+          uv pip install --python clean/bin/python dist/*.whl
+          clean/bin/rollama --version
+          size=$(du -sm clean | cut -f1)
+          echo "$size MB"
+          [ "$size" -lt 300 ]

@@ -1,12 +1,56 @@
-"""The command line."""
+"""The command line. Nothing heavy is imported at the top, so that `--help` stays quick."""
 
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
+from typer.core import TyperGroup
 
 from rollama import APP_NAME, __version__
 
-app = typer.Typer(name=APP_NAME, no_args_is_help=True)
+# People will read about these and try them before they exist.
+PLANNED = (
+    "calibrate", "control", "demo", "doctor", "finetune", "flash", "profile", "publish", "pull",
+    "record", "report", "rm", "search", "setup", "show", "skill", "stop", "submit", "test",
+    "update",
+)  # fmt: skip
+ROADMAP = "https://github.com/rohitjg13/rollama/blob/main/ROADMAP.md"
+
+
+class Commands(TyperGroup):
+    def get_command(self, ctx: Any, cmd_name: str) -> Any:
+        if cmd_name in PLANNED:
+            typer.echo(f"`rollama {cmd_name}` isn't available yet. See {ROADMAP}", err=True)
+            raise typer.Exit(2)
+        return super().get_command(ctx, cmd_name)
+
+
+class PerSkill(TyperGroup):
+    """A command that has a subcommand for every skill, with the options from its manifest."""
+
+    def list_commands(self, ctx: Any) -> list[str]:
+        from rollama import library
+
+        return library.skills()
+
+    def get_command(self, ctx: Any, cmd_name: str) -> Any:
+        from rollama.cli import per_skill
+
+        return per_skill.command(str(self.name), cmd_name)
+
+
+app = typer.Typer(name=APP_NAME, cls=Commands, no_args_is_help=True, pretty_exceptions_enable=False)
+for _name, _help in (("run", "Run a skill."),):
+    app.add_typer(
+        typer.Typer(cls=PerSkill, no_args_is_help=True, subcommand_metavar="SKILL [OPTIONS]"),
+        name=_name,
+        help=_help,
+    )
+
+Arm = Annotated[
+    str, typer.Option(envvar="ROLLAMA_ARM", help="The arm to use: its name, or a profile's folder.")
+]
+Json = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
+Headless = Annotated[bool, typer.Option("--headless", help="Don't open the live view.")]
 
 
 def _print_version(value: bool) -> None:
@@ -25,6 +69,53 @@ def root(
     ] = False,
 ) -> None:
     """Run any robot skill with one command."""
+
+
+@app.command("list")
+def list_skills(arm: Arm = "so101", json: Json = False) -> None:
+    """List the skills, and whether they suit your arm."""
+    from rollama.cli import commands
+
+    commands.list_skills(arm, json=json)
+
+
+@app.command()
+def check(
+    skill: Annotated[str, typer.Argument(help="A skill's name, or the path of its folder.")],
+    arm: Arm = "so101",
+    json: Json = False,
+) -> None:
+    """Check whether a skill suits your arm. Nothing moves."""
+    from rollama.cli import commands
+
+    commands.check(skill, arm, json=json)
+
+
+@app.command()
+def logs(
+    run: Annotated[int | None, typer.Argument(help="The number of one run, to explain it.")] = None,
+    count: Annotated[int, typer.Option("--count", "-n", min=1, help="How many to list.")] = 20,
+    invalid: Annotated[
+        str | None,
+        typer.Option(metavar="WHY", help="Mark this run as one that doesn't count, and say why."),
+    ] = None,
+    json: Json = False,
+) -> None:
+    """List what has been run, or explain one run."""
+    from rollama.cli import commands
+
+    commands.logs(run, count, invalid, json=json)
+
+
+@app.command()
+def replay(
+    run: Annotated[int, typer.Argument(help="The number of the run. `rollama logs` lists them.")],
+    headless: Headless = False,
+) -> None:
+    """Watch a run again, in simulation."""
+    from rollama.cli import commands
+
+    commands.replay(run, headless=headless)
 
 
 def main() -> None:

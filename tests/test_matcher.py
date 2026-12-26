@@ -1,0 +1,84 @@
+from pathlib import Path
+
+import pytest
+
+from conftest import SHORTER, changed_skill
+from rollama import library
+from rollama.matcher import Check, Level, Trials, compare, level
+from rollama.robot import Robot
+from rollama.runtime.run import planner_for
+from test_schemas import LEARNED
+
+FITS = [Check("joints", True, "5 (needs 5)")]
+MISSING = [*FITS, Check("camera", False, "needs a front camera")]
+
+
+@pytest.mark.parametrize(
+    ("checks", "worked", "total", "expected"),
+    [
+        (FITS, 0, 0, Level.UNTESTED),
+        (FITS, 19, 19, Level.UNTESTED),  # one short of enough
+        (FITS, 14, 20, Level.VERIFIED),
+        (FITS, 13, 20, Level.UNRELIABLE),
+        (MISSING, 20, 20, Level.NOT_COMPATIBLE),  # no result makes up for a missing camera
+    ],
+)
+def test_levels(checks: list[Check], worked: int, total: int, expected: Level) -> None:
+    assert level(checks, Trials(worked, total)) is expected
+
+
+@pytest.mark.parametrize(
+    ("worked", "total", "text"),
+    [
+        (18, 20, "18 of 20 (90%, likely 70-97%)"),  # the example in the specification
+        (0, 20, "0 of 20 (0%, likely 0-16%)"),
+        (20, 20, "20 of 20 (100%, likely 84-100%)"),
+        (90, 100, "90 of 100 (90%, likely 83-94%)"),
+        (0, 0, "no trials"),
+    ],
+)
+def test_a_percentage_always_comes_with_its_count(worked: int, total: int, text: str) -> None:
+    assert str(Trials(worked, total)) == text
+
+
+def look(robot: Robot, folder: Path, *changes: tuple[str, str]) -> list[Check]:
+    """How a robot suits pick-cube, with some of its needs changed."""
+    _, wants = library.skill(changed_skill(folder, "pick-cube", *changes, file="skill.yaml"))
+    return compare(wants, planner_for(robot, wants))
+
+
+def test_an_arm_that_has_everything(sketch: Robot, tmp_path: Path) -> None:
+    checks = look(sketch, tmp_path, SHORTER)
+    assert [check.name for check in checks if not check.ok] == []
+    assert {check.name for check in checks} == {"joints", "gripper", "payload", "reach", "camera"}
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "name", "text"),
+    [
+        ("min_joints: 5", "min_joints: 6", "joints", "5 (needs 6)"),
+        ("min_opening_mm: 35", "min_opening_mm: 150", "gripper", "(needs 150 mm)"),
+        ("type: two_finger", "type: pivot", "gripper", "is a parallel gripper"),
+        ("payload_g: 30", "payload_g: 5000", "payload", "(needs 5000 g)"),
+        ("radius_mm: [170, 250]", "radius_mm: [170, 900]", "reach", "beyond 27 cm (needs 90 cm)"),
+        ("radius_mm: [170, 250]", "radius_mm: [10, 250]", "reach", "(needs 1 cm)"),
+        ("angle_deg: [-45, 45]", "angle_deg: [-179, 179]", "reach", "degrees to the side"),
+        ("role: front", "role: wrist", "camera", "needs a wrist camera"),
+        ("min_width: 640", "min_width: 4000", "camera", "(needs 4000x480)"),
+        ('sdk: ">=0.1,<0.2"', 'sdk: ">=7"', "sdk", "(needs >=7)"),
+    ],
+)
+def test_what_is_missing_comes_first_and_says_what_is_needed(
+    sketch: Robot, tmp_path: Path, old: str, new: str, name: str, text: str
+) -> None:
+    missing, *others = look(sketch, tmp_path, SHORTER, (old, new))
+    assert (missing.name, missing.ok) == (name, False)
+    assert text in missing.text
+    assert all(check.ok for check in others)
+
+
+def test_a_learned_skill_is_refused_for_now(sketch: Robot, tmp_path: Path) -> None:
+    (tmp_path / "skill.yaml").write_text(LEARNED)
+    _, wants = library.skill(str(tmp_path))
+    missing = [check for check in compare(wants, planner_for(sketch, wants)) if not check.ok]
+    assert "can't run one yet" in {check.name: check.text for check in missing}["model"]

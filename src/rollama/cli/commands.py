@@ -1,0 +1,299 @@
+"""What each command does. See `cli/__init__.py` for its options."""
+
+import contextlib
+import itertools
+import os
+import random
+import signal
+import sys
+import threading
+from collections.abc import Callable, Iterator, Mapping
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+from rollama import folders, library, matcher, recorder
+from rollama.cli import Arm, Headless, Json, words
+from rollama.library import NotFound
+from rollama.matcher import Level, Trials
+from rollama.protocol import ParamValue
+from rollama.recorder import Run, Unreadable
+from rollama.robot import Robot
+from rollama.runtime import run as runtime
+from rollama.runtime.run import Options
+from rollama.schemas import FileError, Skill
+from rollama.sim import Simulation
+
+type Params = Mapping[str, ParamValue]
+type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
+
+
+Seed = Annotated[
+    int | None, typer.Option(help="The same seed always gives the same scene. Random if left out.")
+]
+
+
+def run(
+    name: str,
+    folder: Path,
+    skill: Skill,
+    params: Params,
+    *,
+    arm: Arm = "so101",
+    sim: Annotated[bool, typer.Option("--sim", help="Use a simulated arm.")] = False,
+    seed: Seed = None,
+    headless: Headless = False,
+    quiet: Annotated[bool, typer.Option("--quiet", help="Only print how it ended.")] = False,
+    json: Json = False,
+) -> None:
+    say: Callable[[str], None] = _nothing if quiet or json else typer.echo
+    robot = _arm(arm)
+    _refuse_unless_it_fits(skill, robot, say)
+    seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
+    here = "This is a simulation." if sim else "No arm is set up, so this is a simulation."
+    say(f"\n{here} Its seed is {seed}.")
+    with _stoppable() as stop, _live(not (headless or json), say) as show:
+        ended = runtime.simulate(
+            arm,
+            robot,
+            folder,
+            skill,
+            params,
+            Options(seed=seed),
+            say=lambda text: say(f"  {text}"),
+            show=show,
+            stop=stop,
+        )
+    recorder.tidy()
+    if json:
+        typer.echo(ended.model_dump_json(indent=1))
+    else:
+        say("")
+        typer.echo(words.ending(ended))
+        say(f"It took {ended.seconds:.1f} seconds. {_only_simulated(skill, robot)}")
+        say(f"See it again with `rollama replay {ended.id}`.")
+    raise typer.Exit(words.exit_code(ended.result))
+
+
+def list_skills(arm: str, *, json: bool) -> None:
+    robot = _arm(arm)
+    found = []
+    for name in library.skills():
+        _, skill = library.skill(name)
+        checks = matcher.compare(skill, runtime.planner_for(robot, skill))
+        found.append((skill, checks))
+    if json:
+        typer.echo(_json([{"name": s.name, "version": s.version, **_fit(c)} for s, c in found]))
+        return
+    typer.echo(f"On {robot.profile.display_name}:")
+    for skill, checks in found:
+        level = matcher.level(checks, Trials(0, 0))
+        typer.echo(f"  {skill.name:<14} {level:<15} {skill.description}")
+
+
+def check(name: str, arm: str, *, json: bool) -> None:
+    robot = _arm(arm)
+    _, skill = _skill(name)
+    checks = matcher.compare(skill, runtime.planner_for(robot, skill))
+    level = matcher.level(checks, Trials(0, 0))
+    if json:
+        typer.echo(_json({"skill": skill.name, "arm": arm, **_fit(checks)}))
+    else:
+        typer.echo(words.headline(skill.name, robot.profile.display_name, level))
+        typer.echo(words.table(checks))
+        if level is Level.UNTESTED:
+            typer.echo("It has what the skill needs, but nobody has tried it on a real one.")
+    raise typer.Exit(words.NOT_COMPATIBLE if level is Level.NOT_COMPATIBLE else words.WORKED)
+
+
+def logs(number: int | None, count: int, invalid: str | None, *, json: bool) -> None:
+    if number is None:
+        if invalid:
+            raise words.stop("Say which run doesn't count.", words.WRONG_USAGE)
+        _list_runs(count, json=json)
+        return
+    if invalid:
+        with _readable():
+            recorder.leave_out(number, invalid)
+    with _readable():
+        ended = recorder.load(number)
+    typer.echo(ended.model_dump_json(indent=1) if json else _explain(ended))
+
+
+def replay(number: int, *, headless: bool) -> None:
+    with _readable():
+        ended = recorder.load(number)
+        targets = recorder.targets(ended)
+    robot = _arm(ended.arm)
+    if robot.profile.profile_version != ended.profile_version:
+        raise words.stop(
+            f"Run {number} used version {ended.profile_version} of this arm's profile, and it is "
+            f"now {robot.profile.profile_version}. The movement might not fit any more.",
+            words.WRONG_USAGE,
+        )
+    typer.echo(f"Run {number}: {ended.skill} on {ended.arm_name}, in simulation.")
+    with _stoppable() as stop, _live(not headless, typer.echo) as show:
+        runtime.replay(ended, robot, targets, show=show, stop=stop)
+    typer.echo(words.ending(ended))
+
+
+# --- Parts that several commands need ---
+
+
+def _nothing(text: str) -> None:
+    pass
+
+
+def _json(data: object) -> str:
+    import json
+
+    return json.dumps(data, indent=1)
+
+
+def _arm(name: str) -> Robot:
+    try:
+        return library.arm(name)
+    except (NotFound, FileError) as error:
+        raise words.stop(str(error), words.WRONG_USAGE) from None
+
+
+def _skill(name: str) -> tuple[Path, Skill]:
+    try:
+        return library.skill(name)
+    except (NotFound, FileError) as error:
+        raise words.stop(str(error), words.WRONG_USAGE) from None
+
+
+@contextlib.contextmanager
+def _readable() -> Iterator[None]:
+    try:
+        yield
+    except Unreadable as error:
+        raise words.stop(str(error), words.WRONG_USAGE) from None
+
+
+def _fit(checks: list[matcher.Check]) -> dict[str, Any]:
+    return {
+        "level": matcher.level(checks, Trials(0, 0)),
+        "checks": [{"name": c.name, "ok": c.ok, "text": c.text} for c in checks],
+    }
+
+
+def _refuse_unless_it_fits(skill: Skill, robot: Robot, say: Callable[[str], None]) -> None:
+    if not skill.simulation.supported:
+        raise words.stop(
+            f"{skill.name} can't be simulated. It needs a real arm, and none is set up.",
+            words.NOT_COMPATIBLE,
+        )
+    checks = matcher.compare(skill, runtime.planner_for(robot, skill))
+    level = matcher.level(checks, Trials(0, 0))
+    summary = words.headline(skill.name, robot.profile.display_name, level)
+    summary += "\n" + words.table(checks)
+    if level is Level.NOT_COMPATIBLE:
+        raise words.stop(summary, words.NOT_COMPATIBLE)
+    say(summary)
+
+
+def _only_simulated(skill: Skill, robot: Robot) -> str:
+    return f"Nobody has tried {skill.name} on a real {robot.profile.display_name} yet."
+
+
+@contextlib.contextmanager
+def _live(wanted: bool, say: Callable[[str], None]) -> Iterator[Show]:
+    """The live view, unless nobody is there to see it."""
+    if not (wanted and sys.stdout.isatty()):
+        yield contextlib.nullcontext
+        return
+    from rollama.sim.viewer import LiveView
+
+    with _mujocos_log_apart(), LiveView(lambda address: say(f"Watch it at {address}")) as view:
+        yield view.watch
+
+
+@contextlib.contextmanager
+def _mujocos_log_apart() -> Iterator[None]:
+    """MuJoCo's page prints its log between our own lines, and has no setting for that.
+
+    What its C++ code prints goes to a file, and what Python prints still goes to the terminal.
+    """
+    log = folders.data() / "live-view.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    sys.stdout.flush()
+    before, python = os.dup(1), sys.stdout
+    try:
+        with log.open("wb") as file:
+            os.dup2(file.fileno(), 1)
+        with os.fdopen(os.dup(before), "w", buffering=1) as sys.stdout:
+            yield
+    finally:
+        os.dup2(before, 1)
+        os.close(before)
+        sys.stdout = python
+
+
+@contextlib.contextmanager
+def _stoppable() -> Iterator[threading.Event]:
+    """Ctrl+C, `kill` and closing the terminal stop the arm. A second time ends the program."""
+    stop = threading.Event()
+
+    def ask(number: int, frame: object) -> None:
+        if stop.is_set():
+            raise KeyboardInterrupt
+        stop.set()
+
+    wanted = ("SIGINT", "SIGTERM", "SIGHUP")  # Windows doesn't have the last one
+    signals = [getattr(signal, name) for name in wanted if hasattr(signal, name)]
+    before = [signal.signal(each, ask) for each in signals]
+    try:
+        yield stop
+    finally:
+        for each, handler in zip(signals, before, strict=True):
+            signal.signal(each, handler)
+
+
+def _short(ended: Run) -> str:
+    result = ended.result
+    if result is None:
+        return "never ended"
+    if ended.invalid:
+        return f"left out: {ended.invalid}"
+    return f"{words.verdict(result)} {result.message}"
+
+
+def _list_runs(count: int, *, json: bool) -> None:
+    # A test is one line, however many trials it had.
+    groups = itertools.groupby(recorder.newest(), key=lambda each: each.test or each.id)
+    entries = [list(group) for _, group in itertools.islice(groups, count)]
+    if json:
+        found = itertools.chain.from_iterable(entries)
+        typer.echo("[" + ",\n".join(each.model_dump_json() for each in found) + "]")
+        return
+    if not entries:
+        typer.echo("Nothing has been run yet. Try `rollama run wave`.")
+    for runs in reversed(entries):
+        last, first = runs[0], runs[-1]
+        when = first.started.astimezone().strftime("%d %b %H:%M")
+        how = "simulated, true positions" if first.true_positions else "simulated"
+        what = f"{first.skill} on {first.arm_name}, {how}"
+        if first.test:
+            typer.echo(f"{first.id}-{last.id}  {when}  {what}: {words.count(runs)}")
+        else:
+            typer.echo(f"{first.id}  {when}  {what}: {_short(first)}")
+
+
+def _explain(ended: Run) -> str:
+    when = ended.started.astimezone().strftime("%d %B %Y at %H:%M")
+    options = ", ".join(f"{key} {value}" for key, value in ended.params.items())
+    lines = [
+        f"Run {ended.id}: {ended.skill} {ended.skill_version} on {ended.arm_name}, simulated, "
+        f"{when}",
+        f"With {options or 'no options'} and seed {ended.seed}.",
+        "",
+        *(f"{event.time:6.1f} s  {event.text}" for event in ended.events),
+        *([""] if ended.events else []),
+        words.ending(ended),
+    ]
+    if ended.invalid:
+        lines.append(f"This run doesn't count: {ended.invalid}")
+    return "\n".join(lines)

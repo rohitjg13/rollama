@@ -21,7 +21,12 @@ from rollama import protocol
 from rollama.protocol import Grasp, Pose, Refused, Result, RobotFacts, Target
 from rollama.schemas.skill import FailureCode
 
+# What a manifest's `sdk` range is compared with. A change that breaks skills raises the second
+# number until 1.0, and the first one after that.
+VERSION = "0.1.0"
+
 __all__ = [
+    "VERSION",
     "Context",
     "Grasp",
     "Pose",

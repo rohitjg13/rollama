@@ -13,7 +13,8 @@ It describes the whole design, and only part of that exists:
 | Finding coloured objects in a camera image | Built |
 | Safety layer | Built |
 | Runtime, which runs a skill and records what happens | Built |
-| Commands | Being built |
+| `run`, `check`, `list`, `logs`, `replay` | Built |
+| `test`, `demo` | Being built |
 | Real arms, firmware, calibration, learned skills, registry | Planned |
 
 ## The core rule

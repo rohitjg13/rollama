@@ -1,0 +1,209 @@
+"""Whether a skill suits an arm, and how sure we are that it works there.
+
+These rules exist only here. Everything that shows a level, on a screen or on the website, gets it
+from this file.
+"""
+
+import math
+from dataclasses import dataclass
+from enum import StrEnum
+
+import numpy as np
+from packaging.specifiers import SpecifierSet
+
+from rollama import frames, sdk
+from rollama.protocol import Pose, Refused
+from rollama.runtime.planner import Planner
+from rollama.schemas import Skill
+from rollama.schemas.profile import FEEDBACK_ORDER
+from rollama.schemas.skill import LearnedSkill, Region
+
+# Real trials before a number means anything, and the share that has to succeed.
+ENOUGH = 20
+GOOD = 0.7
+
+# How finely to look at the region that a skill needs.
+STEP = 0.01
+SIDEWAYS = math.radians(15)
+
+
+class Level(StrEnum):
+    VERIFIED = "verified"
+    UNRELIABLE = "unreliable"
+    UNTESTED = "untested"
+    NOT_COMPATIBLE = "not compatible"
+
+
+@dataclass(frozen=True)
+class Check:
+    """One thing that a skill needs, and whether the arm has it."""
+
+    name: str
+    ok: bool
+    text: str
+
+
+@dataclass(frozen=True)
+class Trials:
+    successes: int
+    total: int
+
+    @property
+    def likely(self) -> tuple[float, float]:
+        """Where the true rate probably is: the 95% Wilson interval."""
+        if not self.total:
+            return 0, 1
+        n, share, z = self.total, self.successes / self.total, 1.96
+        middle = share + z * z / (2 * n)
+        spread = z * math.sqrt(share * (1 - share) / n + z * z / (4 * n * n))
+        scale = 1 + z * z / n
+        return max(0, (middle - spread) / scale), min(1, (middle + spread) / scale)
+
+    def __str__(self) -> str:
+        """Never a percentage without the count."""
+        if not self.total:
+            return "no trials"
+        low, high = self.likely
+        return (
+            f"{self.successes} of {self.total} ({self.successes / self.total:.0%}, "
+            f"likely {low * 100:.0f}-{high * 100:.0f}%)"
+        )
+
+
+def level(checks: list[Check], real: Trials) -> Level:
+    """`real` counts trials on real arms of this type. Simulated ones never count."""
+    if not all(check.ok for check in checks):
+        return Level.NOT_COMPATIBLE
+    if real.total < ENOUGH:
+        return Level.UNTESTED
+    return Level.VERIFIED if real.successes >= GOOD * real.total else Level.UNRELIABLE
+
+
+def compare(skill: Skill, planner: Planner) -> list[Check]:
+    """Everything the skill needs, with what is missing first."""
+    # ponytail: `requires.compute` isn't compared yet. Learned skills are the first to need it.
+    checks = [_joints(skill, planner)]
+    if isinstance(skill, LearnedSkill):
+        checks.append(Check("model", False, "is a neural network, and rollama can't run one yet"))
+    if sdk.VERSION not in SpecifierSet(skill.sdk):
+        checks.append(Check("sdk", False, f"is version {sdk.VERSION} (needs {skill.sdk})"))
+    if skill.requires.gripper:
+        checks.append(_gripper(skill, planner))
+    if skill.requires.payload_g:
+        checks.append(_payload(skill, planner))
+    if skill.requires.region:
+        checks.append(_reach(skill.requires.region, planner))
+    checks += _cameras(skill, planner)
+    if skill.requires.feedback != "none":
+        checks.append(_feedback(skill, planner))
+    return sorted(checks, key=lambda check: check.ok)
+
+
+def _joints(skill: Skill, planner: Planner) -> Check:
+    has, needs = len(planner.robot.profile.joints), skill.requires.min_joints
+    return Check("joints", has >= needs, f"{has} (needs {needs})")
+
+
+def _gripper(skill: Skill, planner: Planner) -> Check:
+    has, needs = planner.robot.profile.gripper, skill.requires.gripper
+    assert needs is not None  # noqa: S101
+    if needs.type not in ("two_finger", has.type):
+        return Check("gripper", False, f"is a {has.type} gripper (needs a {needs.type} one)")
+    return Check(
+        "gripper",
+        has.max_opening_mm >= needs.min_opening_mm,
+        f"opens {has.max_opening_mm:.0f} mm (needs {needs.min_opening_mm:.0f} mm)",
+    )
+
+
+def _payload(skill: Skill, planner: Planner) -> Check:
+    limits, needs = planner.robot.profile.limits, skill.requires.payload_g
+    return Check(
+        "payload",
+        limits.payload_g >= needs,
+        f"carries {limits.payload_g:.0f} g, {limits.payload_source} (needs {needs:.0f} g)",
+    )
+
+
+def _cameras(skill: Skill, planner: Planner) -> list[Check]:
+    has = {camera.role: camera for camera in planner.robot.profile.cameras}
+    checks = []
+    for needs in skill.requires.cameras:
+        camera = has.get(needs.role)
+        if camera is None:
+            text = f"needs a {needs.role} camera, and this arm has {', '.join(has) or 'none'}"
+        else:
+            text = (
+                f"{needs.role}, {camera.min_width}x{camera.min_height} "
+                f"(needs {needs.min_width}x{needs.min_height})"
+            )
+        ok = (
+            camera is not None
+            and camera.min_width >= needs.min_width
+            and camera.min_height >= needs.min_height
+        )
+        checks.append(Check("camera", ok, text))
+    return checks
+
+
+def _feedback(skill: Skill, planner: Planner) -> Check:
+    profile, needs = planner.robot.profile, skill.requires.feedback
+    parts = [joint.feedback for joint in profile.joints] + [profile.gripper.feedback]
+    has = min(parts, key=FEEDBACK_ORDER.index)
+    words = {"none": "nothing", "position": "position", "position_and_load": "position and load"}
+    return Check(
+        "feedback",
+        FEEDBACK_ORDER.index(has) >= FEEDBACK_ORDER.index(needs),
+        f"reports {words[has]} (needs {words[needs]})",
+    )
+
+
+def _reach(region: Region, planner: Planner) -> Check:
+    """Tries the region in steps, with the same movement that a skill would make there."""
+    near, far = region.radius
+    right, left = region.angle
+    middle = (right + left) / 2
+    down = region.approach == "down"
+    verb = "work straight down" if down else "reach"
+
+    def works(distance: float, angle: float) -> bool:
+        x, y = distance * math.cos(angle), distance * math.sin(angle)
+        low, high = (max(height, planner.lowest) for height in region.height)
+        home = planner.robot.home
+        try:
+            if down:
+                pose = Pose(position=(x, y, low), rotation=frames.pointing_down(angle))
+                planner.way_down(pose, high - low, home, gripper=1)
+            else:
+                for height in (low, high):
+                    planner.reach(Pose(position=(x, y, height)), home, gripper=1)
+        except Refused:
+            return False
+        return True
+
+    ahead = np.arange(max(near, STEP), far + STEP / 2, STEP)
+    missing = [distance for distance in ahead if not works(distance, middle)]
+    if missing:
+        everywhere = np.arange(STEP, far + STEP / 2, STEP)
+        good = [distance for distance in everywhere if works(distance, middle)]
+        if not good:
+            text = f"can't {verb} anywhere (needs {_cm(near)} to {_cm(far)} cm)"
+        elif good[-1] < far - STEP / 2:
+            text = f"can't {verb} beyond {_cm(good[-1])} cm (needs {_cm(far)} cm)"
+        elif good[0] > near + STEP / 2:
+            text = f"can't {verb} closer than {_cm(good[0])} cm (needs {_cm(near)} cm)"
+        else:
+            text = f"can't {verb} at {_cm(missing[0])} cm (needs {_cm(near)} to {_cm(far)} cm)"
+        return Check("reach", False, text)
+
+    sides = np.linspace(right, left, max(2, math.ceil((left - right) / SIDEWAYS)) + 1)
+    for angle in sorted(sides, key=lambda side: abs(side - middle)):
+        if not all(works(distance, angle) for distance in (max(near, STEP), far)):
+            degrees = abs(math.degrees(angle))
+            text = f"can't {verb} {degrees:.0f} degrees to the side"
+            return Check("reach", False, text)
+    return Check("reach", True, f"can {verb} from {_cm(near)} to {_cm(far)} cm")
+
+
+def _cm(metres: float) -> str:
+    return f"{metres * 100:.0f}"

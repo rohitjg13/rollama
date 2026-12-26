@@ -1,0 +1,206 @@
+"""Whole commands, from the words that somebody types to what comes back."""
+
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+from typer.testing import CliRunner, Result
+
+from conftest import SHORTER, changed_skill
+from rollama import recorder
+from rollama.cli import app
+from rollama.schemas.skill import RESERVED_OPTIONS
+
+SKETCH = str(Path(__file__).parent / "arms/sketch")
+
+
+@pytest.fixture(autouse=True)
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("ROLLAMA_HOME", str(tmp_path))
+    monkeypatch.setenv("ROLLAMA_ARM", SKETCH)
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("COLUMNS", "200")
+    return tmp_path
+
+
+def rollama(*words: str) -> Result:
+    return CliRunner().invoke(app, words)
+
+
+def test_wave_runs_and_can_be_looked_at_again(home: Path) -> None:
+    done = rollama("run", "wave", "--times", "1", "--seed", "3")
+    assert done.exit_code == 0, done.output
+    assert "wave on Sketch arm, for tests: UNTESTED" in done.output
+    assert "No arm is set up, so this is a simulation. Its seed is 3." in done.output
+    assert "It worked." in done.output
+    assert "Nobody has tried wave on a real Sketch arm" in done.output
+
+    listed = rollama("logs")
+    assert re.match(r"1  .* wave on Sketch arm, for tests, simulated: It worked", listed.output)
+    explained = rollama("logs", "1")
+    assert "With times 1, speed 0.7 and seed 3." in explained.output
+    assert "Went home." in explained.output
+    again = rollama("replay", "1", "--headless")
+    assert again.exit_code == 0, again.output
+
+
+@pytest.mark.rendering
+def test_pick_cube_finds_its_cube_with_the_camera(tmp_path: Path) -> None:
+    path = changed_skill(tmp_path, "pick-cube", SHORTER, file="skill.yaml")
+    done = rollama("run", path, "--object", "red cube", "--seed", "1", "--sim", "--json")
+    ended = json.loads(done.stdout)
+    assert ended["result"]["success"], ended
+    assert not ended["true_positions"]
+    assert done.exit_code == 0
+
+
+def test_the_same_seed_gives_the_same_run() -> None:
+    first, second = (
+        json.loads(rollama("run", "wave", "--times", "1", "--seed", "5", "--json").stdout)
+        for _ in range(2)
+    )
+    assert first["events"] == second["events"]
+    a, b = (recorder.targets(recorder.load(number)) for number in (1, 2))
+    assert (a == b).all()
+
+
+def test_the_options_of_a_skill_come_from_its_manifest() -> None:
+    shown = rollama("run", "pick-cube", "--help").output
+    assert "--object" in shown
+    assert "What to pick up" in shown
+    assert "--headless" in shown
+    assert "pick-cube" in rollama("run", "--help").output
+
+
+@pytest.mark.parametrize(
+    ("words", "code", "says"),
+    [
+        (["run", "pick-cube"], 2, "Missing option '--object'"),
+        (
+            ["run", "pick-cube", "--object", "red cube", "--speed", "3"],
+            2,
+            "less than or equal to 1",
+        ),
+        (["run", "pick-cube", "--objekt", "red cube"], 2, "--object"),
+        (["run", "pick-cub"], 2, "Did you mean `pick-cube`"),
+        (["check", "pick-cub"], 2, "Did you mean `pick-cube`"),
+        (["check", "wave", "--arm", "so999"], 2, "There is no arm called `so999`"),
+        (["logs", "7"], 2, "There is no run 7"),
+        (["replay", "7"], 2, "There is no run 7"),
+        (["logs", "--invalid", "I bumped it"], 2, "Say which run"),
+    ],
+)
+def test_wrong_words_get_a_useful_answer(words: list[str], code: int, says: str) -> None:
+    done = rollama(*words)
+    assert done.exit_code == code, done.output
+    assert says in done.output
+
+
+def test_a_skill_that_does_not_fit_never_runs(tmp_path: Path) -> None:
+    path = changed_skill(tmp_path, "wave", ("min_joints: 3", "min_joints: 6"), file="skill.yaml")
+    for words in (["check", path], ["run", path]):
+        done = rollama(*words)
+        assert done.exit_code == 3, done.output
+        assert "NOT COMPATIBLE" in done.output
+        assert "x  joints    5 (needs 6)" in done.output
+    assert list(recorder.newest()) == []
+
+
+@pytest.mark.parametrize(
+    ("body", "code", "says"),
+    [
+        (
+            "raise ValueError('oops')",
+            1,
+            "The skill has a mistake in its own code. ValueError: oops",
+        ),
+        ("while True: ctx.wait(1)", 1, "It wasn't finished after 60 seconds"),
+        ("ctx.arm.move_to(Pose(position=(2, 0, 0.1)))", 1, "too far away"),
+        ("return Result(success=False, code='dropped', message='Oh no.')", 1, "Oh no."),
+        ("ctx.gripper.set(7)", 1, "less than or equal to 1"),
+    ],
+)
+def test_a_skill_that_goes_wrong_is_explained(
+    tmp_path: Path, body: str, code: int, says: str
+) -> None:
+    path = changed_skill(
+        tmp_path,
+        "wave",
+        ("    # Every arm has its own size", f"    {body}\n    # Every arm has its own size"),
+        file="skill.py",
+    )
+    done = rollama("run", path)
+    assert done.exit_code == code, done.output
+    assert "It didn't work." in done.output
+    assert says in done.output
+
+
+def test_a_skill_cannot_praise_itself(tmp_path: Path) -> None:
+    changed_skill(tmp_path, "pick-cube", SHORTER, file="skill.yaml")
+    path = changed_skill(
+        tmp_path,
+        "pick-cube",
+        (
+            "    target = ctx.vision.find(object)",
+            "    return Result(success=True)\n    target = None",
+        ),
+        file="skill.py",
+    )
+    done = rollama("run", path, "--object", "red cube")
+    assert done.exit_code == 1, done.output
+    assert "still on the table" in done.output
+
+
+def test_ctrl_c_stops_the_arm_and_not_only_the_skill(tmp_path: Path) -> None:
+    path = changed_skill(
+        tmp_path,
+        "wave",
+        (
+            "    # Every arm has its own size",
+            "    print('thinking', flush=True); time.sleep(60)\n    #",
+        ),
+        ("from rollama.sdk", "import time\nfrom rollama.sdk"),
+        file="skill.py",
+    )
+    command = Path(sys.executable).with_name("rollama")
+    process = subprocess.Popen(
+        [command, "run", path], stdout=subprocess.PIPE, text=True, start_new_session=True
+    )
+    assert process.stdout
+    for line in process.stdout:
+        if "Its seed is" in line:
+            break
+    time.sleep(2)  # until the skill sleeps
+    pressed = time.monotonic()
+    os.killpg(process.pid, signal.SIGINT)  # what a terminal does
+    rest = process.stdout.read()
+    assert process.wait() == 130
+    assert time.monotonic() - pressed < 2
+    assert "You stopped it." in rest
+    process.stdout.close()
+
+
+def test_every_command_speaks_json() -> None:
+    def spoken(*words: str) -> Any:
+        return json.loads(rollama(*words, "--json").stdout)
+
+    assert spoken("check", "wave")["level"] == "untested"
+    assert {skill["name"] for skill in spoken("list")} >= {"wave", "pick-cube"}
+    assert spoken("logs") == []
+
+
+def test_no_skill_can_take_the_name_of_a_built_in_option() -> None:
+    import inspect
+
+    from rollama.cli import commands
+
+    for parameter in inspect.signature(commands.run).parameters.values():
+        if parameter.kind is inspect.Parameter.KEYWORD_ONLY:
+            assert parameter.name.replace("_", "-") in RESERVED_OPTIONS
