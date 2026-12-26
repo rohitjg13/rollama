@@ -187,6 +187,36 @@ def test_ctrl_c_stops_the_arm_and_not_only_the_skill(tmp_path: Path) -> None:
     process.stdout.close()
 
 
+def test_holding_ctrl_c_down_is_like_pressing_it_once() -> None:
+    command = Path(sys.executable).with_name("rollama")
+    process = subprocess.Popen(
+        [command, "test", "wave", "--trials", "500"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,
+    )
+    assert process.stdout
+    for line in process.stdout:
+        if re.match(r" +1  run", line):
+            break
+    while process.poll() is None:  # as fast as a key repeats itself
+        os.killpg(process.pid, signal.SIGINT)
+        time.sleep(0.03)
+    rest = process.stdout.read()
+    process.stdout.close()
+    assert process.returncode == 130
+    assert "Traceback" not in rest
+    assert "Aborted" not in rest
+
+
+def test_a_replay_that_was_stopped_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert rollama("run", "wave", "--times", "1").exit_code == 0
+    monkeypatch.setattr("rollama.runtime.run.replay", lambda *_, stop, **__: stop.set())
+    done = rollama("replay", "1")
+    assert (done.exit_code, "It worked" in done.output) == (130, False)
+
+
 def test_trials_are_counted_and_listed_as_one_test() -> None:
     done = rollama("test", "wave", "--times", "1", "--trials", "3", "--seed", "10")
     assert done.exit_code == 0, done.output

@@ -182,6 +182,8 @@ class Controller:
                 late = time.monotonic() - due
                 if late > LATEST:
                     self._safety.fault("timeout", f"The computer was {late:.1f} seconds late.")
+                if late > TICK:  # what was missed is gone. Caught up, it would come in a burst
+                    due = time.monotonic()
             except Exception as error:  # whatever it is, the skill's side has to hear about it
                 self._over = self._over or error
             with self._ticked:

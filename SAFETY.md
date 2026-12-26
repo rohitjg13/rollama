@@ -26,7 +26,8 @@ before you switch one on.
 - It limits how far each joint turns, how fast the joints and the hand move, and where the hand may go.
 - It refuses movements that would hit the table or the arm itself, as far as the model of the arm
   shows it.
-- It stops the arm when a skill crashes, hangs or takes too long, and when you press Ctrl+C.
+- It stops the arm when a skill crashes, hangs or takes too long, and when you press Ctrl+C. If the arm
+  hasn't stopped after two seconds, pressing it again ends the program.
 
 ## What it can't do
 
@@ -36,8 +37,8 @@ before you switch one on.
   it stops after about half a second. With hobby servos it never notices.
 - **It trusts the profile.** If a file says that a joint may turn further than it really can, rollama
   will try.
-- **It can't stop an arm that no longer listens.** If the computer freezes, the cable comes out or a motor
-  fails, only the power switch helps.
+- **It can't stop an arm that no longer listens.** If the computer freezes or falls asleep, the cable comes
+  out or a motor fails, only the power switch helps.
 - **A stopped arm may still fall.** Without power, most hobby arms go limp and drop what they hold.
 - **A hobby servo can jump.** It doesn't say where it is, so when it is switched on, it may turn to a new
   position with full force.

@@ -169,6 +169,8 @@ def test_a_late_tick_never_makes_the_arm_jump(layer: FakeLayer) -> None:
     with make(layer, live=True) as controller:
         controller.follow(RAMP)
     assert np.diff([targets.joints[0] for targets in layer.sent]).max() == pytest.approx(TICK)
+    # Nor do the commands that it missed all come at once.
+    assert (np.diff(layer.when)[11:16] > TICK / 4).sum() >= 4
 
 
 def test_a_computer_that_is_much_too_late_stops_the_arm(layer: FakeLayer) -> None:

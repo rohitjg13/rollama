@@ -147,6 +147,7 @@ class SafetyLayer:
         self._state = State.disconnected
         self._linked = False
         self._powered = False  # whether the motors may be on
+        self._unstopped = False  # whether it was told to do something, and no stop got through yet
         self._cause: tuple[FailureCode, str] = ("hardware_fault", "")
         self._latest: RobotState | None = None  # the arm's state since the last command, if known
         self._sent: JointTargets | None = None
@@ -186,7 +187,7 @@ class SafetyLayer:
             message = f"The arm can't start here, because {why}. {BY_HAND}"
             self._news.append(message)
             raise SafetyStop("collision_risk", message)
-        self._powered = True  # also if this fails halfway
+        self._powered = self._unstopped = True  # also if this fails halfway
         self._ask(self.__backend.enable)
         self._state, self._sent, self._latest = State.enabled, None, None
 
@@ -225,7 +226,7 @@ class SafetyLayer:
         if stopped():
             return None
         command = JointTargets(_frozen(self._steps.joints.copy()), self._steps.gripper)
-        self._latest = None
+        self._latest, self._unstopped = None, True
         self._ask(self.__backend.write, command)
         self._sent, self._state = command, State.running
         self._ticks += 1
@@ -262,8 +263,12 @@ class SafetyLayer:
         """Works in every state, and stops the arm first. Only `reset` ends a fault, though."""
         if not self._linked:
             return
-        if self._state in (State.enabled, State.running):
+        if self._unstopped and self._state is not State.fault:
             self._stop(self._robot.profile.stop_mode)
+        elif self._unstopped:  # the stop that belongs to the fault failed, or Ctrl+C hit it
+            failed = self._halt(self._robot.profile.stop_mode)
+            if failed and NO_REACTION not in self._cause[1]:
+                self._news.append(NO_REACTION)
         self._linked = False
         self._ask(self.__backend.disconnect)
         if self._state is not State.fault:
@@ -409,7 +414,7 @@ class SafetyLayer:
             self.__backend.stop(mode)
         except Exception as error:
             return _told(error)
-        self._powered = mode == "hold"
+        self._powered, self._unstopped = mode == "hold", False
         return None
 
     # --- Taking turns -------------------------------------------------------------------------

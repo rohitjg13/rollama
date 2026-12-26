@@ -1140,6 +1140,22 @@ def test_ctrl_c_in_the_middle_of_a_send(layer: SafetyLayer, arm: FakeArm) -> Non
     assert stopped.value.code == "stopped_by_user"
 
 
+def test_disconnecting_makes_up_for_a_stop_that_was_interrupted(
+    layer: SafetyLayer, arm: FakeArm
+) -> None:
+    def press() -> None:
+        arm.meanwhile = {}
+        raise KeyboardInterrupt
+
+    layer.send(JointTargets(HOME, 0))
+    arm.meanwhile = {"stop": press}
+    with pytest.raises(KeyboardInterrupt):
+        layer.fault("hardware_fault", "It smells burnt.")
+    assert arm.modes == ["hold"]  # it was asked, but nobody knows whether it heard
+    layer.disconnect()
+    assert arm.modes == ["hold", "hold"]
+
+
 def test_a_stop_gets_through_after_ctrl_c_at_any_moment(layer: SafetyLayer, arm: FakeArm) -> None:
     def press_at(moment: int) -> bool:
         """Press it when a send gets to one of its lines. False if it has no such line."""

@@ -3,12 +3,14 @@
 import contextlib
 import functools
 import itertools
+import math
 import multiprocessing
 import os
 import random
 import signal
 import sys
 import threading
+import time
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ProcessPoolExecutor, wait
 from datetime import UTC, datetime
@@ -32,6 +34,9 @@ from rollama.sim import Simulation
 
 type Params = Mapping[str, ParamValue]
 type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
+
+# Seconds that a stop gets before a second Ctrl+C may end the whole program.
+AGAIN = 2.0
 
 # What `rollama demo` shows, with the seed that sets the table.
 DEMO: tuple[tuple[str, Params, int], ...] = (
@@ -85,7 +90,7 @@ def run(
         if not ended.invalid:
             say(f"It took {ended.seconds:.1f} seconds. {_only_simulated(skill, robot)}")
             say(f"See it again with `{APP_NAME} replay {ended.id}`.")
-    raise typer.Exit(words.exit_code(ended.result))
+    raise typer.Exit(words.STOPPED if stop.is_set() else words.exit_code(ended.result))
 
 
 def test(
@@ -242,6 +247,8 @@ def replay(number: int, *, headless: bool) -> None:
     typer.echo(f"Run {number}: {ended.skill} on {ended.arm_name}, in simulation.")
     with _stoppable() as stop, _live(not headless, typer.echo) as show:
         runtime.replay(ended, robot, targets, show=show, stop=stop)
+    if stop.is_set():
+        raise words.stop("You stopped it.", words.STOPPED)
     typer.echo(words.ending(ended))
 
 
@@ -344,15 +351,23 @@ def _mujocos_log_apart() -> Iterator[None]:
 
 @contextlib.contextmanager
 def _stoppable() -> Iterator[threading.Event]:
-    """Ctrl+C, `kill` and closing the terminal stop the arm. A second time ends the program."""
-    stop = threading.Event()
+    """Ctrl+C, `kill` and closing the terminal stop the arm.
+
+    If that hasn't worked after two seconds, doing it again ends the program. Before that it does
+    nothing, because it would interrupt the stopping, and a key that is held down repeats itself.
+    """
+    stop, last = threading.Event(), -math.inf
 
     def ask(number: int, frame: object) -> None:
+        nonlocal last
+        if time.monotonic() < last + AGAIN:
+            return
+        last = time.monotonic()
         if stop.is_set():
             raise KeyboardInterrupt
         stop.set()
 
-    wanted = ("SIGINT", "SIGTERM", "SIGHUP")  # Windows doesn't have the last one
+    wanted = ("SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT")  # Windows doesn't have the last two
     signals = [getattr(signal, name) for name in wanted if hasattr(signal, name)]
     before = [signal.signal(each, ask) for each in signals]
     try:

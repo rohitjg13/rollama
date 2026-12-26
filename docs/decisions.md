@@ -34,6 +34,10 @@ On a real arm it asks whether the gripper still holds something, and if the arm 
 asks you. A skill that calls itself a success when it isn't would make every published number
 worthless.
 
+**A second Ctrl+C counts only after two seconds.** Ending the program at once sounds safer, but a key that
+is held down repeats itself, and in 16 of 30 tries that interrupted the stopping, so that the simulated
+arm was never told to stop. Now it was told in all 30.
+
 **The planner checks the whole swing of a finger.** A finger that pivots is lowest halfway. At a
 height where both an open and a closed hand are clear of the table, it can still hit it in between.
 So rollama looks for the lowest height at which the hand can close completely, and works a little
