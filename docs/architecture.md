@@ -62,7 +62,8 @@ a list of objects as data, and the runtime builds the scene.
 Every command takes this path, including manual control, calibration, replay and tests. A backend is
 only ever handed to the safety layer, and there is no option to skip it. The layer clamps position,
 speed, acceleration and tool speed, keeps the arm inside its workspace and off the table and itself,
-and stops on invalid numbers, sudden jumps, lost communication, stale images and a crashed worker.
+and makes up for the sag of an arm that hangs below its command. It
+stops on invalid numbers, sudden jumps, lost communication, stale images and a crashed worker.
 
 ## One tick, two clocks
 

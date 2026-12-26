@@ -22,8 +22,9 @@ LATEST = 0.1
 # The safety layer may round what it sends. A larger difference means that it held the arm back.
 SAME = 1e-3
 
-# When the arm counts as standing still, and how long to wait for that. In radians and seconds.
-STILL = np.radians(0.05)
+# When the arm counts as standing still in its place, and how long to wait for that. In radians and
+# seconds. An arm that something holds back never gets there, and after that time the skill goes on.
+STILL, THERE = np.radians(0.05), np.radians(0.25)
 STILL_GRIPPER = 0.002
 SETTLE = 1.0
 
@@ -136,8 +137,10 @@ class Controller:
         for _ in range(round(SETTLE / TICK)):
             before = self.state
             self._next()
-            arm = np.abs(self.state.joints - before.joints).max()
-            if arm < STILL and abs(self.state.gripper - before.gripper) < STILL_GRIPPER:
+            moved = np.abs(self.state.joints - before.joints).max()
+            missing = np.abs(self.state.joints - self.sent.joints).max()
+            fingers = abs(self.state.gripper - before.gripper)
+            if moved < STILL and missing < THERE and fingers < STILL_GRIPPER:
                 return
 
     def _next(self) -> None:

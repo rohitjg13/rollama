@@ -238,6 +238,8 @@ class FakeArm:
     def __init__(self) -> None:
         self.joints, self.gripper, self.time = HOME.copy(), 0.0, 0.0
         self.tick = TICK  # how far its clock goes on with every command
+        self.sag = np.zeros(5)  # how far it hangs away from what it is told
+        self.told = HOME.copy()
         self.log: list[tuple[str, Array, float]] = []
         self.modes: list[StopMode] = []
         self.broken: set[str] = set()  # calls that fail
@@ -262,7 +264,8 @@ class FakeArm:
         return replace(RobotState(self.time, self.joints.copy(), self.gripper), **self.lies)
 
     def write(self, targets: JointTargets) -> None:
-        self.joints, self.gripper = targets.joints.copy(), targets.gripper
+        self.told, self.gripper = targets.joints.copy(), targets.gripper
+        self.joints = self.told + self.sag
         self.time += self.tick
         self.note("write")
 
@@ -878,6 +881,58 @@ def test_a_stop_and_going_on_does_not_let_the_arm_sink(layer: SafetyLayer, arm: 
         layer.stop()
         arm.push(HOME + np.array([0, 0.02, 0, 0, 0]))  # it hangs a little below its command
     assert layer.send(JointTargets(HOME, 0)).joints == pytest.approx(HOME, abs=1e-12)
+
+
+def test_an_arm_that_hangs_down_still_gets_there(layer: SafetyLayer, arm: FakeArm) -> None:
+    arm.sag = np.radians([0, 6, -4, 1, 0])
+    there = np.radians([20, 40, 0, 90, 0])
+    rush(layer, arm, HOME)
+    for joints in np.linspace(HOME, there, 60):
+        layer.send(JointTargets(joints, 0))
+    # On the way it uses what it learned at home, so that it doesn't come down too low.
+    assert np.degrees(arm.joints) == pytest.approx(np.degrees(there), abs=0.3)
+    sent = [layer.send(JointTargets(there, 0)).joints for _ in range(100)]
+    assert np.degrees(arm.joints) == pytest.approx(np.degrees(there), abs=0.05)
+    assert sent[-1] == pytest.approx(there)  # nobody else has to know
+    layer.stop()
+    layer.send(JointTargets(there, 0))
+    assert np.degrees(arm.joints) == pytest.approx(np.degrees(there), abs=0.05)
+
+
+def test_it_only_pushes_so_far(layer: SafetyLayer, arm: FakeArm) -> None:
+    """Something soft holds the elbow back, and the wrist is at the end of its range."""
+    end = np.radians([0, 0, 0, 120, 0])
+    for joints in np.linspace(HOME, end, 60):
+        layer.send(JointTargets(joints, 0))
+    arm.lies = {"joints": end - np.radians([0, 0, 8, 5, 0])}
+    told = []
+    for _ in range(200):
+        layer.send(JointTargets(end, 0))
+        told.append(np.degrees(arm.told))
+    assert told[-1] == pytest.approx([0, 0, 9, 120, 0])
+    steps = np.diff(told, axis=0) / TICK
+    assert (abs(np.diff(steps, axis=0, prepend=0)) <= np.degrees(HARDEST) * TICK + 1e-6).all()
+
+
+@pytest.mark.parametrize("mode", ["hold", "release"])
+def test_what_it_learned_is_gone_once_someone_moves_it(
+    layer: SafetyLayer, arm: FakeArm, mode: StopMode
+) -> None:
+    arm.sag = np.radians([0, 6, 0, 0, 0])
+    keep_still(layer)
+    layer.stop(mode)
+    place = np.radians([40, 0, 0, 90, 0])
+    arm.push(place)
+    if mode == "release":
+        layer.enable()
+    layer.send(JointTargets(place, 0))
+    assert arm.told == pytest.approx(place)
+
+
+def test_a_guess_corrects_nothing(layer: SafetyLayer, arm: FakeArm) -> None:
+    arm.lies = {"joints": HOME + np.radians([0, 5, 0, 0, 0]), "estimated": True}
+    keep_still(layer)
+    assert arm.told == pytest.approx(HOME)
 
 
 # --- Faults ---------------------------------------------------------------------------------------

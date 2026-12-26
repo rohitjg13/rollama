@@ -47,6 +47,13 @@ height where both an open and a closed hand are clear of the table, it can still
 So ropaca looks for the lowest height at which the hand can close completely, and works a little
 above it.
 
+**An arm that hangs down is told to go a little further.** Small motors give way under the arm's own
+weight. With the published model of the WidowX 250 S, whose motors are soft, the hand ended up to 10 mm
+too low and leaned on the table while it gripped. It still picked up 100 of 100 cubes, because the table
+guided it. The checks had passed, but for a posture that the arm wasn't in. Now the safety layer adds
+what is missing while the arm stands still, slowly and at most 9 degrees. In 100 new runs the hand was
+at most 1 mm off when it stood still, and never closer to the table than 5 mm.
+
 **The control loop asks for real-time treatment.** macOS wakes ordinary threads up to 10 ms late,
 which is half a tick, and more than half of all ticks came late when we measured it. With the
 system's real-time policy every tick was on time, even while Python was busy. If the system refuses,

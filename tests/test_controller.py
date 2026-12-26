@@ -28,15 +28,18 @@ class FakeLayer:
         self.faults: list[str] = []
         self.before_send: Callable[[JointTargets], JointTargets] = lambda targets: targets
         self.closest = 0.0  # something between the fingers keeps them this far open
+        self.short = 0.0  # it hangs this far below its command, and less after each tick
 
     def read(self) -> RobotState:
-        return RobotState(self.now, self.at.joints, max(self.at.gripper, self.closest))
+        joints = self.at.joints - self.short
+        return RobotState(self.now, joints, max(self.at.gripper, self.closest))
 
     def send(self, targets: JointTargets) -> JointTargets:
         self.when.append(time.monotonic())
         self.at = self.before_send(targets)
         self.sent.append(self.at)
         self.now += TICK
+        self.short *= 0.98
         return self.at
 
     def stop(self) -> None:
@@ -91,6 +94,18 @@ def test_a_movement_is_followed_to_its_end(controller: Controller, layer: FakeLa
     assert controller.sent.joints[0] == pytest.approx(1)
     assert steps.max() == pytest.approx(TICK)  # never two steps at once
     assert (steps >= 0).all()
+
+
+def test_a_movement_ends_when_the_arm_is_there(layer: FakeLayer) -> None:
+    with make(layer, live=False) as controller:
+        layer.short = 0.03
+        controller.follow(RAMP)
+        assert controller.state.joints == pytest.approx([1, 0], abs=np.radians(0.25))
+        assert controller.state.time > 1.5
+        layer.short = 0.2  # more than it can make up for in a second, so the skill has to go on
+        before = controller.state.time
+        controller.follow(RAMP)
+        assert controller.state.time - before == pytest.approx(2)
 
 
 def test_fingers_stop_at_what_they_hold(controller: Controller, layer: FakeLayer) -> None:

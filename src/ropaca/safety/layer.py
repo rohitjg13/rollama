@@ -31,6 +31,11 @@ JUMP = 0.2
 HANGS, FOLLOWS = math.radians(9), 0.15
 HALF_A_SECOND = round(0.5 / TICK)
 
+# The checks are about where the arm is, not about what its motors were told. So while it stands
+# still, the motors are told to go as much further as it hangs down, in about this many seconds, and
+# at most by `HANGS`. A faster correction would start to swing on an arm that `FOLLOWS`.
+CORRECTS = 0.4
+
 # The limits count one tick for each command, so a loop that hurries, say to catch up after a pause,
 # would make a real arm faster than its limits. The arm's own clock shows that, and also when its
 # readings are old. Clocks differ a little, and a loop may make up for a few late ticks. So commands
@@ -119,9 +124,10 @@ class SafetyLayer:
     """Holds an arm, and only lets it do what is safe.
 
     Whatever it is asked to do, all commands that it writes keep the arm inside its limits and its
-    workspace, at a speed it can stop from, and clear of the table and itself. There is no way
-    around it. All methods may be called from any thread, and `stop` and `fault` also from a signal
-    handler.
+    workspace, at a speed it can stop from, and clear of the table and itself. If the arm hangs
+    below a command, the motors are told a little more, so that it gets there. There is no way
+    around the layer. All methods may be called from any thread, and `stop` and `fault` also from a
+    signal handler.
     """
 
     def __init__(
@@ -226,8 +232,9 @@ class SafetyLayer:
         if stopped():
             return None
         command = JointTargets(_frozen(self._steps.joints.copy()), self._steps.gripper)
+        motors = np.clip(command.joints + self._sag, *self._robot.limits.T)
         self._latest, self._unstopped = None, True
-        self._ask(self.__backend.write, command)
+        self._ask(self.__backend.write, JointTargets(_frozen(motors), command.gripper))
         self._sent, self._state = command, State.running
         self._ticks += 1
         if held_back:
@@ -314,6 +321,8 @@ class SafetyLayer:
         known = self._sent or self._latest
         near = known and np.max(abs(state.joints - known.joints)) < STAYED
         start = known if known and near else state
+        if not (self._sent and near):
+            self._sag = np.zeros(len(self._robot.joints))  # it was learned somewhere else
         if why := self._obstacles(start.joints, start.gripper):
             raise self._fail(
                 "collision_risk", f"It can't move from where it is, because {why}. {BY_HAND}"
@@ -327,7 +336,12 @@ class SafetyLayer:
         """Whether the arm follows, and whether the commands come at the right pace."""
         if not state.estimated:
             allowed = HANGS + FOLLOWS * abs(self._steps.step) / TICK
-            away = abs(state.joints - self._steps.joints)
+            missing = self._steps.joints - state.joints
+            if not self._steps.step.any():  # or else it is only late
+                brakes = self._robot.max_accel * TICK**2
+                more = np.clip(missing * TICK / CORRECTS, -brakes, brakes)
+                self._sag = np.clip(self._sag + more, -HANGS, HANGS)
+            away = abs(missing)
             self._behind = np.where(away > allowed, self._behind + 1, 0)
             worst = int(np.argmax(self._behind))
             if self._behind[worst] >= HALF_A_SECOND:

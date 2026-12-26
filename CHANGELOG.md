@@ -2,6 +2,11 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
+## Not released yet
+
+- An arm that hangs down under its own weight now still gets where it should be. Before, a soft arm could
+  lean on the table with its hand.
+
 ## 0.1.0, 27 December 2026
 
 Everything runs in simulation. Untested on hardware.
