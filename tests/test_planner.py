@@ -2,6 +2,7 @@
 
 import math
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -13,6 +14,7 @@ from ropaca.protocol import HOVER, Pose, Refused, Target
 from ropaca.robot import Robot
 from ropaca.runtime.planner import GAP, SPARE, TILT, Planner
 from ropaca.types import Array
+from test_kinematics import ARMS, build
 from test_robot import copy
 
 
@@ -88,6 +90,52 @@ def test_the_hand_comes_straight_down(sketch: Robot) -> None:
     assert way[-1].rotation is not None
     down = frames.matrix(way[-1].rotation)[:, 2] @ [0, 0, -1]
     assert math.acos(min(1, float(down))) <= TILT + 1e-3
+
+
+@pytest.fixture
+def twisty(tmp_path: Path) -> Robot:
+    """An arm whose forearm, joint 3, can turn over while the hand stays in the same place."""
+    turns = [(old, new.replace("90, 90]", "200, 200]")) for old, new in ARMS["six joints"]]
+    return build(tmp_path, *[(old, new.replace('"-90 90"', '"-200 200"')) for old, new in turns])
+
+
+PLACE = Pose(position=(0.18, 0.04, 0.005), rotation=frames.pointing_down(0.3))
+
+
+def test_another_posture_if_there_is_no_way_up_from_the_first(twisty: Robot) -> None:
+    seen, past = Kinematics(twisty), 0.3
+
+    def obstacle(joints: Array, gripper: float) -> str | None:
+        """Above the table is something that the forearm only gets past if it is turned over."""
+        blocked = seen.tool(joints).position[2] > 0.02 and abs(joints[3]) < past
+        return "the forearm would hit it" if blocked else None
+
+    plans = Planner(twisty, Kinematics(twisty), obstacle)
+    assert abs(plans.reach(PLACE, twisty.home, 1)[3]) < past  # the first one that it finds
+    way = plans.way_down(PLACE, HOVER, twisty.home, 1)
+    assert min(abs(joints[3]) for joints in way) >= past
+    assert plans.kinematics.tool(way[-1]).position == pytest.approx(PLACE.position, abs=1e-3)
+
+    past = 9  # further than any joint turns, so now there is no way at all
+    with pytest.raises(Refused, match="can't come down on it from above"):
+        plans.way_down(PLACE, HOVER, twisty.home, 1)
+
+
+def test_a_way_without_large_swings_if_there_is_one(
+    twisty: Robot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plans = planner(twisty)
+    line, swinging = plans.kinematics.line, {"over": 0.0, "not over": 1.0}
+
+    def with_a_swing(start: Array, *rest: Any, **more: Any) -> list[Array]:
+        swing = swinging["over" if abs(start[3]) > 2 else "not over"]
+        way = line(start, *rest, **more)
+        return [*way, way[-1] + swing]
+
+    monkeypatch.setattr(plans.kinematics, "line", with_a_swing)
+    assert abs(plans.way_down(PLACE, HOVER, twisty.home, 1)[-1][3]) > 2
+    swinging["over"] = 2.0  # now both swing, and the first one less
+    assert abs(plans.way_down(PLACE, HOVER, twisty.home, 1)[-1][3]) < 2
 
 
 @pytest.mark.parametrize("place", [(0.6, 0, 0.1), (0.18, 0, -0.3)])

@@ -26,6 +26,10 @@ ANY_TURN = math.pi
 SPARE = 0.003
 GRIP_DEPTH = 0.025
 
+# Radians for each metre: how far a joint may turn while the hand comes straight up. An arm with
+# five or six joints needs up to 7. One with more can also swing its elbow, which takes long.
+GENTLE = 10
+
 # How many openings to look at while the gripper closes. A finger that swings is lowest halfway.
 CLOSING = 30
 
@@ -94,23 +98,40 @@ class Planner:
         """Postures from a point above a pose straight down to it, where the gripper can close.
 
         The pose comes first and the way up from it second, because the angle matters where the hand
-        closes and not on the way there.
+        closes and not on the way there. An arm with many joints can hold its hand in the same place
+        in many ways. From some of them there is no way up, or only one that turns a joint a lot.
         """
-        there = self._reach(
-            pose, start, lambda joints: self.free_to_move(joints, gripper, 0) is None
-        )
+        ways: dict[bytes, list[Array]] = {}
+        blocked: list[OutOfReach] = []
+
+        def usable(there: Array) -> bool:
+            if self.free_to_move(there, gripper, 0):
+                return False
+            try:
+                way = self.kinematics.line(
+                    there,
+                    pose.moved(z=above),
+                    tilt=RELAXED,
+                    turn=ANY_TURN,
+                    clear=self._clear(gripper),
+                )
+            except OutOfReach as error:
+                blocked.append(error)
+                return False
+            ways[there.tobytes()] = way
+            return _turning(way) <= GENTLE * above
+
         try:
-            up = self.kinematics.line(
-                there,
-                pose.moved(z=above),
-                tilt=RELAXED,
-                turn=ANY_TURN,
-                clear=self._clear(gripper),
-            )
-        except OutOfReach as error:
-            raise Refused(
-                "out_of_reach", f"The arm can't come down on it from above. {error}"
-            ) from None
+            up = ways[self._reach(pose, start, usable).tobytes()]
+        except Refused:
+            if ways:
+                up = min(ways.values(), key=_turning)
+            elif blocked:
+                raise Refused(
+                    "out_of_reach", f"The arm can't come down on it from above. {blocked[0]}"
+                ) from None
+            else:
+                raise
         return up[::-1]
 
     def grasp(self, target: Target, above: float, start: Array) -> Grasp:
@@ -148,6 +169,11 @@ class Planner:
 
     def _clear(self, gripper: float) -> Callable[[Array], bool]:
         return lambda joints: self.obstacle(joints, gripper) is None
+
+
+def _turning(way: list[Array]) -> float:
+    """How far the busiest joint turns on this way, in radians."""
+    return float(np.abs(np.diff(way, axis=0)).sum(axis=0).max())
 
 
 def _turns(target: Target) -> tuple[float, ...]:

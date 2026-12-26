@@ -6,6 +6,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 - An arm that hangs down under its own weight now still gets where it should be. Before, a soft arm could
   lean on the table with its hand.
+- Arms with six or more joints are no longer refused for places that they can only reach in another posture
+  than the first one tried, and they avoid long swings.
 
 ## 0.1.0, 27 December 2026
 
