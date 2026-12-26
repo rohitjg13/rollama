@@ -375,6 +375,8 @@ def _stoppable() -> Iterator[threading.Event]:
     finally:
         for each, handler in zip(signals, before, strict=True):
             signal.signal(each, handler)
+        if stop.is_set():  # only the last words are left, and the key may still be held down
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 @contextlib.contextmanager

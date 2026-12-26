@@ -1,5 +1,6 @@
 """Whole commands, from the words that somebody types to what comes back."""
 
+import contextlib
 import json
 import os
 import re
@@ -213,9 +214,10 @@ def test_holding_ctrl_c_down_is_like_pressing_it_once() -> None:
     for line in process.stdout:
         if re.match(r" +1  run", line):
             break
-    while process.poll() is None:  # as fast as a key repeats itself
-        os.killpg(process.pid, signal.SIGINT)
-        time.sleep(0.03)
+    while process.poll() is None:  # faster than any key, because it may hit any moment
+        with contextlib.suppress(PermissionError):  # it has just ended
+            os.killpg(process.pid, signal.SIGINT)
+        time.sleep(0.002)
     rest = process.stdout.read()
     process.stdout.close()
     assert process.returncode == 130
@@ -226,7 +228,9 @@ def test_holding_ctrl_c_down_is_like_pressing_it_once() -> None:
 def test_a_replay_that_was_stopped_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
     assert rollama("run", "wave", "--times", "1").exit_code == 0
     monkeypatch.setattr("rollama.runtime.run.replay", lambda *_, stop, **__: stop.set())
+    before = signal.getsignal(signal.SIGINT)
     done = rollama("replay", "1")
+    signal.signal(signal.SIGINT, before)
     assert (done.exit_code, "It worked" in done.output) == (130, False)
 
 
