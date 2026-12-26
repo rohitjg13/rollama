@@ -18,6 +18,9 @@ from rollama.schemas.skill import FailureCode
 
 VERSION = 1
 
+# How far above a thing the hand stops before it comes straight down, unless the skill says so.
+HOVER = 0.06
+
 # Far larger than any real message. A line longer than this is a fault, not a message.
 MAX_LINE = 1024 * 1024
 
@@ -131,8 +134,11 @@ class PlanGrasp(Request[Grasp]):
 
 
 class CanReach(Request[bool]):
+    """Whether the arm can be there and, if `above` is given, come straight down on it."""
+
     ask: Literal["arm.can_reach"] = "arm.can_reach"
     pose: Pose
+    above: Annotated[float, Field(ge=0)] = 0
 
 
 class Move(Request[None]):
@@ -220,6 +226,7 @@ class Answer(Message):
 
 class BuildScene(Message):
     job: Literal["scene"] = "scene"
+    file: str
     seed: int
     params: dict[str, ParamValue]
 

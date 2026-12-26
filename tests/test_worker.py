@@ -189,8 +189,13 @@ def test_a_frozen_skill_runs_out_of_patience(run: Run) -> None:
 
 def test_stop_works_while_the_skill_is_thinking(run: Run) -> None:
     pressed = time.monotonic() + 1.5
+
+    def stop() -> None:
+        if time.monotonic() > pressed:
+            raise Refused("stopped_by_user", "You stopped it.")
+
     with pytest.raises(Refused) as caught:
-        run("time.sleep(60)", stopped=lambda: time.monotonic() > pressed)
+        run("time.sleep(60)", check=stop)
     assert caught.value.code == "stopped_by_user"
     assert time.monotonic() - pressed < 0.1
 
@@ -236,7 +241,9 @@ def test_a_scene_comes_back_as_data(tmp_path: Path, runtime: FakeRuntime) -> Non
     )
     with Worker(tmp_path) as worker:
         worker.hello()
-        ending = worker.do(protocol.BuildScene(seed=1, params={"object": "red cube"}), runtime)
+        ending = worker.do(
+            protocol.BuildScene(file="scene.py", seed=1, params={"object": "red cube"}), runtime
+        )
     assert isinstance(ending, protocol.SceneBuilt)
     cube, block = ending.objects
     assert (cube.name, cube.position) == ("red cube 1", (0.2, 0.1, 0.0125))

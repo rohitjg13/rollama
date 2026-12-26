@@ -1,7 +1,9 @@
 """A skill's process, as the runtime sees it. Expect anything from it."""
 
 import contextlib
+import os
 import queue
+import signal
 import subprocess
 import sys
 import tempfile
@@ -44,6 +46,9 @@ class Worker:
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=output,
+                # Ctrl+C in a terminal goes to every process there. This one mustn't get it, because
+                # only the runtime decides how a run ends.
+                start_new_session=True,
             )
         self._inbox = cast(BinaryIO, self._process.stdin)
         self._outbox = cast(BinaryIO, self._process.stdout)
@@ -62,11 +67,10 @@ class Worker:
             if message is None or isinstance(message, Exception):
                 return
 
-    def _next(self, patience: float, stopped: Callable[[], bool]) -> dict[str, Any]:
+    def _next(self, patience: float, check: Callable[[], None]) -> dict[str, Any]:
         deadline = time.monotonic() + patience
         while True:
-            if stopped():
-                raise Refused("stopped_by_user", "Stopped.")
+            check()
             try:
                 message = self._messages.get(timeout=LOOK_UP)
             except queue.Empty:
@@ -90,7 +94,7 @@ class Worker:
 
     def hello(self, patience: float = 20) -> None:
         """Wait until the process is ready."""
-        message = self._next(patience, lambda: False)
+        message = self._next(patience, lambda: None)
         if message != protocol.Hello(protocol=protocol.VERSION).model_dump():
             raise WorkerFailed(
                 "The skill was installed with a different version of rollama. Install it again."
@@ -101,17 +105,18 @@ class Worker:
         job: protocol.BuildScene | protocol.RunSkill,
         handle: Handler,
         patience: float = 30,
-        stopped: Callable[[], bool] = lambda: False,
+        check: Callable[[], None] = lambda: None,
     ) -> AnyEnding:
         """Give the worker a job, and answer what it asks until the job is done.
 
-        `handle` returns the answer to a request, or raises Refused. `patience` is how long, in
-        seconds, the skill may think without asking for anything. Raises Refused if that runs out or
-        the user stops the run, and WorkerFailed if the process breaks.
+        `handle` returns the answer to a request, or raises Refused, which the skill gets to hear.
+        `patience` is how long, in seconds, the skill may think without asking for anything. While
+        it thinks, `check` is called again and again, and ends the job by raising an exception.
+        Raises Refused if the patience runs out, and WorkerFailed if the process breaks.
         """
         self._send(job)
         while True:
-            message = self._next(patience, stopped)
+            message = self._next(patience, check)
             try:
                 if "done" in message:
                     ending = protocol.ENDING.validate_python(message)
@@ -142,7 +147,10 @@ class Worker:
         try:
             self._process.wait(timeout=0.5)
         except subprocess.TimeoutExpired:
-            self._process.kill()
+            if sys.platform == "win32":
+                self._process.kill()
+            else:
+                os.killpg(self._process.pid, signal.SIGKILL)  # and whatever it has started
             self._process.wait()
         self._listener.join(timeout=1)
         if not self._listener.is_alive():

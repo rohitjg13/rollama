@@ -65,7 +65,7 @@ def _load(folder: Path, file: str, kind: str) -> Callable[..., Any]:
 def _do(job: protocol.BuildScene | protocol.RunSkill, runtime: Runtime, folder: Path) -> Any:
     if isinstance(job, protocol.BuildScene):
         world = sdk.World(runtime, job.seed)
-        _load(folder, "scene.py", "scene")(world, **job.params)
+        _load(folder, job.file, "scene")(world, **job.params)
         return protocol.SceneBuilt(objects=tuple(world.objects))
     function = _load(folder, "skill.py", "skill")
     try:

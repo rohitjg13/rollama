@@ -57,7 +57,9 @@ class Arm:
         return self._ask(protocol.WhereIsTool())
 
     def can_reach(self, target: Pose | Grasp) -> bool:
-        return self._ask(protocol.CanReach(pose=_pose(target)))
+        """For a grasp, the arm must also be able to come down on it from above."""
+        above = protocol.HOVER if isinstance(target, Grasp) else 0
+        return self._ask(protocol.CanReach(pose=_pose(target), above=above))
 
     def move_to(self, target: Pose | Grasp, speed: float = 0.5) -> None:
         """Go there. The arm goes straight to a grasp, so that it doesn't knock the object over."""
@@ -68,13 +70,16 @@ class Arm:
         """Go there in a straight line."""
         self._ask(protocol.Move(pose=_pose(target), speed=speed, straight=True))
 
-    def move_above(self, target: Pose | Grasp, speed: float = 0.5, height: float = 0.06) -> None:
+    def move_above(
+        self, target: Pose | Grasp, speed: float = 0.5, height: float = protocol.HOVER
+    ) -> None:
         """Go to a point above it. The gripper may tilt here if that helps the arm reach."""
         self._ask(protocol.Move(pose=_pose(target), above=height, speed=speed))
 
     def lift(self, height: float, speed: float = 0.5) -> None:
-        """Go straight up."""
-        self.move_line(self.pose.moved(z=height), speed)
+        """Go straight up. The gripper may tilt on the way if the arm can't avoid it."""
+        x, y, z = self.pose.position
+        self.move_line(Pose(position=(x, y, z + height)), speed)
 
     def home(self, speed: float = 0.5) -> None:
         self._ask(protocol.GoHome(speed=speed))
