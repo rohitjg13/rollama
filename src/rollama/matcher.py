@@ -5,6 +5,7 @@ from this file.
 """
 
 import math
+import os
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -81,8 +82,7 @@ def level(checks: list[Check], real: Trials) -> Level:
 
 def compare(skill: Skill, planner: Planner) -> list[Check]:
     """Everything the skill needs, with what is missing first."""
-    # ponytail: `requires.compute` isn't compared yet. Learned skills are the first to need it.
-    checks = [_joints(skill, planner)]
+    checks = [_joints(skill, planner), *_computer(skill)]
     if isinstance(skill, LearnedSkill):
         checks.append(Check("model", False, "is a neural network, and those can't run yet"))
     if sdk.VERSION not in SpecifierSet(skill.sdk):
@@ -102,6 +102,18 @@ def compare(skill: Skill, planner: Planner) -> list[Check]:
 def _joints(skill: Skill, planner: Planner) -> Check:
     has, needs = len(planner.robot.profile.joints), skill.requires.min_joints
     return Check("joints", has >= needs, f"{has} (needs {needs})")
+
+
+def _computer(skill: Skill) -> list[Check]:
+    """Only what is missing. Hardly any skill needs more than what every computer has."""
+    needs, found = skill.requires.compute, []
+    if needs.gpu == "required":
+        found.append(Check("gpu", False, "can't be used yet (needs one)"))
+    if hasattr(os, "sysconf"):  # not on Windows
+        has = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1e9
+        if has < needs.ram_gb:
+            found.append(Check("memory", False, f"{has:.0f} GB (needs {needs.ram_gb:g} GB)"))
+    return found
 
 
 def _gripper(skill: Skill, planner: Planner) -> Check:

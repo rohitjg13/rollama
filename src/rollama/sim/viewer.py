@@ -19,7 +19,7 @@ from rollama.sim import Simulation, scene
 from rollama.types import TICK
 
 # How long to wait for the browser. After that the run starts anyway.
-PATIENCE = 15.0
+PATIENCE = 8.0
 
 
 class LiveView:

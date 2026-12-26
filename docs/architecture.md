@@ -69,9 +69,9 @@ and stops on invalid numbers, sudden jumps, lost communication, stale images and
 All control happens in one function, the tick: read the state, interpolate, check safety, send. It
 covers 20 ms. Only its caller changes:
 
-- **Real time** (a real arm, or a simulation someone is watching): a thread calls it 50 times a second.
+- **Real time** (a real arm): a thread calls it 50 times a second.
   It keeps going while the skill thinks, and holds position when nothing new arrives.
-- **Lockstep** (tests): ticks run only while a skill waits for a movement, as fast as the computer
+- **Lockstep** (simulations): ticks run only while a skill waits for a movement, as fast as the computer
   allows. No clock is involved, so the same seed gives exactly the same run.
 
 Tests therefore exercise the code that drives real arms, not a copy of it.

@@ -67,15 +67,23 @@ def _load(folder: Path, file: str, kind: str) -> Callable[..., Any]:
 def _do(job: protocol.BuildScene | protocol.RunSkill, runtime: Runtime, folder: Path) -> Any:
     if isinstance(job, protocol.BuildScene):
         world = sdk.World(runtime, job.seed)
-        _load(folder, job.file, "scene")(world, **job.params)
+        try:
+            _load(folder, job.file, "scene")(world, **job.params)
+        except sdk.Refused as refused:
+            return _failed(refused)
         return protocol.SceneBuilt(objects=tuple(world.objects))
     function = _load(folder, "skill.py", "skill")
     try:
         result = function(sdk.Context(runtime, job.robot), **job.params)
     except sdk.Refused as refused:
-        result = protocol.Result(success=False, code=refused.code, message=str(refused))
+        return _failed(refused)
     if not isinstance(result, protocol.Result):
         raise TypeError(f"The skill returned {type(result).__name__}, not a Result.")
+    return protocol.SkillFinished(result=result)
+
+
+def _failed(refused: sdk.Refused) -> protocol.SkillFinished:
+    result = protocol.Result(success=False, code=refused.code, message=str(refused))
     return protocol.SkillFinished(result=result)
 
 

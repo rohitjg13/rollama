@@ -81,9 +81,10 @@ def run(
         typer.echo(ended.model_dump_json(indent=1))
     else:
         say("")
-        typer.echo(words.ending(ended))
-        say(f"It took {ended.seconds:.1f} seconds. {_only_simulated(skill, robot)}")
-        say(f"See it again with `{APP_NAME} replay {ended.id}`.")
+        typer.echo(("In simulation: " if quiet else "") + words.ending(ended))
+        if not ended.invalid:
+            say(f"It took {ended.seconds:.1f} seconds. {_only_simulated(skill, robot)}")
+            say(f"See it again with `{APP_NAME} replay {ended.id}`.")
     raise typer.Exit(words.exit_code(ended.result))
 
 
@@ -144,16 +145,20 @@ def test(
         how += ", true positions" if true_positions else ", seen by camera"
     say(f"\n{skill.name} on {robot.profile.display_name}, {how}: {words.count(runs)}")
     say(_only_simulated(skill, robot))
-    raise typer.Exit(words.STOPPED if stop.is_set() else words.WORKED)
+    if stop.is_set():
+        raise typer.Exit(words.STOPPED)
+    raise typer.Exit(words.FAILED if all(ended.invalid for ended in runs) else words.WORKED)
 
 
 def demo(arm: str, *, headless: bool) -> None:
     robot = _arm(arm)
     codes = []
+    for name in dict.fromkeys(name for name, _, _ in DEMO):
+        _refuse_unless_it_fits(library.skill(name)[1], robot, _nothing)
+    typer.echo("This is a simulation, so nothing real moves.")
     with _stoppable() as stop, _live(not headless, typer.echo) as show:
         for name, params, seed in DEMO:
             folder, skill = library.skill(name)
-            _refuse_unless_it_fits(skill, robot, _nothing)
             chosen = " ".join(f'--{key} "{value}"' for key, value in params.items())
             typer.echo(f"\n{APP_NAME} run {name} {chosen}")
             ended = runtime.simulate(
@@ -171,7 +176,7 @@ def demo(arm: str, *, headless: bool) -> None:
             codes.append(words.exit_code(ended.result))
             if stop.is_set():
                 raise typer.Exit(words.STOPPED)
-    typer.echo("\nThat was a simulation. Now you, with a new scene every time:")
+    typer.echo("\nNow you, with a new scene every time:")
     typer.echo(f'\n  {APP_NAME} run pick-cube --object "green cube"')
     raise typer.Exit(max(codes))
 
@@ -204,6 +209,8 @@ def check(name: str, arm: str, *, json: bool) -> None:
         typer.echo(words.table(checks))
         if level is Level.UNTESTED:
             typer.echo("It has what the skill needs, but nobody has tried it on a real one.")
+        if skill.setup and level is not Level.NOT_COMPATIBLE:
+            typer.echo(f"Before you run it on a real arm: {skill.setup.text}")
     raise typer.Exit(words.NOT_COMPATIBLE if level is Level.NOT_COMPATIBLE else words.WORKED)
 
 

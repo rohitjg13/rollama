@@ -221,11 +221,39 @@ def test_ctrl_c_ends_a_test_and_what_it_cut_short_does_not_count() -> None:
     assert re.search(r"simulated: (\d+) of \1 \(100%", rollama("logs").output)
 
 
-def test_the_demo_runs_its_skills_unless_one_does_not_fit() -> None:
+def test_the_demo_shows_nothing_if_a_part_of_it_does_not_fit() -> None:
     done = rollama("demo")
     assert done.exit_code == 3
-    assert "It worked." in done.output  # wave
     assert "can't work straight down beyond 27 cm" in done.output  # pick-cube
+    assert "It worked." not in done.output  # wave would fit
+
+
+def test_even_the_shortest_answer_says_that_it_was_a_simulation() -> None:
+    done = rollama("run", "wave", "--times", "1", "--quiet")
+    assert done.output == "In simulation: It worked.\n"
+
+
+def test_what_never_started_is_no_failure_of_the_skill(tmp_path: Path) -> None:
+    path = changed_skill(
+        tmp_path,
+        "pick-cube",
+        SHORTER,
+        file="skill.yaml",
+    )
+    done = rollama("run", path, "--object", "red mug", "--headless")
+    assert done.exit_code == 1
+    assert "It didn't work. I can't look for \"red mug\" yet." in done.output
+    assert "replay" not in done.output
+    done = rollama("test", path, "--object", "red mug", "--trials", "2")
+    assert done.exit_code == 1
+    assert "no trials, 2 left out" in done.output
+
+
+def test_check_says_what_to_put_on_the_table(tmp_path: Path) -> None:
+    path = changed_skill(tmp_path, "pick-cube", SHORTER, file="skill.yaml")
+    assert (
+        "Before you run it on a real arm: Put a cube of 2 to 3 cm" in rollama("check", path).output
+    )
 
 
 def test_every_command_speaks_json() -> None:

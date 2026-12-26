@@ -176,9 +176,12 @@ class World:
 
     def place(self, description: str, size: float = 0.025) -> protocol.SceneObject:
         """Put something, such as a `red cube`, at a random spot that this arm can work at."""
-        from rollama.objects import BLOCK_LENGTH, parse
+        from rollama.objects import BLOCK_LENGTH, UnknownThing, parse
 
-        thing = parse(description)
+        try:
+            thing = parse(description)
+        except UnknownThing as error:
+            raise Refused("object_not_found", str(error)) from None
         length = size * BLOCK_LENGTH if thing.shape == "block" else size
         spot = self._ask(protocol.FindSpot(size=(length, size, size)))
         placed = protocol.SceneObject(

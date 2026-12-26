@@ -34,5 +34,12 @@ def test_the_name_is_written_in_one_place() -> None:
     assert found == {APP_NAME, f"{APP_NAME}.worker"}
 
 
+def test_help_does_not_wait_for_the_simulator() -> None:
+    """Or it would take seconds to appear."""
+    code = "import sys, rollama.cli; print({'mujoco', 'numpy', 'cv2'} & set(sys.modules))"
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert done.stdout.strip() == "set()", done.stderr
+
+
 def test_unknown_option_is_wrong_usage() -> None:
     assert rollama("--no-such-option").returncode == 2

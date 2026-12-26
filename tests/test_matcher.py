@@ -7,6 +7,7 @@ from rollama import library
 from rollama.matcher import Check, Level, Trials, compare, level
 from rollama.robot import Robot
 from rollama.runtime.run import planner_for
+from rollama.schemas.skill import Compute
 from test_schemas import LEARNED
 
 FITS = [Check("joints", True, "5 (needs 5)")]
@@ -75,6 +76,19 @@ def test_what_is_missing_comes_first_and_says_what_is_needed(
     assert (missing.name, missing.ok) == (name, False)
     assert text in missing.text
     assert all(check.ok for check in others)
+
+
+def test_a_computer_that_is_too_small_is_refused(sketch: Robot) -> None:
+    _, wants = library.skill("wave")
+    more = wants.model_copy(
+        update={
+            "requires": wants.requires.model_copy(
+                update={"compute": Compute(ram_gb=4000, gpu="required")}
+            )
+        }
+    )
+    checks = compare(more, planner_for(sketch, more))
+    assert {check.name for check in checks if not check.ok} == {"memory", "gpu"}
 
 
 def test_a_learned_skill_is_refused_for_now(sketch: Robot, tmp_path: Path) -> None:

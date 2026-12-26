@@ -38,6 +38,7 @@ def start(**changes: Any) -> Recording:
         "skill_hash": "abc",
         "arm": "sketch",
         "arm_name": "Sketch",
+        "arm_model": "sketch",
         "profile_version": "1.0.0",
         "simulated": True,
         "seed": 7,

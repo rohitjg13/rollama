@@ -164,6 +164,14 @@ def test_it_says_what_is_in_the_way(bench: Bench) -> None:
     assert bench.controller.state.time - before < 0.1  # it never set off
 
 
+def test_a_skill_sees_through_the_camera(bench: Bench) -> None:
+    """And isn't told where things are, which the simulation knows. Its numbers depend on that."""
+    session = cast(Any, bench.session)
+    session._true_positions, session._cameras = False, {"front": OldCamera()}
+    with pytest.raises(Refused, match="The front camera's last picture is"):
+        bench.ask(protocol.Find(description="red cube"))
+
+
 def test_an_arm_that_cannot_feel_says_so(bench: Bench) -> None:
     session = cast(Any, bench.session)
     session._simulation = None  # a real arm, where nobody can look up the truth

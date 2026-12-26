@@ -38,6 +38,7 @@ class Run(Message):
     skill_hash: str
     arm: str  # its name, or the path of its profile
     arm_name: str  # as people know it
+    arm_model: str  # which kind of arm it is, for comparing runs on several of them
     profile_version: str
     simulated: bool
     seed: int
@@ -80,7 +81,12 @@ class Recording:
         self._write(",".join(measured + targets))
 
     def finish(
-        self, result: Result, seconds: float, trace: str, objects: Sequence[SceneObject]
+        self,
+        result: Result,
+        seconds: float,
+        trace: str,
+        objects: Sequence[SceneObject],
+        invalid: str = "",
     ) -> Run:
         if self._motion:
             self._motion.close()
@@ -89,6 +95,7 @@ class Recording:
                 "result": result,
                 "seconds": round(seconds, 2),
                 "trace": trace,
+                "invalid": invalid,
                 "objects": tuple(objects),
                 "events": tuple(self._events),
             }

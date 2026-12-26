@@ -1,5 +1,7 @@
+import contextlib
 import gc
 import json
+import socket
 import urllib.request
 import weakref
 from collections.abc import Iterator
@@ -217,6 +219,12 @@ def test_the_live_page_is_private_and_changes_nothing(
         (address,) = addresses
         with urllib.request.urlopen(address, timeout=5) as page:  # noqa: S310 - our own page
             assert page.status == 200
+        # Nobody else on the network can open it. Asking for the way there sends nothing.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as way, contextlib.suppress(OSError):
+            way.connect(("192.0.2.1", 9))
+            door = way.getsockname()[0], int(address.rpartition(":")[2])
+            with pytest.raises(OSError, match=r"refused|timed out"):
+                socket.create_connection(door, timeout=2).close()
         move(simulation, sketch.home + 0.2, 0, ticks=10)
     alone = Simulation(sketch, THINGS, seed=1)
     alone.connect()

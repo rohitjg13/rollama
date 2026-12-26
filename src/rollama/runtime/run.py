@@ -85,6 +85,7 @@ def simulate(
             skill_hash=library.fingerprint(folder),
             arm=arm,
             arm_name=robot.profile.display_name,
+            arm_model=robot.profile.model,
             profile_version=robot.profile.profile_version,
             simulated=True,
             seed=options.seed,
@@ -102,7 +103,7 @@ def simulate(
 
     planner = planner_for(robot, skill)
     things: Sequence[SceneObject] = ()
-    seconds, trace = 0.0, ""
+    seconds, trace, tried = 0.0, "", False
     try:
         with Worker(folder) as worker:
             worker.hello()
@@ -135,6 +136,7 @@ def simulate(
                         job = protocol.RunSkill(
                             params=dict(params), robot=_facts(planner, simulation)
                         )
+                        tried = True
                         result, trace = _perform(worker, job, session, controller)
                         seconds = controller.state.time - began
                         # The gripper stays as the skill left it, so that nothing falls.
@@ -147,7 +149,9 @@ def simulate(
         result = Result(success=False, code=error.code, message=str(error))
     except WorkerFailed as error:
         result = Result(success=False, message=str(error))
-    return recording.finish(result, seconds, trace, things)
+    # If the skill never got its turn, this says nothing about how well it works.
+    invalid = "" if tried else f"It never started. {result.message}"
+    return recording.finish(result, seconds, trace, things, invalid)
 
 
 def replay(
@@ -238,7 +242,8 @@ def _set_the_table(
     ending = worker.do(job, answer, check=check)
     if isinstance(ending, protocol.Crashed):
         raise WorkerFailed(f"The skill couldn't set the table. {ending.error}")
-    assert isinstance(ending, protocol.SceneBuilt)  # noqa: S101
+    if isinstance(ending, protocol.SkillFinished):  # it was refused something
+        raise Refused(ending.result.code or "hardware_fault", ending.result.message)
     return ending.objects
 
 
