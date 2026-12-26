@@ -10,7 +10,8 @@ It describes the whole design, and only part of that exists:
 | The worker process, its messages and the SDK | Built |
 | Simulated arms, cameras and the live view | Built |
 | Kinematics and smooth movements | Built |
-| Safety layer, vision, runtime, commands | Being built |
+| Finding coloured objects in a camera image | Built |
+| Safety layer, runtime, commands | Being built |
 | Real arms, firmware, calibration, learned skills, registry | Planned |
 
 ## The core rule
