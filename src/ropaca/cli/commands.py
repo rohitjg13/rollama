@@ -198,7 +198,7 @@ def list_skills(arm: str, *, json: bool) -> None:
     found = []
     for name in library.skills():
         _, skill = library.skill(name)
-        checks = matcher.compare(skill, runtime.planner_for(robot, skill))
+        checks = _compare(robot, skill)
         found.append((skill, checks))
     if json:
         typer.echo(_json([{"name": s.name, "version": s.version, **_fit(c)} for s, c in found]))
@@ -212,7 +212,7 @@ def list_skills(arm: str, *, json: bool) -> None:
 def check(name: str, arm: str, *, json: bool) -> None:
     robot = _arm(arm)
     _, skill = _skill(name)
-    checks = matcher.compare(skill, runtime.planner_for(robot, skill))
+    checks = _compare(robot, skill)
     level = matcher.level(checks, Trials(0, 0))
     if json:
         typer.echo(_json({"skill": skill.name, "arm": arm, **_fit(checks)}))
@@ -279,6 +279,13 @@ def _arm(name: str) -> Robot:
         raise words.stop(str(error), words.WRONG_USAGE) from None
 
 
+def _compare(robot: Robot, skill: Skill) -> list[matcher.Check]:
+    try:
+        return matcher.compare(skill, runtime.planner_for(robot, skill))
+    except FileError as error:  # some mistakes in a profile only show once the arm is built
+        raise words.stop(str(error), words.WRONG_USAGE) from None
+
+
 def _skill(name: str) -> tuple[Path, Skill]:
     try:
         return library.skill(name)
@@ -307,7 +314,7 @@ def _refuse_unless_it_fits(skill: Skill, robot: Robot, say: Callable[[str], None
             f"{skill.name} can't be simulated. It needs a real arm, and none is set up.",
             words.NOT_COMPATIBLE,
         )
-    checks = matcher.compare(skill, runtime.planner_for(robot, skill))
+    checks = _compare(robot, skill)
     level = matcher.level(checks, Trials(0, 0))
     summary = words.headline(skill.name, robot.profile.display_name, level)
     summary += "\n" + words.table(checks)

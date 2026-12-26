@@ -6,6 +6,7 @@ import mujoco
 import numpy as np
 
 from ropaca.robot import PREFIX, TOOL, Robot
+from ropaca.schemas import FileError
 from ropaca.types import Array
 
 # How far apart things stay, in metres. If a joint is one degree off, the hand of an ordinary arm is
@@ -17,6 +18,10 @@ HAND_TABLE_MARGIN = 0.002
 # Two parts that share a joint are drawn close together there, or even inside each other. If they
 # are this close at home, they meet by design, and the joint's own limits have to do the rest.
 JOINED = 0.010
+
+# Other parts can meet by design too, such as a base and what turns right above it. They are too
+# close in every posture. This many are tried to find out.
+POSTURES = 200
 
 # Numbers that should be equal can differ by this much after a calculation.
 ROUNDING = 1e-9
@@ -41,9 +46,10 @@ class Obstacles:
         self.tool: int = self.model.site(TOOL).id
         self._data = mujoco.MjData(self.model)
         if why := self(robot.home, 0):
-            raise ValueError(
-                f"The arm's home pose isn't safe, because {why}. Correct `home_deg`, the workspace "
-                "or the geometry in its profile."
+            raise robot.mistake(
+                "joints",
+                problem=f"The arm's home pose isn't safe, because {why}.",
+                fix="Correct `home_deg`, the workspace or the geometry.",
             )
 
     def __call__(self, joints: Array, gripper: float) -> str | None:
@@ -150,9 +156,9 @@ class Obstacles:
             part = int(model.body_weldid[model.jnt_bodyid[joint]])
             if part not in there:
                 name = model.joint(joint).name.removeprefix(PREFIX)
-                raise ValueError(_shapeless(f"The part that `{name}` moves"))
+                raise self._shapeless(f"The part that `{name}` moves")
         if 0 not in there:
-            raise ValueError(_shapeless("The base"))
+            raise self._shapeless("The base")
         return shapes
 
     def _margin(self, model: mujoco.MjModel, data: mujoco.MjData, a: int, b: int) -> float:
@@ -165,16 +171,28 @@ class Obstacles:
         if share_a_joint and mujoco.mj_geomDistance(model, data, a, b, JOINED, None) < JOINED:
             return 0
         if model.geom(TABLE).id not in (a, b):
-            return SELF_MARGIN
+            return 0 if self._always_close(model, a, b) else SELF_MARGIN
         return HAND_TABLE_MARGIN if far in self._hand else TABLE_MARGIN
+
+    def _always_close(self, model: mujoco.MjModel, a: int, b: int) -> bool:
+        data, home = mujoco.MjData(model), self.robot.home
+        low, high = self.robot.limits.T
+        others = np.random.default_rng(0).uniform(low, high, (POSTURES, len(home)))
+        for joints in (home, *others):  # for almost all pairs, home is enough
+            data.qpos[:] = self.robot.qpos(joints, 0)
+            mujoco.mj_kinematics(model, data)
+            if mujoco.mj_geomDistance(model, data, a, b, SELF_MARGIN, None) >= SELF_MARGIN:
+                return False
+        return True
+
+    def _shapeless(self, part: str) -> FileError:
+        return self.robot.mistake(
+            "geometry",
+            "file",
+            problem=f"{part} has no solid shape, so nothing would keep it from hitting things.",
+            fix="Give it a collision shape. A simple box or capsule will do.",
+        )
 
 
 def _plain(name: str) -> str:
     return name.replace("_", " ")
-
-
-def _shapeless(part: str) -> str:
-    return (
-        f"{part} has no solid shape in the arm's geometry file, so nothing would keep it from "
-        "hitting things. Give it a collision shape. A simple box or capsule will do."
-    )

@@ -19,6 +19,7 @@ from ropaca import recorder
 from ropaca.cli import app
 from ropaca.cli.commands import AGAIN
 from ropaca.schemas.skill import RESERVED_OPTIONS
+from test_robot import copy
 
 SKETCH = str(Path(__file__).parent / "arms/sketch")
 
@@ -103,6 +104,15 @@ def test_wrong_words_get_a_useful_answer(words: list[str], code: int, says: str)
     done = ropaca(*words)
     assert done.exit_code == code, done.output
     assert says in done.output
+
+
+def test_a_mistake_in_a_profile_that_shows_late_is_explained(tmp_path: Path) -> None:
+    arm = copy(tmp_path, ("[-60, 100],", "[-60, 100], home_deg: 90,")).parent
+    for words in (["check", "wave"], ["list"], ["run", "wave"], ["test", "wave"]):
+        done = ropaca(*words, "--arm", str(arm))
+        assert done.exit_code == 2, done.output
+        assert "Problem: The arm's home pose isn't safe, because the" in done.output
+        assert "Fix:     Correct `home_deg`" in done.output
 
 
 def test_a_skill_that_does_not_fit_never_runs(tmp_path: Path) -> None:

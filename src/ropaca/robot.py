@@ -106,20 +106,21 @@ class Robot:
 
     # --- Reading and checking the geometry ----------------------------------------------------
 
-    def _wrong(self, *field: str | int, problem: str, fix: str) -> FileError:
+    def mistake(self, *field: str | int, problem: str, fix: str) -> FileError:
+        """The error to raise about a field of the profile."""
         return files.mistake_at(self._file, field, problem, fix)
 
     def _read(self) -> mujoco.MjSpec:
         geometry = self.profile.geometry
         path = self._file.parent / geometry.file
         if not path.is_file():
-            raise self._wrong(
+            raise self.mistake(
                 "geometry", "file", problem="There is no such file.", fix=f"It should be at {path}."
             )
         try:
             spec = mujoco.MjSpec.from_file(str(path))
         except ValueError as error:
-            raise self._wrong(
+            raise self.mistake(
                 "geometry",
                 "file",
                 problem=f"MuJoCo can't read this file. {' '.join(str(error).split())}",
@@ -130,7 +131,7 @@ class Robot:
         link = geometry.tool_link
         place = spec.site(link) or spec.body(link)
         if place is None:
-            raise self._wrong(
+            raise self.mistake(
                 "geometry",
                 "tool_link",
                 problem=f"The geometry has no link, body or site called `{link}`.",
@@ -152,7 +153,7 @@ class Robot:
         try:
             model = spec.copy().compile()
         except ValueError as error:
-            raise self._wrong(
+            raise self.mistake(
                 "geometry",
                 "file",
                 problem=f"MuJoCo can't build this arm. {' '.join(str(error).split())}",
@@ -165,14 +166,14 @@ class Robot:
         used[profile.gripper.joint] = ("gripper", "joint")
         for name, where in used.items():
             if name not in known:
-                raise self._wrong(
+                raise self.mistake(
                     *where,
                     problem=f"The geometry has no joint called `{name}`.",
                     fix=f"It has: {', '.join(known)}.",
                 )
         spare = set(known) - set(used) - followers
         if spare:
-            raise self._wrong(
+            raise self.mistake(
                 "joints",
                 problem=f"The geometry also has a joint called `{min(spare)}`.",
                 fix="Add it to the profile, or make it fixed in the geometry file.",
@@ -182,7 +183,7 @@ class Robot:
         for i, joint in enumerate(profile.joints):
             it = model.joint(joint.name)
             if it.type[0] != HINGE:
-                raise self._wrong(
+                raise self.mistake(
                     "joints",
                     i,
                     problem=f"`{joint.name}` slides, and only joints that turn can be used.",
@@ -191,7 +192,7 @@ class Robot:
             self._check_range(model, joint.name, joint.limits, "joints", i, "limits_deg")
             body = int(it.bodyid[0])
             if i and not _hangs_from(model, body, previous):
-                raise self._wrong(
+                raise self.mistake(
                     "joints",
                     i,
                     problem=f"`{joint.name}` doesn't come after `{profile.joints[i - 1].name}`.",
@@ -204,7 +205,7 @@ class Robot:
             unit == "deg" and profile.gripper.open_mm is not None
         ):
             verb = "slides" if unit == "mm" else "turns"
-            raise self._wrong(
+            raise self.mistake(
                 "gripper",
                 problem=f"`{profile.gripper.joint}` {verb}, so its positions are in {unit}.",
                 fix=f"Give `open_{unit}` and `closed_{unit}`.",
@@ -222,7 +223,7 @@ class Robot:
         slack = 1e-4  # the numbers were rounded when they were written down
         if joint.limited[0] and (wanted[0] < low - slack or wanted[1] > high + slack):
             scale, unit = (1000, "mm") if joint.type[0] == SLIDE else (180 / math.pi, "degrees")
-            raise self._wrong(
+            raise self.mistake(
                 *where,
                 problem=f"The geometry only lets `{name}` move from {low * scale:.4g} to "
                 f"{high * scale:.4g} {unit}.",

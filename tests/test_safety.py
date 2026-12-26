@@ -25,6 +25,7 @@ from numpy.typing import NDArray
 from conftest import SKETCH
 from ropaca.robot import TOOL, Robot
 from ropaca.safety import Obstacles, SafetyLayer, SafetyStop, State, WrongState
+from ropaca.schemas import FileError
 from ropaca.sim import Simulation
 from ropaca.types import TICK, Array, JointTargets, RobotInfo, RobotState, StopMode
 from test_robot import copy
@@ -469,7 +470,7 @@ def test_two_boxes_can_be_too_close(tmp_path: Path) -> None:
 def test_a_part_without_a_shape(tmp_path: Path, body: str, part: str) -> None:
     weight = '<inertial pos="0 0 0" mass="1" diaginertia="1 1 1"/>'
     robot = Robot.load(copy(tmp_path, (body, weight), file="arm.xml"))
-    with pytest.raises(ValueError, match=f"{part} has no solid shape"):
+    with pytest.raises(FileError, match=f"{part} has no solid shape"):
         Obstacles(robot)
 
 
@@ -481,8 +482,18 @@ def test_a_part_that_is_only_there_to_look_at_still_counts(tmp_path: Path, sketc
 
 def test_a_home_pose_that_is_not_safe(tmp_path: Path) -> None:
     robot = Robot.load(copy(tmp_path, ("[-60, 100],", "[-60, 100], home_deg: 90,")))
-    with pytest.raises(ValueError, match=r"home pose isn't safe, because the .+ would touch"):
+    with pytest.raises(FileError, match=r"home pose isn't safe, because the .+ would touch"):
         Obstacles(robot)
+
+
+def test_parts_that_are_always_close_are_meant_to_be(tmp_path: Path) -> None:
+    """This wheel turns with the upper arm, 2 mm above the foot, whatever the arm does."""
+    arm = '<geom type="capsule" size="0.014" fromto="0 0 0.01 0 0 0.12"/>'
+    wheel = '<geom type="cylinder" size="0.058" fromto="-0.005 0 0 0.005 0 0"/>'
+    robot = Robot.load(copy(tmp_path, (arm, arm + wheel), file="arm.xml"))
+    assert Obstacles(robot)(robot.home, 0) is None
+    folded = str(Obstacles(robot)(np.radians([0, 0, 80, 0, 0]), 0))
+    assert folded.startswith("the hand would touch")  # everything else still counts
 
 
 # --- Nothing unsafe gets through ------------------------------------------------------------------
