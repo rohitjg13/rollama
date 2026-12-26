@@ -14,6 +14,7 @@ import mujoco
 import numpy as np
 from mujoco.studio import launch_web, messages, plugin, viewer_protocol
 
+from rollama import APP_NAME
 from rollama.sim import Simulation, scene
 from rollama.types import TICK
 
@@ -75,7 +76,7 @@ class LiveView:
                 show()
 
         config = viewer_protocol.ViewerConfig(
-            title="rollama",
+            title=APP_NAME,
             gfx="web",
             private=True,  # or else everyone on the network could open it
             max_spectators=0,

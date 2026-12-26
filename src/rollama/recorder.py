@@ -8,7 +8,7 @@ from typing import Literal, TextIO
 import numpy as np
 from pydantic import AwareDatetime, ValidationError
 
-from rollama import folders
+from rollama import APP_NAME, folders
 from rollama.protocol import Message, ParamValue, Result, SceneObject
 from rollama.types import Array, JointTargets, RobotState
 
@@ -116,9 +116,9 @@ def load(number: int) -> Run:
     try:
         return Run.model_validate_json(file.read_bytes())
     except FileNotFoundError:
-        raise Unreadable(f"There is no run {number}. `rollama logs` lists them.") from None
+        raise Unreadable(f"There is no run {number}. `{APP_NAME} logs` lists them.") from None
     except ValidationError:
-        raise Unreadable(f"{file} is damaged, or from another version of rollama.") from None
+        raise Unreadable(f"{file} is damaged, or from another version of {APP_NAME}.") from None
 
 
 def newest() -> Iterator[Run]:

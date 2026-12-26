@@ -63,5 +63,5 @@ def _find(kind: str, what: str, name: str, file: str) -> Path:
     elif names:
         hint = f"There is: {', '.join(names)}."
     else:
-        hint = "None comes with rollama yet, so give the path of its folder."
+        hint = "None is built in yet, so give the path of its folder."
     raise NotFound(f"There is no {what} called `{name}`. {hint}")

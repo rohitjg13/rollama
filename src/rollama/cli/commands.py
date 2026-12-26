@@ -18,7 +18,7 @@ from typing import Annotated, Any
 
 import typer
 
-from rollama import folders, library, matcher, recorder
+from rollama import APP_NAME, folders, library, matcher, recorder
 from rollama.cli import Arm, Headless, Json, words
 from rollama.library import NotFound
 from rollama.matcher import Level, Trials
@@ -83,7 +83,7 @@ def run(
         say("")
         typer.echo(words.ending(ended))
         say(f"It took {ended.seconds:.1f} seconds. {_only_simulated(skill, robot)}")
-        say(f"See it again with `rollama replay {ended.id}`.")
+        say(f"See it again with `{APP_NAME} replay {ended.id}`.")
     raise typer.Exit(words.exit_code(ended.result))
 
 
@@ -155,7 +155,7 @@ def demo(arm: str, *, headless: bool) -> None:
             folder, skill = library.skill(name)
             _refuse_unless_it_fits(skill, robot, _nothing)
             chosen = " ".join(f'--{key} "{value}"' for key, value in params.items())
-            typer.echo(f"\nrollama run {name} {chosen}")
+            typer.echo(f"\n{APP_NAME} run {name} {chosen}")
             ended = runtime.simulate(
                 arm,
                 robot,
@@ -172,7 +172,7 @@ def demo(arm: str, *, headless: bool) -> None:
             if stop.is_set():
                 raise typer.Exit(words.STOPPED)
     typer.echo("\nThat was a simulation. Now you, with a new scene every time:")
-    typer.echo('\n  rollama run pick-cube --object "green cube"')
+    typer.echo(f'\n  {APP_NAME} run pick-cube --object "green cube"')
     raise typer.Exit(max(codes))
 
 
@@ -401,7 +401,7 @@ def _list_runs(count: int, *, json: bool) -> None:
         typer.echo("[" + ",\n".join(each.model_dump_json() for each in found) + "]")
         return
     if not entries:
-        typer.echo("Nothing has been run yet. Try `rollama demo`.")
+        typer.echo(f"Nothing has been run yet. Try `{APP_NAME} demo`.")
     for runs in reversed(entries):
         last, first = runs[0], runs[-1]
         when = first.started.astimezone().strftime("%d %b %H:%M")

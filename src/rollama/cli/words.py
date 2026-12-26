@@ -4,6 +4,7 @@ import os
 
 import typer
 
+from rollama import APP_NAME
 from rollama.matcher import Check, Level, Trials
 from rollama.protocol import Result
 from rollama.recorder import Run
@@ -23,11 +24,11 @@ EXIT_CODES = {
 ADVICE = {
     "object_not_found": "Check the colour and the shape, and that the camera can see it.",
     "out_of_reach": "Put it nearer to the middle of the arm's range, or use a longer arm.",
-    "grasp_missed": "Watch where the fingers closed: `rollama replay {id}`.",
-    "dropped": "Watch where it slipped: `rollama replay {id}`.",
+    "grasp_missed": "Watch where the fingers closed: `{app} replay {id}`.",
+    "dropped": "Watch where it slipped: `{app} replay {id}`.",
     "collision_risk": "Make room around the arm, or move the object, and try again.",
-    "timeout": "Look at what took so long: `rollama logs {id}`.",
-    "hardware_fault": "Look at what happened: `rollama logs {id}`.",
+    "timeout": "Look at what took so long: `{app} logs {id}`.",
+    "hardware_fault": "Look at what happened: `{app} logs {id}`.",
 }
 
 
@@ -59,10 +60,10 @@ def ending(run: Run) -> str:
     """How a run went, why, and what to do next."""
     result = run.result
     if result is None:
-        return "It never ended. The computer or rollama stopped in the middle of it."
+        return "It never ended. The computer or the program stopped in the middle of it."
     lines = [f"{verdict(result)} {result.message}".strip()]
     if result.success is False and result.code in ADVICE:
-        lines.append(ADVICE[result.code].format(id=run.id))
+        lines.append(ADVICE[result.code].format(app=APP_NAME, id=run.id))
     if run.trace:
         lines.append(f"\n{run.trace.strip()}")
     return "\n".join(lines)

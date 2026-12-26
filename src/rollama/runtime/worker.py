@@ -18,7 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 from pydantic import ValidationError
 
-from rollama import protocol
+from rollama import APP_NAME, protocol
 from rollama.protocol import Refused
 
 # How often to look up from waiting for the skill, to see whether someone pressed stop.
@@ -36,7 +36,7 @@ class Worker:
     """Use as a context manager, so that the process never outlives the run."""
 
     def __init__(self, skill: Path, python: str = sys.executable) -> None:
-        self._folder = tempfile.TemporaryDirectory(prefix="rollama-")
+        self._folder = tempfile.TemporaryDirectory(prefix=f"{APP_NAME}-")
         self._images = Path(self._folder.name, "image")
         self._images.touch()
         self.output = Path(self._folder.name, "output.txt")
@@ -97,7 +97,7 @@ class Worker:
         message = self._next(patience, lambda: None)
         if message != protocol.Hello(protocol=protocol.VERSION).model_dump():
             raise WorkerFailed(
-                "The skill was installed with a different version of rollama. Install it again."
+                f"The skill was installed with a different version of {APP_NAME}. Install it again."
             )
 
     def do(

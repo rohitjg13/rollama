@@ -185,7 +185,7 @@ class Robot:
                 raise self._wrong(
                     "joints",
                     i,
-                    problem=f"`{joint.name}` slides. rollama can only use arm joints that turn.",
+                    problem=f"`{joint.name}` slides, and only joints that turn can be used.",
                     fix="Choose an arm whose joints all turn, or make this one fixed.",
                 )
             self._check_range(model, joint.name, joint.limits, "joints", i, "limits_deg")

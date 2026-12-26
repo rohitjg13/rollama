@@ -204,7 +204,7 @@ def test_profile_mistakes_are_explained(
 @pytest.mark.parametrize(
     ("before", "after", "line", "expected"),
     [
-        ("  speed: {type", "  sim: {type", 25, "already has an option called `--sim`"),
+        ("  speed: {type", "  sim: {type", 25, "already an option called `--sim`"),
         ("  speed: {type", "  Speed: {type", 25, "can't be the name of an option"),
         ("default: 0.5", "default: 5", 25, "It can't be more than 1"),
         ("default: 0.5, ", "", 25, "no default"),

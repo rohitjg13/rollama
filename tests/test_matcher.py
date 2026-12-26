@@ -81,4 +81,4 @@ def test_a_learned_skill_is_refused_for_now(sketch: Robot, tmp_path: Path) -> No
     (tmp_path / "skill.yaml").write_text(LEARNED)
     _, wants = library.skill(str(tmp_path))
     missing = [check for check in compare(wants, planner_for(sketch, wants)) if not check.ok]
-    assert "can't run one yet" in {check.name: check.text for check in missing}["model"]
+    assert "those can't run yet" in {check.name: check.text for check in missing}["model"]

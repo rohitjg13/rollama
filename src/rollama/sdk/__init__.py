@@ -199,11 +199,11 @@ type SceneFunction = Callable[..., Any]
 
 def skill(function: SkillFunction) -> SkillFunction:
     """Marks the function that `rollama run` calls. A `skill.py` has exactly one."""
-    function.__rollama__ = "skill"  # type: ignore[attr-defined]
+    function._kind = "skill"  # type: ignore[attr-defined]
     return function
 
 
 def scene(function: SceneFunction) -> SceneFunction:
     """Marks the function that sets the table for a simulated run. A `scene.py` has exactly one."""
-    function.__rollama__ = "scene"  # type: ignore[attr-defined]
+    function._kind = "scene"  # type: ignore[attr-defined]
     return function

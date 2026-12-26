@@ -12,13 +12,13 @@ PLANNED = (
     "calibrate", "control", "doctor", "finetune", "flash", "profile", "publish", "pull", "record",
     "report", "rm", "search", "setup", "show", "skill", "stop", "submit", "update",
 )  # fmt: skip
-ROADMAP = "https://github.com/rohitjg13/rollama/blob/main/ROADMAP.md"
+ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
 
 class Commands(TyperGroup):
     def get_command(self, ctx: Any, cmd_name: str) -> Any:
         if cmd_name in PLANNED:
-            typer.echo(f"`rollama {cmd_name}` isn't available yet. See {ROADMAP}", err=True)
+            typer.echo(f"`{APP_NAME} {cmd_name}` isn't available yet. See {ROADMAP}", err=True)
             raise typer.Exit(2)
         return super().get_command(ctx, cmd_name)
 
@@ -49,7 +49,10 @@ for _name, _help in (
     )
 
 Arm = Annotated[
-    str, typer.Option(envvar="ROLLAMA_ARM", help="The arm to use: its name, or a profile's folder.")
+    str,
+    typer.Option(
+        envvar=f"{APP_NAME.upper()}_ARM", help="The arm to use: its name, or a profile's folder."
+    ),
 ]
 Json = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
 Headless = Annotated[bool, typer.Option("--headless", help="Don't open the live view.")]
@@ -119,7 +122,9 @@ def logs(
 
 @app.command()
 def replay(
-    run: Annotated[int, typer.Argument(help="The number of the run. `rollama logs` lists them.")],
+    run: Annotated[
+        int, typer.Argument(help=f"The number of the run. `{APP_NAME} logs` lists them.")
+    ],
     headless: Headless = False,
 ) -> None:
     """Watch a run again, in simulation."""

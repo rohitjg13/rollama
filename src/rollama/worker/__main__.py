@@ -47,13 +47,13 @@ class Runtime:
 
 def _load(folder: Path, file: str, kind: str) -> Callable[..., Any]:
     path = folder / file
-    spec = importlib.util.spec_from_file_location(f"rollama_{kind}", path)
+    spec = importlib.util.spec_from_file_location(kind, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"{file} can't be loaded.")
     module = importlib.util.module_from_spec(spec)
     sys.path.insert(0, str(folder))  # so that a skill can import its own files
     spec.loader.exec_module(module)
-    marked = [f for f in vars(module).values() if getattr(f, "__rollama__", None) == kind]
+    marked = [f for f in vars(module).values() if getattr(f, "_kind", None) == kind]
     if len(marked) != 1:
         raise ImportError(
             f"{file} needs exactly one function marked @{kind}. It has {len(marked)}."

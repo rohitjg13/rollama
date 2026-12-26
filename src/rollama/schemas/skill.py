@@ -222,7 +222,7 @@ class Param(Model):
             )
         if not self.required and self.default is None:
             raise mistake(
-                "This option has no default, so rollama wouldn't know what to use.",
+                "This option isn't required, and it has no default.",
                 "Add a `default`, or `required: true`.",
             )
         if self.default is not None and (wrong := self.check(self.default)):
@@ -333,7 +333,7 @@ class _Skill(Model):
                 )
             if name.replace("_", "-") in RESERVED_OPTIONS:
                 raise mistake(
-                    f"rollama already has an option called `--{name.replace('_', '-')}`.",
+                    f"There is already an option called `--{name.replace('_', '-')}`.",
                     "Choose another name.",
                     "params",
                     name,

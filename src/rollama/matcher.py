@@ -84,7 +84,7 @@ def compare(skill: Skill, planner: Planner) -> list[Check]:
     # ponytail: `requires.compute` isn't compared yet. Learned skills are the first to need it.
     checks = [_joints(skill, planner)]
     if isinstance(skill, LearnedSkill):
-        checks.append(Check("model", False, "is a neural network, and rollama can't run one yet"))
+        checks.append(Check("model", False, "is a neural network, and those can't run yet"))
     if sdk.VERSION not in SpecifierSet(skill.sdk):
         checks.append(Check("sdk", False, f"is version {sdk.VERSION} (needs {skill.sdk})"))
     if skill.requires.gripper:

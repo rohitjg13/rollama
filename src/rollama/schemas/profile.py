@@ -92,10 +92,10 @@ class Geometry(Model):
     ]
     base_offset: Annotated[
         Offset,
-        Field(description="From rollama's base frame to the origin of the model in the file."),
+        Field(description="From the base frame, on the table, to the origin of the model."),
     ] = Offset()
     tool_offset: Annotated[
-        Offset, Field(description="From `tool_link` to rollama's tool frame.")
+        Offset, Field(description="From `tool_link` to the tool frame, between the fingertips.")
     ] = Offset()
 
 
@@ -258,7 +258,7 @@ class Controller(Model):
         Literal["sim", "serial_bus", "firmware"],
         Field(
             description="`sim`: only exists in simulation. `serial_bus`: smart servos. `firmware`: "
-            "hobby servos on a board running rollama's program."
+            "hobby servos on a board with our firmware."
         ),
     ]
     board: Annotated[Literal["esp32"] | None, Field(examples=["esp32"])] = None

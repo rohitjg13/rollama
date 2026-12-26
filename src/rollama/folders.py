@@ -9,7 +9,7 @@ from rollama import APP_NAME
 
 def data() -> Path:
     """The folder that this system has for the data of programs. `ROLLAMA_HOME` replaces it."""
-    if chosen := os.environ.get("ROLLAMA_HOME"):
+    if chosen := os.environ.get(f"{APP_NAME.upper()}_HOME"):
         return Path(chosen).expanduser()
     if sys.platform == "darwin":
         return Path.home() / "Library/Application Support" / APP_NAME

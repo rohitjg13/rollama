@@ -90,7 +90,7 @@
       "additionalProperties": false,
       "properties": {
         "backend": {
-          "description": "`sim`: only exists in simulation. `serial_bus`: smart servos. `firmware`: hobby servos on a board running rollama's program.",
+          "description": "`sim`: only exists in simulation. `serial_bus`: smart servos. `firmware`: hobby servos on a board with our firmware.",
           "enum": [
             "sim",
             "serial_bus",
@@ -156,7 +156,7 @@
               0.0
             ]
           },
-          "description": "From rollama's base frame to the origin of the model in the file."
+          "description": "From the base frame, on the table, to the origin of the model."
         },
         "tool_offset": {
           "$ref": "#/$defs/Offset",
@@ -172,7 +172,7 @@
               0.0
             ]
           },
-          "description": "From `tool_link` to rollama's tool frame."
+          "description": "From `tool_link` to the tool frame, between the fingertips."
         }
       },
       "required": [

@@ -4,7 +4,7 @@ import os
 import sys
 from importlib.metadata import version
 
-# The only place the project's name is written in code, so it can be changed.
+# The only place where the project's name is written, apart from imports, so that it can be changed.
 APP_NAME = "rollama"
 
 __version__ = version(APP_NAME)
