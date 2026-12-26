@@ -149,6 +149,7 @@ class Obstacles:
                 name = f"box {i}"
                 scene.add_mesh(name=name, uservert=(CORNERS * model.geom_size[i]).ravel())
                 shape = shape.parent.add_geom(
+                    scene.default,  # not the arm's own style, which may name a material
                     name=name,
                     type=MESH,
                     meshname=name,

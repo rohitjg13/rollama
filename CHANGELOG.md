@@ -15,6 +15,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - The check gives the right distance for arms that can only point straight down close to the table, such as
   the Hiwonder NexArm. It said 20 cm where 25 cm is possible.
 - A thing that is too low for a hand is refused with the reason. Before, the fingers closed above it.
+- A simulated hand moves with the motor from its own model, also if that motor pulls on both fingers at once.
+  Before, ropaca replaced such a motor with a weaker one, and the hand of the xArm7 never opened.
+- A model whose default style names a material no longer crashes ropaca.
 - An arm is no longer refused because its open hand would hit its own base, if the hand fits when it is
   turned.
 - Arms with six or more joints are no longer refused for places that they can only reach in another posture

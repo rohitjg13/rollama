@@ -524,6 +524,14 @@ def test_parts_that_are_always_close_are_meant_to_be(tmp_path: Path, arm: FakeAr
     assert abs(follow(SafetyLayer(arm, robot), arm, path) - path).max() < 1e-12
 
 
+def test_a_model_whose_style_names_a_material(tmp_path: Path) -> None:
+    style = '<geom density="500" rgba="0.36 0.42 0.50 1"/>'
+    paint = '<asset><material name="white"/></asset></mujoco>'
+    changes = (style, style.replace("/>", ' material="white"/>')), ("</mujoco>", paint)
+    robot = Robot.load(copy(tmp_path, *changes, file="arm.xml"))
+    assert Obstacles(robot)(robot.home, 0) is None
+
+
 def test_parts_that_the_model_says_can_never_touch(tmp_path: Path) -> None:
     rules = "".join(f'<exclude body1="{part}" body2="foot"/>' for part in HAND)
     change = ("<equality>", f"<contact>{rules}</contact><equality>")

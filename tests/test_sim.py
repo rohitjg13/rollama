@@ -146,6 +146,30 @@ def test_an_arm_whose_model_has_motors_that_push(tmp_path: Path) -> None:
     assert simulation.read().joints == pytest.approx(joints, abs=0.005)
 
 
+def test_a_hand_whose_own_motor_pulls_on_both_fingers(tmp_path: Path) -> None:
+    """It is told a number from 0 to 255, and is stronger than the motor that we would add."""
+    hand = """
+      <tendon><fixed name="both">
+        <joint joint="left_finger" coef="0.5"/><joint joint="right_finger" coef="0.5"/>
+      </fixed></tendon>
+      <actuator><general tendon="both" biastype="affine" ctrlrange="0 255" forcerange="-70 70"
+        gainprm="0.025" biasprm="-0.2 -200 -10"/></actuator>
+    </mujoco>"""
+    robot = Robot.load(copy(tmp_path, ("</mujoco>", hand), file="arm.xml"))
+    simulation = Simulation(robot)
+    simulation.connect()
+    simulation.enable()
+    assert simulation.model.actuator(robot.gripper).forcerange[1] == 70
+    for opening in (0.6, 1, 0):
+        move(simulation, robot.home, opening)
+        assert simulation.read().gripper == pytest.approx(opening, abs=0.02)
+    move(simulation, robot.home, 0.5, ticks=5)
+    simulation.stop("hold")
+    assert robot.finger(simulation.read().gripper) * 200 == pytest.approx(
+        0.025 * simulation.data.ctrl[0] - 0.2, abs=0.01
+    )
+
+
 def test_the_simulation_says_so_when_it_breaks_down(simulation: Simulation) -> None:
     simulation.data.qvel[:] = 1e12
     with pytest.raises(RuntimeError, match="broke down"):

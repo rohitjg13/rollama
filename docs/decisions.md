@@ -47,6 +47,11 @@ second, and doesn't run a scene in which something moves by itself.
 is held down repeats itself, and in 16 of 30 tries that interrupted the stopping, so that the simulated
 arm was never told to stop. Now it was told in all 30.
 
+**A simulated hand uses its own motor.** Many models close both fingers with one motor that pulls on a
+tendon and is told a number from 0 to 255. ropaca measures what such a motor reads when the hand is open
+and when it is closed, and works out the number from that. Only if a model has no motor that holds a
+position does ropaca add one, with 10 N at the fingertips.
+
 **The planner checks the whole swing of a finger.** A finger that pivots is lowest halfway. At a
 height where both an open and a closed hand are clear of the table, it can still hit it in between.
 So ropaca looks for the lowest height at which the hand can close completely, and works a little

@@ -146,14 +146,18 @@ def _add_motors(scene: mujoco.MjSpec, robot: Robot) -> None:
     """
     joints = (*robot.joints, robot.gripper)
     missing = set(joints)
-    for motor in list(scene.actuators):
-        holds_position = (
-            motor.trntype == mujoco.mjtTrn.mjTRN_JOINT
-            and motor.biastype == mujoco.mjtBias.mjBIAS_AFFINE
+    # Nothing else on the table has a motor, so these are the arm's, in the same order.
+    for motor, moves_gripper in zip(list(scene.actuators), _moves_gripper(robot), strict=True):
+        joint = robot.gripper if moves_gripper else motor.target
+        holds_position = motor.biastype == mujoco.mjtBias.mjBIAS_AFFINE and (
+            motor.gainprm[0] * motor.biasprm[1] < 0
+            if moves_gripper  # often through a tendon, and told a number from 0 to 255
+            else motor.trntype == mujoco.mjtTrn.mjTRN_JOINT
             and motor.biasprm[1] == -motor.gainprm[0] != 0
         )
-        if holds_position and motor.target in missing:
-            missing.remove(motor.target)
+        if holds_position and joint in missing:
+            missing.remove(joint)
+            motor.name = joint
         else:
             scene.delete(motor)
     if not missing:
@@ -173,6 +177,23 @@ def _add_motors(scene: mujoco.MjSpec, robot: Robot) -> None:
     for body in scene.bodies:
         if body.name != "world" and not body.name.startswith(OBJECT):
             body.gravcomp = 1
+
+
+def _moves_gripper(robot: Robot) -> list[bool]:
+    """Which of the motors in the arm's model open and close its gripper."""
+    closed, opened = (motor_lengths(robot, robot.model, opening) for opening in (0, 1))
+    moves: list[bool] = (abs(opened - closed) > 1e-6).tolist()
+    return moves
+
+
+def motor_lengths(robot: Robot, model: mujoco.MjModel, opening: float) -> Array:
+    """What each motor of a model measures when the arm is at home: an angle, or a length."""
+    data, arm = mujoco.MjData(model), robot.model
+    for i, place in enumerate(robot.qpos(robot.home, opening)):
+        data.joint(arm.joint(i).name).qpos = place
+    mujoco.mj_fwdPosition(model, data)
+    lengths: Array = data.actuator_length
+    return lengths
 
 
 def _finger_length(robot: Robot) -> float:

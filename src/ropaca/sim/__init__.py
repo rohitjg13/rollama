@@ -12,7 +12,7 @@ from ropaca import frames
 from ropaca.protocol import Pose, SceneObject
 from ropaca.robot import Robot
 from ropaca.sim import scene
-from ropaca.types import TICK, JointTargets, Lens, RobotInfo, RobotState, StopMode, View
+from ropaca.types import TICK, Array, JointTargets, Lens, RobotInfo, RobotState, StopMode, View
 
 # A real camera's picture has noise, and ropaca never knows exactly where the camera is. Without
 # these two, results in simulation would look better than they deserve.
@@ -52,9 +52,16 @@ class Simulation:
         self.after_tick: Callable[[], None] = lambda: None
 
         joints = [self.model.joint(name) for name in (*robot.joints, robot.gripper)]
-        driven = list(self.model.actuator_trnid[:, 0])
-        self._motors = [driven.index(joint.id) for joint in joints]
+        self._motors = [self.model.actuator(joint.name).id for joint in joints]
         self._places = [joint.qposadr[0] for joint in joints]
+        # What the gripper's motor has to be told so that it rests closed, and open.
+        motor = self.model.actuator(robot.gripper)
+        offset, slope = motor.biasprm[:2]
+        self._closed, self._open = (
+            -(offset + slope * scene.motor_lengths(robot, self.model, opening)[motor.id])
+            / motor.gainprm[0]
+            for opening in (0, 1)
+        )
         self._renderers: dict[tuple[int, int], mujoco.Renderer] = {}
 
     # --- Backend ---
@@ -78,7 +85,7 @@ class Simulation:
         return RobotState(self.data.time, np.array(joints), self.robot.opening(finger))
 
     def write(self, targets: JointTargets) -> None:
-        self.data.ctrl[self._motors] = [*targets.joints, self.robot.finger(targets.gripper)]
+        self._tell(targets.joints, targets.gripper)
         mujoco.mj_step(self.model, self.data, nstep=round(TICK / scene.STEP))
         if any(self.data.warning[kind].number for kind in BROKEN):
             raise RuntimeError("The simulation broke down: something in it moved impossibly fast.")
@@ -94,7 +101,12 @@ class Simulation:
         self._renderers.clear()
 
     def _hold(self) -> None:
-        self.data.ctrl[self._motors] = self.data.qpos[self._places]
+        now = self.read()
+        self._tell(now.joints, now.gripper)
+
+    def _tell(self, joints: Array, opening: float) -> None:
+        gripper = self._closed + opening * (self._open - self._closed)
+        self.data.ctrl[self._motors] = [*joints, gripper]
 
     # --- What only a simulation can do ---
 
