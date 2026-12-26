@@ -19,7 +19,7 @@ SKETCH = Path(__file__).parent / "arms/sketch/profile.yaml"
 hypothesis.settings.register_profile("ropaca", deadline=None)
 hypothesis.settings.load_profile("ropaca")
 
-# The sketch arm can work straight down as far as 27 cm, and pick-cube asks for 30.
+# The sketch arm can work straight down as far as 28 cm, and pick-cube asks for 30.
 SHORTER = ("radius_mm: [170, 300]", "radius_mm: [170, 250]")
 
 

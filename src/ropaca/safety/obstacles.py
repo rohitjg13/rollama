@@ -9,19 +9,18 @@ from ropaca.robot import PREFIX, TOOL, Robot
 from ropaca.schemas import FileError
 from ropaca.types import Array
 
-# How far apart things stay, in metres. If a joint is one degree off, the hand of an ordinary arm is
-# about 5 mm off. The hand has to work right above the table, so only there it may come closer.
-SELF_MARGIN = 0.005
+# No real joint is exact, so the parts of an arm stay some distance apart, in metres. Beside a joint
+# many arms have parts that almost touch by design. There, and only there, less will do: enough that
+# they still don't touch if every joint is this many radians off, but never less than the first one.
+OFF = np.radians(1)
+SELF_LEAST, SELF_MARGIN = 0.001, 0.005
+# The hand has to work right above the table, so only the hand may come close to it.
 TABLE_MARGIN = 0.010
 HAND_TABLE_MARGIN = 0.002
 
 # Two parts that share a joint are drawn close together there, or even inside each other. If they
 # are this close at home, they meet by design, and the joint's own limits have to do the rest.
 JOINED = 0.010
-
-# Other parts can meet by design too, such as a base and what turns right above it. They are too
-# close in every posture. This many are tried to find out.
-POSTURES = 200
 
 # Numbers that should be equal can differ by this much after a calculation.
 ROUNDING = 1e-9
@@ -69,7 +68,9 @@ class Obstacles:
         mujoco.mj_kinematics(self.model, data)
         mujoco.mj_collision(self.model, data)
         if data.ncon:
-            contact = min(data.contact, key=lambda contact: float(contact.dist))
+            mujoco.mj_comPos(self.model, data)  # mj_jac reads its results
+        if close := [contact for contact in data.contact if self._too_close(contact)]:
+            contact = min(close, key=lambda contact: float(contact.dist))
             # The part further along the arm comes first, because that is what usually moves.
             far, near = sorted(contact.geom, key=lambda i: -self.model.geom_bodyid[i])
             return f"{self._name(far)} would touch {self._name(near)}"
@@ -79,6 +80,18 @@ class Obstacles:
             if not low - ROUNDING <= x <= high + ROUNDING:
                 return f"the tool would leave its workspace at the {sides[bool(x > high)]}"
         return None
+
+    def _too_close(self, contact: mujoco.MjContact) -> bool:
+        if self.model.geom(TABLE).id in contact.geom:
+            return True
+        # How far each joint moves one part along the other, per radian, in any direction. A
+        # corner beside the nearest point may be the one that swings in.
+        one, other = np.zeros((2, 3, self.model.nv))
+        for slopes, geom in zip((one, other), contact.geom, strict=True):
+            body = self.model.geom_bodyid[geom]
+            mujoco.mj_jac(self.model, self._data, slopes, None, contact.pos, body)
+        moved = OFF * np.linalg.norm(one - other, axis=0).sum()
+        return bool(contact.dist < max(SELF_LEAST, moved))
 
     def _name(self, geom: int) -> str:
         body = self.model.geom_bodyid[geom]
@@ -177,19 +190,8 @@ class Obstacles:
         if share_a_joint and mujoco.mj_geomDistance(model, data, a, b, JOINED, None) < JOINED:
             return 0
         if model.geom(TABLE).id not in (a, b):
-            return 0 if self._always_close(model, a, b) else SELF_MARGIN
+            return SELF_MARGIN
         return HAND_TABLE_MARGIN if far in self._hand else TABLE_MARGIN
-
-    def _always_close(self, model: mujoco.MjModel, a: int, b: int) -> bool:
-        data, home = mujoco.MjData(model), self.robot.home
-        low, high = self.robot.limits.T
-        others = np.random.default_rng(0).uniform(low, high, (POSTURES, len(home)))
-        for joints in (home, *others):  # for almost all pairs, home is enough
-            data.qpos[:] = self.robot.qpos(joints, 0)
-            mujoco.mj_kinematics(model, data)
-            if mujoco.mj_geomDistance(model, data, a, b, SELF_MARGIN, None) >= SELF_MARGIN:
-                return False
-        return True
 
     def _shapeless(self, part: str) -> FileError:
         return self.robot.mistake(

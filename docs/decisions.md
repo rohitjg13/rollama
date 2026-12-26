@@ -54,12 +54,17 @@ guided it. The checks had passed, but for a posture that the arm wasn't in. Now 
 what is missing while the arm stands still, slowly and at most 9 degrees. In 100 new runs the hand was
 at most 1 mm off when it stood still, and never closer to the table than 5 mm.
 
-**Some parts of an arm may be close to each other.** The checks keep 5 mm between the parts of an arm. In
-published models that rule forbade ordinary postures twice. The base of the I2RT YAM and what turns
-above it are 2 mm apart in every posture. Two parts of the Trossen WXAI have collision shapes that are
-rounder than the parts, so they overlap. ropaca now leaves out two parts if they are too close in all
-of 200 postures, or if the model's own file lists them under `<exclude>`. A wrong `<exclude>` takes
-away protection, so a profile's author has to look at that list.
+**Beside a joint, the parts of an arm may come closer to each other.** No joint is exact, so ropaca kept
+5 mm between any two parts. In published models that forbade ordinary postures. The base of the I2RT YAM
+and what turns above it are always 2 mm apart, and the ARX L5 leaves 3.6 mm there, so ropaca said that
+the L5 can't work further out than 18 cm. But one degree of error moves the hand by millimetres, and a
+part right beside the joint by a tenth of that. Now two parts may be closer than 5 mm if one degree of
+error in every joint still can't make them touch.
+
+**A model can say that two of its parts never touch.** Shapes for collisions are often rounder than the
+real parts, and in the model of the Trossen WXAI two of them overlap in ordinary postures. Its author
+listed them under `<exclude>`, and ropaca now believes that. A wrong `<exclude>` takes away protection, so
+a profile's author has to look at that list.
 
 **The control loop asks for real-time treatment.** macOS wakes ordinary threads up to 10 ms late,
 which is half a tick, and more than half of all ticks came late when we measured it. With the

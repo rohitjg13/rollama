@@ -9,7 +9,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from functools import partial
-from itertools import combinations, count
+from itertools import combinations, count, product
 from pathlib import Path
 from types import FrameType
 from typing import Any, cast
@@ -52,7 +52,9 @@ HAND = ("hand", "left", "right")
 JOINED = {(FOOT, TURRET), (TURRET, UPPER), (UPPER, LOWER), (LOWER, WRIST), (WRIST, "hand")}
 JOINED |= set(combinations(HAND, 2))
 
-APART, ABOVE_TABLE, HAND_ABOVE_TABLE = 0.005, 0.010, 0.002
+# Closer than the first, two parts are always too close. Further apart than the second, never.
+APART, FAR_APART = 0.001, 0.005
+ABOVE_TABLE, HAND_ABOVE_TABLE = 0.010, 0.002
 TINY = 2e-6  # metres. Both the judge and MuJoCo work out distances step by step
 
 
@@ -151,7 +153,7 @@ def drawing(joints: Array, gripper: Array) -> tuple[Array, dict[str, Shape]]:
     }
 
 
-def room(joints: Array, gripper: Array) -> Array:
+def room(joints: Array, gripper: Array, apart: float = APART) -> Array:
     """How much further than it has to be each posture is from hitting something."""
     _, parts = drawing(joints, gripper)
     found = np.full(len(joints), np.inf)
@@ -161,7 +163,7 @@ def room(joints: Array, gripper: Array) -> Array:
             found = np.minimum(found, height(part) - margin + TINY)
     for a, b in combinations(parts, 2):
         if (a, b) not in JOINED:
-            found = np.minimum(found, gap(parts[a], parts[b]) - APART + TINY)
+            found = np.minimum(found, gap(parts[a], parts[b]) - apart + TINY)
     return found
 
 
@@ -172,7 +174,9 @@ def height(part: Shape) -> Array:
     return above
 
 
-def allowed(joints: Array, gripper: Array, spare: float = 0) -> NDArray[np.bool]:
+def allowed(
+    joints: Array, gripper: Array, spare: float = 0, apart: float = APART
+) -> NDArray[np.bool]:
     """Which postures the arm may be in, with some room to spare."""
     tool, _ = drawing(joints, gripper)
     low, high = WORKSPACE + np.array([[spare], [-spare]])
@@ -181,7 +185,7 @@ def allowed(joints: Array, gripper: Array, spare: float = 0) -> NDArray[np.bool]
         & ((tool >= low - TINY) & (tool <= high + TINY)).all(axis=1)
         & ((gripper >= 0) & (gripper <= 1))
     )
-    fine[fine] = room(joints[fine], gripper[fine]) >= spare
+    fine[fine] = room(joints[fine], gripper[fine], apart) >= spare
     return fine
 
 
@@ -217,7 +221,8 @@ def broken_rules(arm: "FakeArm", speed: float = 1) -> dict[str, int]:
 def some_postures(count: int, seed: int = 0, spare: float = 0) -> list[Array]:
     """Random postures that the arm may be in, whatever its gripper does."""
     joints = np.random.default_rng(seed).uniform(LOW, HIGH, (40 * count, 5))
-    fine = np.all([allowed(joints, np.full(len(joints), x), spare) for x in (0, 0.5, 1)], axis=0)
+    openings = [np.full(len(joints), x) for x in (0, 0.5, 1)]
+    fine = np.all([allowed(joints, x, spare, FAR_APART) for x in openings], axis=0)
     return list(joints[fine][:count])
 
 
@@ -430,12 +435,33 @@ def test_it_agrees_with_the_judge(sketch: Robot) -> None:
     obstacles = Obstacles(sketch)
     chance = np.random.default_rng(2)
     joints, gripper = chance.uniform(LOW, HIGH, (4000, 5)), chance.uniform(0, 1, 4000)
-    clearly = allowed(joints, gripper, spare=2 * TINY)
+    clearly = allowed(joints, gripper, spare=2 * TINY, apart=FAR_APART)
     barely = allowed(joints, gripper)
     answers = np.array([obstacles(*it) is None for it in zip(joints, gripper, strict=True)])
     assert 200 < answers.sum() < 3800
     assert not (answers & ~barely).any()
     assert not (clearly & ~answers).any()
+
+
+def test_a_joint_that_is_a_degree_off_makes_nothing_touch(sketch: Robot) -> None:
+    """That is why two parts may only come closer than usual right beside a joint."""
+    obstacles, model, data = Obstacles(sketch), sketch.model, mujoco.MjData(sketch.model)
+    shapes = {model.body(b).name.removeprefix("arm/"): i for i, b in enumerate(model.geom_bodyid)}
+    chance = np.random.default_rng(4)
+    joints = chance.uniform(LOW, HIGH, (20000, 5))
+    joints = joints[[obstacles(each, 0) is None for each in joints]]
+    _, parts = drawing(joints, np.zeros(len(joints)))
+    close = 0
+    for a, b in combinations(parts, 2):
+        if (a, b) in JOINED:
+            continue
+        for posture in joints[gap(parts[a], parts[b]) < FAR_APART - TINY]:
+            close += 1
+            for off in np.radians(list(product((-1, 1), repeat=5))):
+                data.qpos[:] = sketch.qpos(posture + off, 0)
+                mujoco.mj_kinematics(model, data)
+                assert mujoco.mj_geomDistance(model, data, shapes[a], shapes[b], 1, None) > 0
+    assert close > 20
 
 
 def test_two_boxes_can_be_too_close(tmp_path: Path) -> None:
