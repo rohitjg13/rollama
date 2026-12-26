@@ -103,6 +103,18 @@ def test_joints_in_the_wrong_order(tmp_path: Path) -> None:
         Robot.load(copy(tmp_path, *swap, ("[-90, 100]", "[-60, 90]"), ("[-60, 100]", "[-60, 90]")))
 
 
+def test_the_scene_decides_how_to_simulate(
+    tmp_path: Path, recwarn: pytest.WarningsRecorder
+) -> None:
+    settings = ('<compiler angle="degree"/>', '<compiler angle="degree"/><option timestep="0.01"/>')
+    robot = Robot.load(copy(tmp_path, settings, file="arm.xml"))
+    scene = mujoco.MjSpec()
+    scene.option.timestep = 0.004
+    robot.add_to(scene)
+    assert scene.compile().opt.timestep == 0.004
+    assert not recwarn.list
+
+
 def test_an_arm_that_mujoco_cannot_build(tmp_path: Path) -> None:
     broken = copy(tmp_path, ('size="0.045 0.02"', 'size="0 0"'), file="arm.xml")
     with pytest.raises(FileError, match="MuJoCo can't build this arm"):

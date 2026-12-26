@@ -55,7 +55,9 @@ class Robot:
         """Put the arm in a scene whose world frame is the base frame."""
         base = self.profile.geometry.base_offset
         mount = scene.worldbody.add_frame(pos=base.xyz, quat=frames.from_rpy(*base.rpy))
-        scene.attach(self._spec.copy(), prefix=PREFIX, frame=mount)
+        arm = self._spec.copy()
+        arm.option = scene.option  # the scene decides, and MuJoCo complains if the two differ
+        scene.attach(arm, prefix=PREFIX, frame=mount)
 
     def finger(self, opening: float) -> float:
         """The position of the gripper's joint when it is this far open, from 0 to 1."""
