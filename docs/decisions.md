@@ -28,3 +28,21 @@ The policy file holds neither, and without them a policy for one arm would run o
 
 **Scenes are data.** A skill's `scene.py` runs in the worker and returns a list of objects. Building
 the simulation directly would put a stranger's code inside the trusted process.
+
+**A run is judged by rollama, not by its skill.** In simulation it looks where the object really is.
+On a real arm it asks whether the gripper still holds something, and if the arm can't feel that, it
+asks you. A skill that calls itself a success when it isn't would make every published number
+worthless.
+
+**The planner checks the whole swing of a finger.** A finger that pivots is lowest halfway. At a
+height where both an open and a closed hand are clear of the table, it can still hit it in between.
+So rollama looks for the lowest height at which the hand can close completely, and works a little
+above it.
+
+**The control loop asks for real-time treatment.** macOS wakes ordinary threads up to 10 ms late,
+which is half a tick, and more than half of all ticks came late when we measured it. With the
+system's real-time policy every tick was on time, even while Python was busy. If the system refuses,
+the loop runs without it.
+
+**The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
+The page will be replaced before that is worth solving.

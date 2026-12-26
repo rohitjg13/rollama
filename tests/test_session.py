@@ -1,0 +1,176 @@
+"""What the runtime answers a skill, with a simulated arm that does what it is told."""
+
+import threading
+from collections.abc import Callable, Iterator
+from types import SimpleNamespace
+from typing import Any, cast
+
+import numpy as np
+import pytest
+
+from rollama import library, protocol
+from rollama.kinematics import Kinematics
+from rollama.protocol import Pose, Refused, SceneObject
+from rollama.robot import Robot
+from rollama.runtime.controller import Controller
+from rollama.runtime.planner import Planner
+from rollama.runtime.session import Session
+from rollama.safety import SafetyLayer
+from rollama.sim import Simulation
+from rollama.types import Array, Camera, Lens, View
+
+THINGS = (
+    SceneObject(
+        name="a", colour="red", shape="cube", position=(0.18, 0.05, 0.0125), size=(0.025,) * 3
+    ),
+    SceneObject(
+        name="b", colour="blue", shape="cube", position=(0.18, -0.08, 0.0125), size=(0.025,) * 3
+    ),
+)
+
+
+class OldCamera:
+    def take(self) -> View:
+        picture = np.zeros((4, 4, 3), np.uint8)
+        return View(picture, -2.0, Lens(4, 4, 4, 4, 2, 2), np.zeros(3), np.eye(3))
+
+
+class Bench:
+    """A session, and what goes on around it."""
+
+    def __init__(self, robot: Robot) -> None:
+        self.said: list[str] = []
+        self.blocked: Callable[[Array], str | None] = lambda joints: None
+        self.simulation = Simulation(robot, THINGS)
+        self.safety = SafetyLayer(self.simulation, robot)
+        self.safety.connect()
+        self.safety.enable()
+        planner = Planner(robot, Kinematics(robot), lambda joints, _: self.blocked(joints))
+        self.controller = Controller(
+            self.safety,
+            live=False,
+            limit=60,
+            stop=threading.Event(),
+            on_tick=lambda state, sent: None,
+        )
+        cameras: dict[str, Camera] = {"old": OldCamera()}
+        self.session = Session(
+            planner,
+            self.controller,
+            cameras,
+            library.skill("pick-cube")[1],
+            speed=1,
+            share=lambda image: image.shape,
+            say=self.said.append,
+            simulation=self.simulation,
+            true_positions=True,
+        )
+
+    def ask(self, request: protocol.Request[Any]) -> Any:
+        return self.session.handle(request)
+
+    def pick(self, what: str) -> None:
+        (target,) = self.ask(protocol.Find(description=what))
+        pose = self.ask(protocol.PlanGrasp(target=target)).pose
+        self.ask(protocol.SetGripper(opening=1))
+        self.ask(protocol.Move(pose=pose, above=protocol.HOVER, speed=1))
+        self.ask(protocol.Move(pose=pose, speed=0.5, straight=True))
+        self.ask(protocol.SetGripper(opening=0))
+        self.ask(protocol.Move(pose=pose.moved(z=0.06), speed=1, straight=True))
+
+
+@pytest.fixture
+def bench(sketch: Robot) -> Iterator[Bench]:
+    bench = Bench(sketch)
+    yield bench
+    bench.safety.disconnect()
+
+
+def test_a_whole_pick(bench: Bench) -> None:
+    assert bench.ask(protocol.CheckSuccess()).success is False
+    bench.pick("red cube")
+    assert bench.ask(protocol.IsHolding()) is True
+    result = bench.ask(protocol.CheckSuccess())
+    assert result.success, result.message
+    assert bench.said == [
+        "Saw a red cube, 19 cm from the arm.",
+        "Opened the gripper.",
+        "Moved above it.",
+        "Moved 6 cm straight down.",
+        "Closed the gripper.",
+        "Moved 6 cm straight up.",
+        "Felt that it is holding something.",
+    ]
+
+    bench.ask(protocol.SetGripper(opening=1))
+    result = bench.ask(protocol.CheckSuccess())  # looked at again, because something happened
+    assert (result.success, result.code) == (False, "dropped")
+
+
+def test_lifting_the_wrong_thing_is_no_success(bench: Bench) -> None:
+    bench.pick("blue cube")
+    bench.ask(protocol.Find(description="red cube"))
+    result = bench.ask(protocol.CheckSuccess())
+    assert not result.success
+    assert result.message == "The red cube is still on the table."
+
+
+@pytest.mark.parametrize(
+    ("request_", "code", "why"),
+    [
+        (protocol.Find(description="red sock"), "object_not_found", "sock"),
+        (protocol.TakeImage(camera="wrist"), "hardware_fault", "This arm has: old."),
+        (protocol.TakeImage(camera="old"), "hardware_fault", "seconds old"),
+        (protocol.FindSpot(size=(0.02,) * 3), "hardware_fault", "FindSpot"),
+        (protocol.Move(pose=Pose(position=(2, 0, 0.1)), speed=1), "out_of_reach", "too far away"),
+    ],
+)
+def test_what_it_cannot_do(
+    bench: Bench, request_: protocol.Request[Any], code: str, why: str
+) -> None:
+    with pytest.raises(Refused, match=why) as caught:
+        bench.ask(request_)
+    assert caught.value.code == code
+    assert bench.said == [str(caught.value)]
+
+
+def test_the_arm_goes_round_what_is_in_its_way(bench: Bench, sketch: Robot) -> None:
+    left, right = Pose(position=(0.14, 0.14, 0.12)), Pose(position=(0.14, -0.14, 0.12))
+    bench.ask(protocol.Move(pose=left, speed=1))
+    # The straight way there passes the middle with the arm stretched out, and that is blocked.
+    seen = []
+
+    def blocked(joints: Array) -> str | None:
+        seen.append(joints)
+        in_the_middle = abs(joints[0]) < 0.3
+        folded = np.abs(joints[1:] - sketch.home[1:]).max() < 0.2
+        return "the hand would touch a post" if in_the_middle and not folded else None
+
+    bench.blocked = blocked
+    bench.ask(protocol.Move(pose=right, speed=1))
+    x, y, _ = bench.ask(protocol.WhereIsTool()).position
+    assert (x, y) == pytest.approx((0.14, -0.14), abs=0.003)
+    assert seen
+
+
+def test_it_says_what_is_in_the_way(bench: Bench) -> None:
+    pose = Pose(position=(0.14, 0.14, 0.12))
+    bench.ask(protocol.Move(pose=pose, speed=1))
+    bench.blocked = lambda joints: "the hand would touch a post" if joints[0] < 0.5 else None
+    before = bench.controller.state.time
+    with pytest.raises(Refused, match="because the hand would touch a post") as caught:
+        bench.ask(protocol.GoHome(speed=1))
+    assert caught.value.code == "collision_risk"
+    assert bench.controller.state.time - before < 0.1  # it never set off
+
+
+def test_an_arm_that_cannot_feel_says_so(bench: Bench) -> None:
+    session = cast(Any, bench.session)
+    session._simulation = None  # a real arm, where nobody can look up the truth
+    session._controller = SimpleNamespace(
+        wait=lambda seconds: None,
+        state=SimpleNamespace(estimated=True, gripper=0.5, joints=bench.controller.state.joints),
+        sent=SimpleNamespace(gripper=0.0),
+    )
+    assert bench.ask(protocol.IsHolding()) is None
+    assert bench.ask(protocol.CheckSuccess()).success is None

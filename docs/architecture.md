@@ -12,7 +12,8 @@ It describes the whole design, and only part of that exists:
 | Kinematics and smooth movements | Built |
 | Finding coloured objects in a camera image | Built |
 | Safety layer | Built |
-| Runtime, commands | Being built |
+| Runtime, which runs a skill and records what happens | Built |
+| Commands | Being built |
 | Real arms, firmware, calibration, learned skills, registry | Planned |
 
 ## The core rule
