@@ -1,0 +1,34 @@
+schema_version: 1
+model: panda
+profile_version: 1.0.0
+display_name: "Franka Panda"
+author: ropaca
+license: Apache-2.0
+controller: {backend: sim}
+geometry:
+  file: panda.xml
+  tool_link: hand
+  tool_offset: {xyz_mm: [0, 0, 112]}
+joints:
+  - {name: joint1, limits_deg: [-166, 166], max_speed_dps: 120}
+  - {name: joint2, limits_deg: [-101, 101], home_deg: -45, max_speed_dps: 120}
+  - {name: joint3, limits_deg: [-166, 166], max_speed_dps: 120}
+  - {name: joint4, limits_deg: [-176, -4], home_deg: -135, max_speed_dps: 120}
+  - {name: joint5, limits_deg: [-166, 166], max_speed_dps: 120}
+  - {name: joint6, limits_deg: [-1, 215], home_deg: 90, max_speed_dps: 120}
+  - {name: joint7, limits_deg: [-166, 166], home_deg: 45, max_speed_dps: 120}
+gripper:
+  type: parallel
+  joint: finger_joint1
+  open_mm: 40
+  closed_mm: 0
+  max_opening_mm: 80
+  feedback: position_and_load
+cameras:
+  - {role: front, mount: fixed}
+limits:
+  payload_g: 2000  # its maker says 3 kg, and the hand itself weighs 0.7 kg
+  payload_source: estimated
+  max_tool_speed_mps: 0.5
+  workspace_mm: {min: [60, -500, 0], max: [700, 500, 800]}
+stop_mode: hold

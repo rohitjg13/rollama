@@ -34,5 +34,19 @@ None of these projects endorses ropaca.
   [`profiles/wx250s/LICENSE`](profiles/wx250s/LICENSE).
 - **Our changes:** None
 
+## Franka Panda
+
+- **Files:** [`profiles/panda`](profiles/panda), except `profile.yaml`, which was made for ropaca
+- **Source:** MuJoCo Menagerie, folder
+  [`franka_emika_panda`](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/franka_emika_panda)
+- **Revision:** `0b8773ab17a2472e819ac366cd9f73d4df352435`
+- **Original design:** Franka Robotics, [franka_ros](https://github.com/frankarobotics/franka_ros)
+- **Credit:** Franka Robotics GmbH and the MuJoCo Menagerie contributors
+- **Licence:** Apache-2.0, copyright 2023 Franka Robotics GmbH. Its text is in
+  [`profiles/panda/LICENSE`](profiles/panda/LICENSE), and the notice of franka_ros in
+  [`profiles/panda/NOTICE`](profiles/panda/NOTICE).
+- **Our changes:** We left out the detailed meshes that are only for looks. The simpler meshes that the arm
+  collides with are shown instead. Masses, joints and collision shapes are the same.
+
 Python packages that ropaca depends on aren't listed. They aren't part of ropaca, and your installer
 downloads them from their own publishers.
