@@ -1,0 +1,35 @@
+name: Retry
+
+# GitHub has few free Macs. If none is free for 15 minutes, it gives up and calls that a failure,
+# although it says nothing about the code.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    name: Ask again if there was no machine
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Rerun, unless a job really failed
+        run: |
+          # A job that never got a machine has no runner.
+          failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" --jq \
+            '[.jobs[] | select(.conclusion != "success" and (.runner_name // "") != "")] | length')
+          echo "Jobs that ran and failed: $failed"
+          if [ "$failed" -eq 0 ]; then
+            gh run rerun "$RUN" --failed --repo "$GITHUB_REPOSITORY"
+          fi
