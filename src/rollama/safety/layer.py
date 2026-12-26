@@ -80,7 +80,8 @@ def _in_turn[**P, T](
     """For methods that use the backend. Only one can at a time, and stops go before all of them.
 
     This isn't a context manager, because Ctrl+C can hit one after it took the lock and before its
-    `with` block begins. Nothing would give the lock back, and no stop would get through any more.
+    `with` block begins. It would keep the lock while the program deals with the Ctrl+C, and no stop
+    would get through until then.
     """
 
     @wraps(method)
