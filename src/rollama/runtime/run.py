@@ -4,13 +4,15 @@ import contextlib
 import math
 import random
 import threading
+import time
+import traceback
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from rollama import __version__, library, protocol
+from rollama import APP_NAME, __version__, library, protocol
 from rollama.kinematics import Kinematics
 from rollama.objects import COLOURS
 from rollama.protocol import (
@@ -40,6 +42,12 @@ ROOM = 0.07
 
 # How many places to try before giving up.
 TRIES = 300
+
+# Seconds that a skill has to set the table. Usually it needs less than one.
+LAYING = 30.0
+
+# How long things get to come to rest before the skill begins, and how far they may move meanwhile.
+SETTLING, STAYS = 0.3, 0.005
 
 # After a run, the arm goes home gently.
 HOMEWARD = 0.4
@@ -132,6 +140,8 @@ def simulate(
                             simulation=simulation,
                             true_positions=options.true_positions,
                         )
+                        controller.wait(SETTLING)
+                        _nothing_moves_by_itself(simulation)
                         began = controller.state.time
                         job = protocol.RunSkill(
                             params=dict(params), robot=_facts(planner, simulation)
@@ -149,6 +159,9 @@ def simulate(
         result = Result(success=False, code=error.code, message=str(error))
     except WorkerFailed as error:
         result = Result(success=False, message=str(error))
+    except Exception as error:  # written down like every other ending, and a test goes on
+        why = f"{APP_NAME} itself made a mistake. {type(error).__name__}: {error}"
+        result, trace = Result(success=False, message=why), traceback.format_exc()
     # If the skill never got its turn, this says nothing about how well it works.
     invalid = "" if tried else f"It never started. {result.message}"
     return recording.finish(result, seconds, trace, things, invalid)
@@ -227,6 +240,7 @@ def _set_the_table(
         if not isinstance(request, protocol.FindSpot):
             raise Refused("hardware_fault", "While it sets the table, a skill can't use the arm.")
         for _ in range(TRIES):
+            check()
             spot = _random_spot(chance, region)
             room = (math.dist((spot.x, spot.y), (other.x, other.y)) for other in taken)
             if all(distance > ROOM for distance in room) and _usable(planner, spot, request.size):
@@ -234,17 +248,31 @@ def _set_the_table(
                 return spot
         raise Refused("out_of_reach", "There is no place left on the table that this arm can use.")
 
+    deadline = time.monotonic() + LAYING
+
     def check() -> None:
         if stop.is_set():
             raise Refused("stopped_by_user", "You stopped it.")
+        if time.monotonic() > deadline:
+            raise WorkerFailed(f"The skill's scene wasn't ready after {LAYING:g} seconds.")
 
     job = protocol.BuildScene(file=skill.simulation.scene or "", seed=seed, params=dict(params))
     ending = worker.do(job, answer, check=check)
     if isinstance(ending, protocol.Crashed):
         raise WorkerFailed(f"The skill couldn't set the table. {ending.error}")
     if isinstance(ending, protocol.SkillFinished):  # it was refused something
-        raise Refused(ending.result.code or "hardware_fault", ending.result.message)
+        if ending.result.code is None:
+            raise WorkerFailed("The skill's process ended something else than its job.")
+        raise Refused(ending.result.code, ending.result.message)
     return ending.objects
+
+
+def _nothing_moves_by_itself(simulation: Simulation) -> None:
+    """Things that begin inside the table or each other fly out, and would count as lifted."""
+    now = simulation.truth()
+    for thing in simulation.objects:
+        if math.dist(now[thing.name].position, thing.position) > STAYS:
+            raise WorkerFailed(f"The {thing.name} doesn't stay where the skill's scene puts it.")
 
 
 def _anywhere(planner: Planner) -> Region:

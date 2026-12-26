@@ -26,7 +26,14 @@ HOVER = 0.06
 # Far larger than any real message. A line longer than this is a fault, not a message.
 MAX_LINE = 1024 * 1024
 
-Vector = tuple[float, float, float]
+# In metres. No arm on a table needs more, and an absurd number could keep rollama busy for hours.
+Place = Annotated[float, Field(ge=-10, le=10)]
+Side = Annotated[float, Field(gt=0, le=1)]
+Vector = tuple[Place, Place, Place]
+Size = tuple[Side, Side, Side]  # length, width, height
+
+Above = Annotated[float, Field(ge=0, le=1)]
+Speed = Annotated[float, Field(ge=0.001, le=1)]
 ParamValue = str | float | int | bool
 
 
@@ -72,7 +79,7 @@ class Target(Message):
     colour: Colour
     shape: Shape
     position: Vector  # its centre
-    size: Vector  # length, width, height
+    size: Size
     turn: float = 0  # of its length, anticlockwise from straight ahead
 
 
@@ -108,7 +115,7 @@ class SceneObject(Message):
     colour: Colour
     shape: Shape
     position: Vector
-    size: Vector
+    size: Size
     turn: float = 0
 
 
@@ -127,7 +134,7 @@ class Request[Answer](Message):
 
 class Find(Request[tuple[Target, ...]]):
     ask: Literal["vision.find"] = "vision.find"
-    description: str
+    description: Annotated[str, Field(max_length=200)]
 
 
 class TakeImage(Request[tuple[int, int, int]]):
@@ -147,7 +154,7 @@ class CanReach(Request[bool]):
 
     ask: Literal["arm.can_reach"] = "arm.can_reach"
     pose: Pose
-    above: Annotated[float, Field(ge=0)] = 0
+    above: Above = 0
 
 
 class Move(Request[None]):
@@ -155,14 +162,14 @@ class Move(Request[None]):
 
     ask: Literal["arm.move"] = "arm.move"
     pose: Pose
-    above: Annotated[float, Field(ge=0)] = 0
-    speed: Annotated[float, Field(gt=0, le=1)]
+    above: Above = 0
+    speed: Speed
     straight: bool = False
 
 
 class GoHome(Request[None]):
     ask: Literal["arm.home"] = "arm.home"
-    speed: Annotated[float, Field(gt=0, le=1)]
+    speed: Speed
 
 
 class WhereIsTool(Request[Pose]):
@@ -201,7 +208,7 @@ class FindSpot(Request[Spot]):
     """
 
     ask: Literal["scene.spot"] = "scene.spot"
-    size: Vector
+    size: Size
 
 
 AnyRequest = Annotated[
@@ -258,6 +265,13 @@ class SceneBuilt(Message):
     done: Literal["scene"] = "scene"
     objects: tuple[SceneObject, ...]
 
+    @field_validator("objects")
+    @classmethod
+    def _can_be_told_apart(cls, objects: tuple[SceneObject, ...]) -> tuple[SceneObject, ...]:
+        if len({each.name for each in objects}) < len(objects):
+            raise ValueError("two things on the table have the same name")
+        return objects
+
 
 class SkillFinished(Message):
     done: Literal["run"] = "run"
@@ -283,8 +297,12 @@ class ProtocolError(Exception):
     """The other side sent something that isn't a valid message."""
 
 
+def encode(message: Message) -> bytes:
+    return message.model_dump_json().encode() + b"\n"
+
+
 def send(stream: BinaryIO, message: Message) -> None:
-    stream.write(message.model_dump_json().encode() + b"\n")
+    stream.write(encode(message))
     stream.flush()
 
 
@@ -297,7 +315,7 @@ def receive(stream: BinaryIO) -> dict[str, Any] | None:
         raise ProtocolError("The message was cut off or is far too long.")
     try:
         message = json.loads(line)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise ProtocolError("The message isn't JSON.") from None
     if not isinstance(message, dict):
         raise ProtocolError("The message isn't an object.")

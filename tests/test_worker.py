@@ -275,6 +275,79 @@ time.sleep(5)"""
         run(write)
 
 
+RAW = "raw = ctx.arm._ask.__self__\n"
+
+
+@pytest.mark.parametrize(
+    ("body", "why"),
+    [
+        ("os.close(raw._outbox.fileno()); time.sleep(60)", "stopped talking"),
+        ("os.write(raw._outbox.fileno(), b'[' * 200_000 + b'\\n'); time.sleep(60)", "isn't JSON"),
+        (
+            "from rollama import protocol\n"
+            "protocol.send(raw._outbox, protocol.SceneBuilt(objects=()))\ntime.sleep(60)",
+            "something else than its job",
+        ),
+    ],
+    ids=["silent", "deep", "wrong job"],
+)
+def test_a_skill_that_breaks_the_rules_is_noticed_at_once(run: Run, body: str, why: str) -> None:
+    began = time.monotonic()
+    with pytest.raises(WorkerFailed, match=why):
+        run(RAW + body)
+    assert time.monotonic() - began < 10
+
+
+def test_a_skill_that_never_listens_cannot_hold_up_a_stop(run: Run) -> None:
+    pressed = time.monotonic() + 1.5
+
+    def stop() -> None:
+        if time.monotonic() > pressed:
+            raise Refused("stopped_by_user", "You stopped it.")
+
+    with pytest.raises(Refused, match="You stopped it"):
+        run(
+            RAW + "from rollama import protocol\n"
+            "while True: protocol.send(raw._outbox, protocol.Find(description='red cube'))",
+            check=stop,
+        )
+    assert time.monotonic() - pressed < 0.2
+
+
+def test_a_skill_that_never_stops_talking_has_to_wait(
+    run: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    waiting = []
+
+    def take_a_second(self: FakeRuntime, request: protocol.Request[Any]) -> None:
+        time.sleep(1)
+        assert self.worker
+        waiting.append(self.worker._messages.qsize())
+
+    monkeypatch.setattr(FakeRuntime, "__call__", take_a_second)
+    with pytest.raises(WorkerFailed, match="sent something"):
+        run(
+            RAW + 'raw._outbox.write(b\'{"ask":"wait","seconds":1}\\n\')\n'
+            "while True: raw._outbox.write(b'{}\\n' * 1000)",
+        )
+    assert waiting == [2]
+
+
+def test_a_skill_cannot_break_a_picture_while_it_is_written(run: Run) -> None:
+    """In a memory map, that would end the whole program, and nobody would stop the arm."""
+    ending = run(
+        RAW + "import threading\npath = str(raw._images)\n"
+        "def cut():\n    while True: os.truncate(path, 0)\n"
+        "threading.Thread(target=cut, daemon=True).start()\n"
+        "from rollama import protocol\n"
+        "for _ in range(300):\n"
+        "    protocol.send(raw._outbox, protocol.TakeImage(camera='front'))\n"
+        "    protocol.receive(raw._inbox)\n"
+        "return Result(success=True)"
+    )
+    assert ending.result.success
+
+
 def test_a_scene_comes_back_as_data(tmp_path: Path, runtime: FakeRuntime) -> None:
     (tmp_path / "scene.py").write_text(
         "from rollama.sdk import scene\n"

@@ -34,6 +34,10 @@ On a real arm it asks whether the gripper still holds something, and if the arm 
 asks you. A skill that calls itself a success when it isn't would make every published number
 worthless.
 
+**The table has to stand still before a skill begins.** A cube that starts inside the table is pushed out
+of it, and to the judge that looked like a cube that was lifted. So rollama first waits a third of a
+second, and doesn't run a scene in which something moves by itself.
+
 **A second Ctrl+C counts only after two seconds.** Ending the program at once sounds safer, but a key that
 is held down repeats itself, and in 16 of 30 tries that interrupted the stopping, so that the simulated
 arm was never told to stop. Now it was told in all 30.

@@ -40,7 +40,9 @@ class Worker:
         self._skill = skill.resolve()
         self._folder = tempfile.TemporaryDirectory(prefix=f"{APP_NAME}-")
         self._images = Path(self._folder.name, "image")
-        self._images.touch()
+        # Kept open, and written like any other file. In a memory map, a skill that makes the file
+        # smaller at the wrong moment would end this whole process.
+        self._picture = self._images.open("wb")
         self.output = Path(self._folder.name, "output.txt")
         with self.output.open("wb") as output:
             self._process = subprocess.Popen(  # noqa: S603 - running the skill is the point
@@ -54,9 +56,14 @@ class Worker:
             )
         self._inbox = cast(BinaryIO, self._process.stdin)
         self._outbox = cast(BinaryIO, self._process.stdout)
-        self._messages: queue.Queue[dict[str, Any] | Exception | None] = queue.Queue()
+        # Threads do the reading and writing. So a skill that never listens can't hold up a stop,
+        # and one that never stops talking has to wait.
+        self._messages: queue.Queue[dict[str, Any] | Exception | None] = queue.Queue(2)
+        self._answers: queue.Queue[bytes | None] = queue.Queue(1)
         self._listener = threading.Thread(target=self._listen, daemon=True)
+        self._speaker = threading.Thread(target=self._speak, daemon=True)
         self._listener.start()
+        self._speaker.start()
 
     def _listen(self) -> None:
         message: dict[str, Any] | Exception | None
@@ -69,6 +76,12 @@ class Worker:
             if message is None or isinstance(message, Exception):
                 return
 
+    def _speak(self) -> None:
+        with contextlib.suppress(OSError), self._inbox:
+            while (line := self._answers.get()) is not None:
+                self._inbox.write(line)
+                self._inbox.flush()
+
     def _next(self, patience: float, check: Callable[[], None]) -> dict[str, Any]:
         deadline = time.monotonic() + patience
         while True:
@@ -77,16 +90,21 @@ class Worker:
                 message = self._messages.get(timeout=LOOK_UP)
             except queue.Empty:
                 if time.monotonic() > deadline:
-                    raise Refused(
-                        "timeout", f"The skill did nothing for {patience:g} seconds.{self._where()}"
-                    ) from None
+                    raise self._too_slow(patience) from None
                 continue
             if message is None:
-                code = self._process.wait()
-                raise WorkerFailed(f"The skill's process ended by itself (exit code {code}).")
+                deadline = min(deadline, time.monotonic() + 1)
+                while (code := self._process.poll()) is None and time.monotonic() < deadline:
+                    check()
+                    time.sleep(LOOK_UP)
+                how = "stopped talking" if code is None else f"ended by itself (exit code {code})"
+                raise WorkerFailed(f"The skill's process {how}.")
             if isinstance(message, Exception):
                 raise WorkerFailed(f"The skill's process sent something unreadable. {message}")
             return message
+
+    def _too_slow(self, patience: float) -> Refused:
+        return Refused("timeout", f"The skill did nothing for {patience:g} seconds.{self._where()}")
 
     def _where(self) -> str:
         """Which line of the skill the process is at, if it can still say so."""
@@ -103,11 +121,15 @@ class Worker:
     def _owns(self, file: str) -> bool:
         return Path(file).parent == self._skill and Path(file).is_file()
 
-    def _send(self, message: protocol.Message) -> None:
-        try:
-            protocol.send(self._inbox, message)
-        except (BrokenPipeError, OSError):
-            raise WorkerFailed("The skill's process has gone.") from None
+    def _send(self, message: protocol.Message, patience: float, check: Callable[[], None]) -> None:
+        deadline = time.monotonic() + patience
+        while True:
+            check()
+            try:
+                return self._answers.put(protocol.encode(message), timeout=LOOK_UP)
+            except queue.Full:  # it hasn't read the last answer yet
+                if time.monotonic() > deadline:
+                    raise self._too_slow(patience) from None
 
     def hello(self, patience: float = 20) -> None:
         """Wait until the process is ready."""
@@ -131,14 +153,17 @@ class Worker:
         it thinks, `check` is called again and again, and ends the job by raising an exception.
         Raises Refused if the patience runs out, and WorkerFailed if the process breaks.
         """
-        self._send(job)
+        self._send(job, patience, check)
+        building = isinstance(job, protocol.BuildScene)
         while True:
             message = self._next(patience, check)
             try:
                 if "done" in message:
                     ending = protocol.ENDING.validate_python(message)
-                    if isinstance(ending, protocol.Hello):
-                        raise WorkerFailed("The skill's process said hello twice.")
+                    if isinstance(ending, protocol.Hello) or (
+                        isinstance(ending, protocol.SceneBuilt) and not building
+                    ):
+                        raise WorkerFailed("The skill's process ended something else than its job.")
                     return ending
                 request = protocol.REQUEST.validate_python(message)
             except ValidationError as error:
@@ -149,18 +174,18 @@ class Worker:
                 answer = protocol.Answer(value=handle(request))
             except Refused as refused:
                 answer = protocol.Answer(refused=refused.code, why=str(refused))
-            self._send(answer)
+            self._send(answer, patience, check)
 
     def share(self, image: NDArray[np.uint8]) -> tuple[int, ...]:
         """Put an image where the worker can read it. Returns its shape, for the answer."""
-        shared = np.memmap(self._images, dtype=np.uint8, mode="w+", shape=image.shape)
-        shared[:] = image
-        shared.flush()
+        self._picture.seek(0)
+        self._picture.write(image.tobytes())
+        self._picture.flush()
         return image.shape
 
     def close(self) -> None:
-        with contextlib.suppress(OSError):
-            self._inbox.close()  # a worker with nothing left to read ends by itself
+        with contextlib.suppress(queue.Full):
+            self._answers.put_nowait(None)  # a worker with nothing left to read ends by itself
         with contextlib.suppress(subprocess.TimeoutExpired):
             self._process.wait(timeout=0.5)
         if sys.platform == "win32":
@@ -171,9 +196,14 @@ class Worker:
             with contextlib.suppress(ProcessLookupError, PermissionError):
                 os.killpg(self._process.pid, signal.SIGKILL)
         self._process.wait()
-        self._listener.join(timeout=1)
+        deadline = time.monotonic() + 1
+        while self._listener.is_alive() and time.monotonic() < deadline:
+            with contextlib.suppress(queue.Empty):
+                self._messages.get_nowait()  # it may be waiting for room
+            self._listener.join(timeout=0.01)
         if not self._listener.is_alive():
             self._outbox.close()
+        self._picture.close()
         self._folder.cleanup()
 
     def __enter__(self) -> Self:

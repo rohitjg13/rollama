@@ -94,6 +94,11 @@ class Controller:
 
     # --- For the skill's side ---
 
+    @property
+    def left(self) -> float:
+        """Seconds until the time of the run is up."""
+        return max(0.0, self._end - self.state.time)
+
     def follow(self, motion: Motion) -> None:
         """Move, and come back once the arm has arrived and stands still."""
         gripper = self.sent.gripper

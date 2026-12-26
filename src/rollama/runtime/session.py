@@ -182,6 +182,12 @@ class Session:
         why: str | None = None
         for way in ways:
             motion = plan(self._planner.kinematics, way, speed * self._speed)
+            if motion.duration > self._controller.left:
+                raise Refused(
+                    "timeout",
+                    f"That movement would take {motion.duration:.0f} seconds, and the run may only "
+                    f"last {self._controller.left:.0f} more.",
+                )
             times = np.arange(0, motion.duration + TICK, TICK)
             gripper = self._controller.sent.gripper
             found = (self._planner.obstacle(motion.at(time), gripper) for time in times)

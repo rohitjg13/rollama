@@ -123,6 +123,17 @@ def test_a_skill_that_does_not_fit_never_runs(tmp_path: Path) -> None:
         ),
         ("while True: ctx.wait(1)", 1, "It wasn't finished after 60 seconds"),
         ("ctx.arm.move_to(Pose(position=(2, 0, 0.1)))", 1, "too far away"),
+        (
+            "ctx.arm.home(); ctx.arm.move_to(Pose(position=(0.2, 0.1, 0.1)), speed=0.001)",
+            1,
+            "That movement would take",
+        ),
+        (
+            "ctx.arm.move_above(Pose(position=(0.2, 0, 0.1)), height=1e9)",
+            1,
+            "less than or equal to 1",
+        ),
+        ("ctx.arm.move_to(Pose(position=(1e308, 0, 0)))", 1, "less than or equal to 10"),
         ("return Result(success=False, code='dropped', message='Oh no.')", 1, "Oh no."),
         ("ctx.gripper.set(7)", 1, "less than or equal to 1"),
     ],
@@ -215,6 +226,56 @@ def test_a_replay_that_was_stopped_says_so(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr("rollama.runtime.run.replay", lambda *_, stop, **__: stop.set())
     done = rollama("replay", "1")
     assert (done.exit_code, "It worked" in done.output) == (130, False)
+
+
+@pytest.mark.parametrize(
+    ("scene", "why"),
+    [
+        ("position=(0.2, 0, -0.012), size=(0.05,) * 3", "doesn't stay where"),
+        ("position=(0.2, 0, 0.0125), size=(0.1,) * 3", "doesn't stay where"),
+        ("position=(0.2, 0, 0.05), size=(0.02,) * 3", "doesn't stay where"),
+        ("position=(0.2, 0, 0.01), size=(0, 0.02, 0.02)", "greater than 0"),
+    ],
+    ids=["in the table", "wrong size", "in the air", "nothing"],
+)
+def test_a_scene_cannot_lift_things_by_itself(tmp_path: Path, scene: str, why: str) -> None:
+    path = changed_skill(
+        tmp_path, "wave", ("check: completed", "check: object_lifted"), file="skill.yaml"
+    )
+    (Path(path) / "scene.py").write_text(
+        "from rollama.protocol import SceneObject\nfrom rollama.sdk import World, scene\n\n\n"
+        "@scene\ndef rigged(world: World, **options: object) -> None:\n"
+        f"    thing = SceneObject(name='c', colour='red', shape='cube', {scene})\n"
+        "    world.objects.append(thing)\n"
+    )
+    done = rollama("run", path)
+    assert done.exit_code == 1, done.output
+    assert why in done.output
+
+
+def test_a_scene_cannot_take_for_ever(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("rollama.runtime.run.LAYING", 1.0)
+    path = changed_skill(tmp_path, "wave", file="skill.yaml")
+    (Path(path) / "scene.py").write_text(
+        "from rollama.sdk import Refused, World, scene\n\n\n"
+        "@scene\ndef endless(world: World, **options: object) -> None:\n"
+        "    while True:\n        try:\n            world.place('red cube')\n"
+        "        except Refused:\n            pass\n"
+    )
+    began = time.monotonic()
+    done = rollama("run", path)
+    assert "wasn't ready after 1 seconds" in done.output
+    assert (done.exit_code, time.monotonic() - began < 5) == (1, True)
+
+
+def test_a_mistake_of_our_own_is_written_down_like_every_other_ending(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("rollama.runtime.run._facts", lambda *_: 1 / 0)
+    done = rollama("run", "wave", "--times", "1")
+    assert done.exit_code == 1
+    assert "rollama itself made a mistake. ZeroDivisionError" in done.output
+    assert "rollama itself" in rollama("logs", "1").output
 
 
 def test_trials_are_counted_and_listed_as_one_test() -> None:
