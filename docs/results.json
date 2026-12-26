@@ -1,6 +1,6 @@
 [
   {
-    "command": "ropaca test pick-cube --object 'red cube' --trials 100 --seed 415233",
+    "command": "ropaca test pick-cube --arm so101 --object 'red cube' --trials 100 --seed 424507",
     "skill": "pick-cube",
     "skill_version": "0.1.0",
     "params": {
@@ -11,7 +11,7 @@
     "arm_model": "so101",
     "arm_name": "SO-101",
     "profile_version": "1.0.0",
-    "ropaca": "0.1.0.dev0",
+    "ropaca": "0.2.0",
     "simulated": true,
     "true_positions": false,
     "worked": 100,
@@ -20,7 +20,67 @@
     "date": "2026-12-26"
   },
   {
-    "command": "ropaca test pick-cube --object 'green block' --trials 100 --seed 7012",
+    "command": "ropaca test pick-cube --arm wx250s --object 'red cube' --trials 100 --seed 99556",
+    "skill": "pick-cube",
+    "skill_version": "0.1.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "wx250s",
+    "arm_model": "wx250s",
+    "arm_name": "WidowX 250 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.2.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-26"
+  },
+  {
+    "command": "ropaca test pick-cube --arm panda --object 'red cube' --trials 100 --seed 496466",
+    "skill": "pick-cube",
+    "skill_version": "0.1.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "panda",
+    "arm_model": "panda",
+    "arm_name": "Franka Panda",
+    "profile_version": "1.0.0",
+    "ropaca": "0.2.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 97,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-26"
+  },
+  {
+    "command": "ropaca test pick-cube --arm gen3lite --object 'red cube' --trials 100 --seed 591216",
+    "skill": "pick-cube",
+    "skill_version": "0.1.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "gen3lite",
+    "arm_model": "gen3lite",
+    "arm_name": "Kinova Gen3 lite",
+    "profile_version": "1.0.0",
+    "ropaca": "0.2.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-26"
+  },
+  {
+    "command": "ropaca test pick-cube --arm so101 --object 'green block' --trials 100 --seed 492242",
     "skill": "pick-cube",
     "skill_version": "0.1.0",
     "params": {
@@ -31,7 +91,7 @@
     "arm_model": "so101",
     "arm_name": "SO-101",
     "profile_version": "1.0.0",
-    "ropaca": "0.1.0.dev0",
+    "ropaca": "0.2.0",
     "simulated": true,
     "true_positions": false,
     "worked": 100,
@@ -40,7 +100,7 @@
     "date": "2026-12-26"
   },
   {
-    "command": "ropaca test pick-cube --object 'blue ball' --trials 100 --seed 406229",
+    "command": "ropaca test pick-cube --arm so101 --object 'blue ball' --trials 100 --seed 794691",
     "skill": "pick-cube",
     "skill_version": "0.1.0",
     "params": {
@@ -51,7 +111,7 @@
     "arm_model": "so101",
     "arm_name": "SO-101",
     "profile_version": "1.0.0",
-    "ropaca": "0.1.0.dev0",
+    "ropaca": "0.2.0",
     "simulated": true,
     "true_positions": false,
     "worked": 0,
@@ -60,7 +120,7 @@
     "date": "2026-12-26"
   },
   {
-    "command": "ropaca test pick-cube --object 'red cube' --trials 100 --true-positions --seed 988299",
+    "command": "ropaca test pick-cube --arm so101 --object 'red cube' --trials 100 --true-positions --seed 866816",
     "skill": "pick-cube",
     "skill_version": "0.1.0",
     "params": {
@@ -71,7 +131,7 @@
     "arm_model": "so101",
     "arm_name": "SO-101",
     "profile_version": "1.0.0",
-    "ropaca": "0.1.0.dev0",
+    "ropaca": "0.2.0",
     "simulated": true,
     "true_positions": true,
     "worked": 100,

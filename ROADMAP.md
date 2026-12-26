@@ -5,19 +5,19 @@ starts. The [README](README.md) says what works today.
 
 1. **Done: a simulated arm that picks up a cube** and finds it in camera images, with its success rate
    published.
-2. **A second, very different arm, in simulation.** This is next. The skill that picks up a cube has to work on it
-   without a single change. This decides whether the main idea holds. If it doesn't, this page will say
-   so.
-3. **The SO-101 as a real arm.** Setup, calibration, manual control and a way to stop it from anywhere.
+2. **Done: very different arms, in simulation.** The robot skill that picks up a cube works on four of them
+   without a single change. This decided whether the main idea holds.
+3. **The SO-101 as a real arm.** This is next. Setup, calibration, manual control and a way to stop it from anywhere.
 4. **Homemade arms.** Ordinary hobby servos, a small ESP32 board, and a setup that asks you which part
    just moved. You describe your arm in one file and write no driver.
-5. **A bridge to ROS 2,** for those who want it. An arm that already runs in ROS can run ropaca's skills, and
-   MoveIt can drive an arm that you built with ropaca. It will be a separate package. ropaca itself won't
-   need ROS.
-6. **Learned skills.** Neural networks trained with [LeRobot](https://github.com/huggingface/lerobot),
+5. **A bridge to ROS 2,** for those who want it. An arm that already runs in ROS can run ropaca's robot
+   skills, and MoveIt can drive an arm that you built with ropaca. It will be a separate package. ropaca
+   itself won't need ROS.
+6. **Learned robot skills.** Neural networks trained with [LeRobot](https://github.com/huggingface/lerobot),
    including recording your own examples and fine-tuning.
-7. **Sharing.** Finding, installing and publishing skills, and sharing how often they worked on your arm.
-8. **A website** to browse skills and arms, more built-in skills, and version 1.0.
+7. **Sharing.** Finding, installing and publishing robot skills, and sharing how often they worked on your
+   arm.
+8. **A website** to browse robot skills and arms, more built-in robot skills, and version 1.0.
 
 ## Not planned
 

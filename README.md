@@ -3,8 +3,8 @@
 <p align="center"><b>Run any robot skill with one command.</b><br>
 On the arm you bought, the arm you built, or no arm at all.</p>
 
-<p align="center"><img src="docs/assets/hero.gif" width="720"
-alt="One command is typed, and a simulated robot arm picks up a red cube"></p>
+<p align="center"><img src="docs/assets/hero.gif" width="960"
+alt="The same command is typed for two very different simulated robot arms, and both pick up a red cube"></p>
 
 ```bash
 uvx --from git+https://github.com/rohitjg13/ropaca ropaca demo
@@ -16,7 +16,7 @@ No robot, no GPU, no account. A simulated arm starts moving on your laptop. You 
 **So far, "no arm at all" is the only one of the three that works.** Everything here runs in simulation.
 [Real arms come next](ROADMAP.md).
 
-## Run a skill
+## Run a robot skill
 
 ```bash
 uv tool install git+https://github.com/rohitjg13/ropaca
@@ -32,23 +32,33 @@ ropaca test pick-cube --object "red cube" --trials 20
 
 `ropaca logs` lists what has been run, and `ropaca replay` shows one of those runs again.
 
+Without `--arm`, you get the SO-101. These simulated arms are built in:
+
+| `--arm` | Arm | Joints | Gripper |
+|---|---|---|---|
+| `so101` | SO-101 | 5 | One finger swings towards the other |
+| `wx250s` | WidowX 250 S | 6 | Two fingers slide |
+| `panda` | Franka Panda | 7 | Two fingers slide |
+| `gen3lite` | Kinova Gen3 lite | 6 | Two fingers swing, with two joints each |
+| `koch` | Koch low-cost arm | 5 | One finger swings towards the other |
+
 ## Can your arm do it?
 
-A skill says what it needs: how far to reach, how wide to open, how much to carry. For the reach, ropaca
+A robot skill says what it needs: how far to reach, how wide to open, how much to carry. For the reach, ropaca
 doesn't trust one number from a data sheet. It works out from the arm's geometry whether the hand can get
 to the whole working area at the right angle. If something doesn't fit, nothing moves and you see why.
-This arm is too short:
+The smallest of the arms above is too short for this one:
 
 ```
-pick-cube on Sketch test arm: NOT COMPATIBLE
-  x  reach     can't work straight down beyond 28 cm (needs 30 cm)
+pick-cube on Koch low-cost arm: NOT COMPATIBLE
+  x  reach     can't work straight down beyond 23 cm (needs 30 cm)
   ok joints    5 (needs 5)
-  ok gripper   opens 60 mm (needs 35 mm)
-  ok payload   carries 100 g, estimated (needs 30 g)
+  ok gripper   opens 49 mm (needs 35 mm)
+  ok payload   carries 50 g, estimated (needs 30 g)
   ok camera    front, 640x480 (needs 640x480)
 ```
 
-## Write a skill once
+## Write a robot skill once
 
 ```python
 @skill
@@ -69,38 +79,45 @@ def pick_cube(ctx: Context, object: str, speed: float) -> Result:
     return ctx.check_success()
 ```
 
-That is all its code. It has no pins, no motors and no joint angles, so nothing ties it to one arm. That
-it really works on a second, different arm is [the next thing to prove](ROADMAP.md). [Write your first one](docs/write-a-skill.md).
+That is all its code. It has no pins, no motors and no joint angles, so nothing ties it to one arm. In
+simulation, this same file works on four arms with five, six and seven joints. We kept two arms for the end,
+without a change to ropaca. One worked at the first attempt, and the other
+[showed a fault in our simulation](docs/decisions.md).
+
+[Write your first one](docs/write-a-skill.md).
 
 ## Does it work?
 
 We publish the numbers, including the bad ones.
 
-| Skill | Arm | Simulated | Real |
+| Robot skill | Arm | Simulated | Real |
 |---|---|---|---|
 | pick-cube, red cube | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
+| pick-cube, red cube | WidowX 250 S | 100 of 100 (100%, likely 96-100%) | not tried yet |
+| pick-cube, red cube | Franka Panda | 97 of 100 (97%, likely 92-99%) | not tried yet |
+| pick-cube, red cube | Kinova Gen3 lite | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, green block | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, blue ball | SO-101 | 0 of 100 (0%, likely 0-4%) | not tried yet |
 
-The skill isn't made for balls: they roll away as the gripper closes. All numbers, and the seeds to repeat
-them, are in [results.json](docs/results.json).
+The robot skill isn't made for balls: they roll away as the gripper closes. All numbers, and the seeds to
+repeat them, are in [results.json](docs/results.json).
 
-Each number is a count, with the range that the true rate probably lies in. Every night, the same trials
-run again. To repeat them yourself: `uv run scripts/measure.py`.
+All arms run the same file, unchanged. Each number is a count, with the range that the true rate probably
+lies in. Every night, the same trials run again. To repeat them yourself: `uv run scripts/measure.py`.
 
 ## What it can't do
 
 - **Move a real arm.** That comes next. Success in simulation says little about a real arm.
-- **Make every skill work on every arm.** Skills that use a neural network often need fine-tuning on a new
-  arm.
+- **Make every robot skill work on every arm.** Those that use a neural network often need fine-tuning on a
+  new arm.
 - **Replace a power switch.** ropaca limits what an arm does, but it isn't a safety system.
   [Read this first](SAFETY.md).
 
 ## How it works
 
-A **skill** says what it needs. A **profile** says what your arm has. ropaca brings the two together: it
+A **robot skill** says what it needs. A **profile** says what your arm has. ropaca brings the two together: it
 finds things in the camera image, works out the joint angles, and checks every movement against your
-arm's limits. The skill never talks to a motor.
+arm's limits. The robot skill never talks to a motor.
 
 [Architecture](docs/architecture.md) · [Units and frames](docs/conventions.md) ·
 [Decisions](docs/decisions.md) · [Similar projects](docs/prior-art.md)
@@ -108,15 +125,15 @@ arm's limits. The skill never talks to a motor.
 ## ropaca and LeRobot
 
 [LeRobot](https://github.com/huggingface/lerobot) collects data and trains neural networks for robots.
-ropaca doesn't replace that. It packages skills, checks them against an arm and runs them, and later it
+ropaca doesn't replace that. It packages robot skills, checks them against an arm and runs them, and later it
 will run what you train with LeRobot too.
 
 ## Join in
 
-- [Write a skill](docs/write-a-skill.md) and try it in simulation.
+- [Write a robot skill](docs/write-a-skill.md) and try it in simulation.
 - Describe your own arm in one file, like [this one](tests/arms/sketch/profile.yaml), and simulate it
   with `--arm ./my-arm`.
 - Tell us what goes wrong, or what you miss, in an [issue](https://github.com/rohitjg13/ropaca/issues).
 
-Apache-2.0. The model of the SO-101 comes from The Robot Studio and MuJoCo Menagerie
-([details](THIRD_PARTY.md)).
+Apache-2.0. The models of the arms come from The Robot Studio, Trossen Robotics, Franka Robotics, Kinova,
+Alexander Koch and MuJoCo Menagerie, under their own licences ([details](THIRD_PARTY.md)).

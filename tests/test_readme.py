@@ -38,7 +38,7 @@ def test_its_code_is_the_skill() -> None:
 
 def test_its_example_of_a_check_is_real() -> None:
     (example,) = (block for block in blocks("") if "NOT COMPATIBLE" in block)
-    done = CliRunner().invoke(app, ["check", "pick-cube", "--arm", str(ROOT / "tests/arms/sketch")])
+    done = CliRunner().invoke(app, ["check", "pick-cube", "--arm", "koch"])
     assert done.output == example
 
 

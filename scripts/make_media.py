@@ -23,17 +23,17 @@ from ropaca.runtime import run as runtime
 from ropaca.sim import Simulation
 from ropaca.types import TICK
 
-ARMS = ("so101",)
+ARMS = ("so101", "wx250s")
 SKILL, SEED = "pick-cube", 7
-PARAMS: dict[str, ParamValue] = {"object": "red cube", "speed": 0.8}
-COMMAND = 'ropaca run pick-cube --object "red cube" --speed 0.8'
+PARAMS: dict[str, ParamValue] = {"object": "red cube", "speed": 0.5}
+COMMAND = 'ropaca run pick-cube --object "red cube" --arm '
 
-WIDTH, PICTURE, TEXT = 720, 400, 176  # pixels
+WIDTH, PICTURE, TEXT = 960, 400, 176  # pixels
 EVERY = 4  # ticks from one frame to the next
 TYPING, PAUSE, ENDING = 14, 8, 26  # frames
 
 FONTS = ("/System/Library/Fonts/Menlo.ttc", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
-SIZE, LINE = 14, 19
+SIZE, LINE = 13, 19
 PAPER, INK = "#0c3429", "#f2f8f4"
 COLOURS = {"31": "#ff8a80", "32": "#7ddf9c", "33": "#f6c453"}  # by the numbers terminals use
 
@@ -42,6 +42,7 @@ COLOURS = {"31": "#ff8a80", "32": "#7ddf9c", "33": "#f6c453"}  # by the numbers 
 class Take:
     """What one arm did, frame by frame, and what was printed before each frame."""
 
+    command: str
     pictures: list[Image.Image] = field(default_factory=list)
     lines: list[tuple[int, str]] = field(default_factory=list)
 
@@ -49,7 +50,7 @@ class Take:
 def film(arm: str, width: int) -> Take:
     robot = library.arm(arm)
     folder, skill = library.skill(SKILL)
-    take = Take()
+    take = Take(COMMAND + arm)
     checks = matcher.compare(skill, runtime.planner_for(robot, skill))
     level = matcher.level(checks, Trials(0, 0))
     summary = words.headline(skill.name, robot.profile.display_name, level)
@@ -90,14 +91,14 @@ def film(arm: str, width: int) -> Take:
 
 
 def compose(takes: list[Take]) -> list[Image.Image]:
-    """The command is typed, and then the arms move below what it prints."""
+    """Each command is typed, and then its arm moves below what it prints."""
     opening = TYPING + PAUSE
     frames = []
     for number in range(opening + max(len(take.pictures) for take in takes)):
         frame = Image.new("RGB", (WIDTH, TEXT + PICTURE), PAPER)
-        typed = COMMAND[: len(COMMAND) * (number + 1) // TYPING]
         part = WIDTH // len(takes)
         for column, take in enumerate(takes):
+            typed = take.command[: len(take.command) * (number + 1) // TYPING]
             now = max(0, number - opening)
             frame.paste(take.pictures[min(now, len(take.pictures) - 1)], (column * part, TEXT))
             printed = [line for at, line in take.lines if at <= now and number >= opening]

@@ -15,32 +15,31 @@ faster format would buy nothing. JSON is easy to read in a log and can't run cod
 socket file to leave behind, and both sides notice at once when the other one dies.
 
 **ROS 2 will stay outside.** The planned bridge is a program of its own, in ROS's Python, and talks to
-ropaca through a local socket. For that, our messages have to stay plain JSON with a version number, so
-that a program without any of ropaca's code can speak them. Joint names and angles will get messages of
-their own and never enter the ones that a skill can send.
+ropaca through a local socket. For that, our messages have to stay plain JSON with a version number, so that
+a program without any of ropaca's code can speak them. Joint names and angles will get messages of their own
+and never enter the ones that a robot skill can send.
 
-**A skill asks for a `two_finger` gripper.** Some arms slide both fingers together. Others, such as the
-SO-101, swing one towards the other. Most skills work with either, so that is the default, and
+**A robot skill asks for a `two_finger` gripper.** Some arms slide both fingers together. Others, such as
+the SO-101, swing one towards the other. Most robot skills work with either, so that is the default, and
 `parallel` or `pivot` is for the few that depend on the movement.
 
 **A profile corrects the model file with two offsets.** Model files put their origin and tool point
 wherever their author liked. `base_offset` and `tool_offset` move them to ropaca's frames, so the file
 itself stays untouched and can be updated.
 
-**Only learned skills state an `action`.** A coded skill's commands, such as `move_to`, already say what
-they mean. A policy's numbers don't, so its manifest also states its joints, in order, and their units.
-The policy file holds neither, and without them a policy for one arm would run on another.
+**Only learned robot skills state an `action`.** A coded robot skill's commands, such as `move_to`, already
+say what they mean. A policy's numbers don't, so its manifest also states its joints, in order, and their
+units. The policy file holds neither, and without them a policy for one arm would run on another.
 
-**Scenes are data.** A skill's `scene.py` runs in the worker and returns a list of objects. Building
+**Scenes are data.** A robot skill's `scene.py` runs in the worker and returns a list of objects. Building
 the simulation directly would put a stranger's code inside the trusted process.
 
-**A run is judged by ropaca, not by its skill.** In simulation it looks where the object really is.
-On a real arm it asks whether the gripper still holds something, and if the arm can't feel that, it
-asks you. A skill that calls itself a success when it isn't would make every published number
-worthless.
+**A run is judged by ropaca, not by its robot skill.** In simulation it looks where the object really is. On
+a real arm it asks whether the gripper still holds something, and if the arm can't feel that, it asks you. A
+robot skill that calls itself a success when it isn't would make every published number worthless.
 
-**The table has to stand still before a skill begins.** A cube that starts inside the table is pushed out
-of it, and to the judge that looked like a cube that was lifted. So ropaca first waits a third of a
+**The table has to stand still before a robot skill begins.** A cube that starts inside the table is pushed
+out of it, and to the judge that looked like a cube that was lifted. So ropaca first waits a third of a
 second, and doesn't run a scene in which something moves by itself.
 
 **A second Ctrl+C counts only after two seconds.** Ending the program at once sounds safer, but a key that
@@ -75,6 +74,23 @@ error in every joint still can't make them touch.
 real parts, and in the model of the Trossen WXAI two of them overlap in ordinary postures. Its author
 listed them under `<exclude>`, and ropaca now believes that. A wrong `<exclude>` takes away protection, so
 a profile's author has to look at that list.
+
+**One robot skill on arms it wasn't written for, and what that took.** `pick-cube` was written on the
+SO-101. The first other arms showed what ropaca still took for granted: how soft their motors are, how close
+their parts sit, how low their hands go, and what drives their fingers. The paragraphs above and the
+[changelog](../CHANGELOG.md) list those changes. After the last one, in commit `d5f5a3b`, we changed neither
+ropaca nor the robot skill, and prepared two more arms without trying them. We chose beforehand which one
+would decide, and that its first 100 runs would count:
+
+- The **Kinova Gen3 lite** decided. It has six joints with sideways offsets, and fingers with two joints each. It
+  picked up 100 of 100 cubes at the first attempt.
+- The **ReactorX-200** passed the check, but picked up only 15 of 100. Its base and the part above it
+  overlap by 2 mm in its model. Our simulation took that for a collision, and the friction kept the arm from
+  turning. That is a fault of ours, and not of the arm or the robot skill. It will be fixed next, because
+  models of homemade arms can have the same overlap.
+
+So the idea holds in simulation, but a new arm can still show something we got wrong. All of this is
+untested on hardware.
 
 **The control loop asks for real-time treatment.** macOS wakes ordinary threads up to 10 ms late,
 which is half a tick, and more than half of all ticks came late when we measured it. With the
