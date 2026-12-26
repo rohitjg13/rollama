@@ -10,6 +10,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - A mistake in an arm's profile that only shows once the arm is built gets an explanation, not a traceback.
 - The parts of an arm may come closer than 5 mm to each other right beside a joint, where many arms are built
   that way. Parts that the model's own file lists under `<exclude>` aren't checked against each other.
+- How low a hand can go is no longer decided by the nearest place that the arm can reach, where its own base
+  may be in the way. The ViperX 300 S held cubes by their upper edge because of that, and lost most of them.
+- A thing that is too low for a hand is refused with the reason. Before, the fingers closed above it.
 - An arm is no longer refused because its open hand would hit its own base, if the hand fits when it is
   turned.
 - Arms with six or more joints are no longer refused for places that they can only reach in another posture

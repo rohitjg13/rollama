@@ -55,19 +55,25 @@ class Planner:
 
     @functools.cached_property
     def lowest(self) -> float:
-        """How low the tool can point straight down without the hand ever touching the table."""
+        """How low the tool can point straight down without the hand ever touching the table.
+
+        That depends on the hand alone. Close to the arm its own base can also be in the way, so
+        this is the best of many distances.
+        """
         down, home = frames.pointing_down(0), self.robot.home
+        lowest = 0.05
         for distance in np.arange(0.05, self.kinematics.furthest(), 0.05):
             try:
                 posture = self.reach(Pose(position=(distance, 0, 0.1), rotation=down), home, 1)
-                for height in np.arange(0, 0.05, 0.001):
+                for height in np.arange(0, lowest, 0.001):
                     pose = Pose(position=(distance, 0, height), rotation=down)
                     posture = self.kinematics.reach(pose, posture, tilt=self.tilt, turn=TURN)
                     if self.free_to_move(posture, 1, 0) is None:
-                        return float(height) + SPARE
+                        lowest = float(height)
+                        break
             except (Refused, OutOfReach):
                 continue
-        return SPARE
+        return lowest + SPARE
 
     def reach(self, pose: Pose, start: Array, gripper: float) -> Array:
         """Joint angles for a pose. Raises Refused if there are none that are safe."""
@@ -148,7 +154,14 @@ class Planner:
                 f"gripper only opens {opening * 1000:.0f} mm.",
             )
         x, y, z = target.position
-        tip = max(self.lowest, z + height / 2 - GRIP_DEPTH)
+        top = z + height / 2
+        if self.lowest > top:
+            raise Refused(
+                "out_of_reach",
+                f"This hand can't get lower than {self.lowest * 1000:.0f} mm above the table, and "
+                f"the {target.colour} {target.shape} is only {top * 1000:.0f} mm high.",
+            )
+        tip = max(self.lowest, top - GRIP_DEPTH)
         # One finger of a pivoting gripper can't move, so that one goes beside the thing.
         beside = 0.0
         if self.robot.profile.gripper.type == "pivot":

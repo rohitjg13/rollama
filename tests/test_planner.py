@@ -71,6 +71,28 @@ def test_there_is_room_for_a_finger_that_dips_while_it_closes(sketch: Robot) -> 
     assert plans.free_to_move(there, 1, 0) is None
 
 
+def blocked_below(robot: Robot, height: float, up_to: float = math.inf) -> Planner:
+    """For an arm whose hand can't get lower than this, up to some distance from its base."""
+    kinematics = Kinematics(robot)
+
+    def obstacle(joints: Array, gripper: float) -> str | None:
+        x, y, z = kinematics.tool(joints).position
+        return "the hand is in the way" if z < height and math.hypot(x, y) < up_to else None
+
+    return Planner(robot, kinematics, obstacle)
+
+
+def test_an_awkward_place_does_not_decide_how_low_the_hand_can_go(sketch: Robot) -> None:
+    assert blocked_below(sketch, 0.02).lowest == pytest.approx(0.02 + SPARE, abs=1.1e-3)
+    assert blocked_below(sketch, 0.02, up_to=0.12).lowest == pytest.approx(SPARE)
+
+
+def test_a_hand_that_cannot_get_down_to_a_thing(sketch: Robot) -> None:
+    with pytest.raises(Refused, match=r"lower than 33 mm .* red cube is only 25 mm") as caught:
+        blocked_below(sketch, 0.0295).grasp(thing(), HOVER, sketch.home)
+    assert caught.value.code == "out_of_reach"
+
+
 def test_a_thing_that_is_too_wide(sketch: Robot) -> None:
     box = Target(colour="red", shape="cube", position=(0.18, 0, 0.04), size=(0.08,) * 3)
     with pytest.raises(Refused, match=r"80 mm wide, and this gripper only opens 60 mm") as caught:
