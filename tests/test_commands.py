@@ -135,6 +135,8 @@ def test_a_skill_that_does_not_fit_never_runs(tmp_path: Path) -> None:
         ),
         ("ctx.arm.move_to(Pose(position=(1e308, 0, 0)))", 1, "less than or equal to 10"),
         ("return Result(success=False, code='dropped', message='Oh no.')", 1, "Oh no."),
+        ("return ctx.fail('hardware_fault', 'It is hot.')", 4, "It is hot."),
+        ("return ctx.fail('collision_risk', 'It is tight.')", 5, "It is tight."),
         ("ctx.gripper.set(7)", 1, "less than or equal to 1"),
     ],
 )
