@@ -105,7 +105,7 @@ def test_wrong_words_get_a_useful_answer(words: list[str], code: int, says: str)
 
 def test_a_skill_that_does_not_fit_never_runs(tmp_path: Path) -> None:
     path = changed_skill(tmp_path, "wave", ("min_joints: 3", "min_joints: 6"), file="skill.yaml")
-    for words in (["check", path], ["run", path]):
+    for words in (["check", path], ["run", path], ["test", path]):
         done = rollama(*words)
         assert done.exit_code == 3, done.output
         assert "NOT COMPATIBLE" in done.output
@@ -187,6 +187,40 @@ def test_ctrl_c_stops_the_arm_and_not_only_the_skill(tmp_path: Path) -> None:
     process.stdout.close()
 
 
+def test_trials_are_counted_and_listed_as_one_test() -> None:
+    done = rollama("test", "wave", "--times", "1", "--trials", "3", "--seed", "10")
+    assert done.exit_code == 0, done.output
+    assert "simulated: 3 of 3 (100%, likely 44-100%)" in done.output
+    assert rollama("logs", "2", "--invalid", "The table shook.").exit_code == 0
+    assert "2 of 2 (100%, likely 34-100%), 1 left out" in rollama("logs").output
+    assert sorted(run.seed for run in recorder.newest()) == [10, 11, 12]
+
+
+def test_ctrl_c_ends_a_test_and_what_it_cut_short_does_not_count() -> None:
+    command = Path(sys.executable).with_name("rollama")
+    process = subprocess.Popen(
+        [command, "test", "wave", "--trials", "500"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,
+    )
+    assert process.stdout
+    for line in process.stdout:
+        if re.match(r" +2  run", line):
+            break
+    pressed = time.monotonic()
+    os.killpg(process.pid, signal.SIGINT)
+    rest = process.stdout.read()
+    assert process.wait() == 130
+    assert time.monotonic() - pressed < 5
+    process.stdout.close()
+    assert "Traceback" not in rest
+    # Those that had ended all worked, and none of the others counts as a failure.
+    assert re.search(r"simulated: (\d+) of \1 \(100%", rest), rest
+    assert re.search(r"simulated: (\d+) of \1 \(100%", rollama("logs").output)
+
+
 def test_every_command_speaks_json() -> None:
     def spoken(*words: str) -> Any:
         return json.loads(rollama(*words, "--json").stdout)
@@ -201,6 +235,7 @@ def test_no_skill_can_take_the_name_of_a_built_in_option() -> None:
 
     from rollama.cli import commands
 
-    for parameter in inspect.signature(commands.run).parameters.values():
-        if parameter.kind is inspect.Parameter.KEYWORD_ONLY:
-            assert parameter.name.replace("_", "-") in RESERVED_OPTIONS
+    for function in (commands.run, commands.test):
+        for parameter in inspect.signature(function).parameters.values():
+            if parameter.kind is inspect.Parameter.KEYWORD_ONLY:
+                assert parameter.name.replace("_", "-") in RESERVED_OPTIONS

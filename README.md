@@ -65,6 +65,7 @@ described in one file, and [this example](tests/arms/sketch/profile.yaml) shows 
 
 ## Read more
 
+- [Write a skill](docs/write-a-skill.md), and try it in simulation
 - [Architecture](docs/architecture.md), and the [conventions](docs/conventions.md) for units and frames
 - [Prior art](docs/prior-art.md): similar projects, and what is different here
 

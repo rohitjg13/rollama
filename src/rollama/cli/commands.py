@@ -1,13 +1,18 @@
 """What each command does. See `cli/__init__.py` for its options."""
 
 import contextlib
+import functools
 import itertools
+import multiprocessing
 import os
 import random
 import signal
 import sys
 import threading
 from collections.abc import Callable, Iterator, Mapping
+from concurrent.futures import ProcessPoolExecutor, wait
+from datetime import UTC, datetime
+from multiprocessing.synchronize import Event
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -74,6 +79,66 @@ def run(
         say(f"It took {ended.seconds:.1f} seconds. {_only_simulated(skill, robot)}")
         say(f"See it again with `rollama replay {ended.id}`.")
     raise typer.Exit(words.exit_code(ended.result))
+
+
+def test(
+    name: str,
+    folder: Path,
+    skill: Skill,
+    params: Params,
+    *,
+    arm: Arm = "so101",
+    trials: Annotated[int, typer.Option(min=1, help="How often to try.")] = 20,
+    seed: Seed = None,
+    true_positions: Annotated[
+        bool,
+        typer.Option(
+            "--true-positions",
+            help="Tell the skill where things are, and don't use the camera. This separates "
+            "mistakes in moving from mistakes in seeing, and is no measure of the skill.",
+        ),
+    ] = False,
+    json: Json = False,
+) -> None:
+    say: Callable[[str], None] = _nothing if json else typer.echo
+    robot = _arm(arm)
+    _refuse_unless_it_fits(skill, robot, say)
+    first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
+    began = datetime.now(UTC)
+    say(f"\n{trials} simulated trials, each with its own scene. The seeds start at {first}.")
+    # Each trial is quick but needs one core, so do several at a time.
+    at_once = min(trials, max(1, (os.cpu_count() or 1) // 2))
+    helpers = multiprocessing.get_context("spawn")
+    over = helpers.Event()
+    with (
+        _stoppable() as stop,
+        ProcessPoolExecutor(at_once, helpers, _trials_end_with, (over,)) as pool,
+    ):
+        options = [
+            Options(seed=first + number, true_positions=true_positions, test=began)
+            for number in range(trials)
+        ]
+        with _deaf_to_ctrl_c():  # and so are the helpers, which start here
+            waiting = [pool.submit(_trial, arm, name, dict(params), each) for each in options]
+        for number, trial in enumerate(waiting, 1):
+            while not (stop.is_set() or trial.done()):
+                wait([trial], timeout=0.1)
+            if stop.is_set():
+                over.set()
+                pool.shutdown(cancel_futures=True)
+                break
+            ended = trial.result()
+            say(f"  {number:>3}  run {ended.id:<5} {_short(ended)}")
+    runs = sorted((run for run in recorder.newest() if run.test == began), key=lambda run: run.seed)
+    recorder.tidy()
+    if json:
+        typer.echo("[" + ",\n".join(ended.model_dump_json() for ended in runs) + "]")
+    how = "simulated"
+    if skill.requires.cameras:
+        how += ", true positions" if true_positions else ", seen by camera"
+    say(f"\n{skill.name} on {robot.profile.display_name}, {how}: {words.count(runs)}")
+    say(_only_simulated(skill, robot))
+    raise typer.Exit(words.STOPPED if stop.is_set() else words.WORKED)
 
 
 def list_skills(arm: str, *, json: bool) -> None:
@@ -250,6 +315,37 @@ def _stoppable() -> Iterator[threading.Event]:
     finally:
         for each, handler in zip(signals, before, strict=True):
             signal.signal(each, handler)
+
+
+@contextlib.contextmanager
+def _deaf_to_ctrl_c() -> Iterator[None]:
+    """For starting helpers. A terminal sends Ctrl+C to all of them, and it would kill one that is
+    still loading or between two trials. The main process tells them instead."""
+    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, before)
+
+
+_over: Event  # only helpers have it. It is set when the test ends early
+
+
+def _trials_end_with(over: Event) -> None:
+    global _over
+    _over = over
+
+
+_cached_arm = functools.cache(library.arm)
+
+
+def _trial(arm: str, name: str, params: Params, options: Options) -> Run:
+    """Runs in a helper process."""
+    folder, skill = library.skill(name)
+    ended = runtime.simulate(arm, _cached_arm(arm), folder, skill, params, options, stop=_over)
+    if ended.result and ended.result.code == "stopped_by_user":
+        recorder.leave_out(ended.id, "The test was stopped.")
+    return ended
 
 
 def _short(ended: Run) -> str:

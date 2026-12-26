@@ -10,8 +10,7 @@ from rollama import APP_NAME, __version__
 # People will read about these and try them before they exist.
 PLANNED = (
     "calibrate", "control", "demo", "doctor", "finetune", "flash", "profile", "publish", "pull",
-    "record", "report", "rm", "search", "setup", "show", "skill", "stop", "submit", "test",
-    "update",
+    "record", "report", "rm", "search", "setup", "show", "skill", "stop", "submit", "update",
 )  # fmt: skip
 ROADMAP = "https://github.com/rohitjg13/rollama/blob/main/ROADMAP.md"
 
@@ -39,7 +38,10 @@ class PerSkill(TyperGroup):
 
 
 app = typer.Typer(name=APP_NAME, cls=Commands, no_args_is_help=True, pretty_exceptions_enable=False)
-for _name, _help in (("run", "Run a skill."),):
+for _name, _help in (
+    ("run", "Run a skill."),
+    ("test", "Run a skill many times, and count how often it works."),
+):
     app.add_typer(
         typer.Typer(cls=PerSkill, no_args_is_help=True, subcommand_metavar="SKILL [OPTIONS]"),
         name=_name,
