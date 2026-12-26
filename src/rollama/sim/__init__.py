@@ -1,0 +1,156 @@
+"""A simulated arm on a table, with cameras. To the rest of rollama it is one more arm."""
+
+import logging
+import math
+import weakref
+from collections.abc import Callable, Sequence
+
+import mujoco
+import numpy as np
+from numpy.typing import NDArray
+
+from rollama import frames
+from rollama.protocol import Pose, SceneObject
+from rollama.robot import Robot
+from rollama.sim import scene
+from rollama.types import TICK, JointTargets, Lens, RobotInfo, RobotState, StopMode, View
+
+# A real camera's picture has noise, and rollama never knows exactly where the camera is. Without
+# these two, results in simulation would look better than they deserve.
+IMAGE_NOISE = 3.0  # of 255
+PLACE_ERROR = 0.001  # metres
+ANGLE_ERROR = math.radians(0.15)
+
+ALL_MOTORS = 2**31 - 1
+
+# What MuJoCo reports when its numbers have run away. It then starts again from the beginning.
+BROKEN = (
+    mujoco.mjtWarning.mjWARN_BADQPOS,
+    mujoco.mjtWarning.mjWARN_BADQVEL,
+    mujoco.mjtWarning.mjWARN_BADQACC,
+)
+
+# Or else MuJoCo writes its warnings to a file in whatever folder the user happens to be in.
+mujoco.set_mju_user_warning(logging.getLogger(__name__).warning)
+
+
+class Simulation:
+    """A Backend. The world stands still until `write`, and then moves on by one tick.
+
+    The seed decides the light, colours, friction and camera errors. The same seed and the same
+    commands always give the same run. Always disconnect it, on the thread that took the pictures.
+    """
+
+    def __init__(self, robot: Robot, objects: Sequence[SceneObject] = (), *, seed: int = 0) -> None:
+        self.robot = robot
+        self.objects = tuple(objects)
+        self.chance = np.random.default_rng(seed)
+        self.model: mujoco.MjModel = scene.build(robot, objects, self.chance).compile()
+        self.data = mujoco.MjData(self.model)
+        self.cameras = {
+            camera.role: SimulatedCamera(self, camera.role, camera.min_width, camera.min_height)
+            for camera in robot.profile.cameras
+            if camera.mount == "fixed"
+        }
+        # Called after every tick, for example to show the arm to someone.
+        self.after_tick: Callable[[], None] = lambda: None
+
+        joints = [self.model.joint(name) for name in (*robot.joints, robot.gripper)]
+        driven = list(self.model.actuator_trnid[:, 0])
+        self._motors = [driven.index(joint.id) for joint in joints]
+        self._places = [joint.qposadr[0] for joint in joints]
+        self._renderers: dict[tuple[int, int], mujoco.Renderer] = {}
+
+    # --- Backend ---
+
+    def connect(self) -> RobotInfo:
+        """Puts everything back where it started, with the arm at home and its gripper closed."""
+        mujoco.mj_resetData(self.model, self.data)
+        arm = self.robot.model
+        for i, place in enumerate(self.robot.qpos(self.robot.home, 0)):
+            self.data.joint(arm.joint(i).name).qpos = place
+        self._hold()
+        mujoco.mj_forward(self.model, self.data)
+        return RobotInfo(f"{self.robot.profile.display_name} (simulated)", simulated=True)
+
+    def enable(self) -> None:
+        self._hold()
+        self.model.opt.disableactuator = 0
+
+    def read(self) -> RobotState:
+        *joints, finger = self.data.qpos[self._places]
+        return RobotState(self.data.time, np.array(joints), self.robot.opening(finger))
+
+    def write(self, targets: JointTargets) -> None:
+        self.data.ctrl[self._motors] = [*targets.joints, self.robot.finger(targets.gripper)]
+        mujoco.mj_step(self.model, self.data, nstep=round(TICK / scene.STEP))
+        if any(self.data.warning[kind].number for kind in BROKEN):
+            raise RuntimeError("The simulation broke down: something in it moved impossibly fast.")
+        self.after_tick()
+
+    def stop(self, mode: StopMode) -> None:
+        self._hold()
+        self.model.opt.disableactuator = ALL_MOTORS if mode == "release" else 0
+
+    def disconnect(self) -> None:
+        for renderer in self._renderers.values():
+            renderer.close()
+        self._renderers.clear()
+
+    def _hold(self) -> None:
+        self.data.ctrl[self._motors] = self.data.qpos[self._places]
+
+    # --- What only a simulation can do ---
+
+    def truth(self) -> dict[str, Pose]:
+        """Where the objects really are. This is for judging a run, and never for a skill."""
+        found = {}
+        for thing in self.objects:
+            body = self.data.body(scene.OBJECT + thing.name)
+            found[thing.name] = Pose(position=tuple(body.xpos), rotation=tuple(body.xquat))
+        return found
+
+    def picture(self, width: int = 1280, height: int = 960) -> NDArray[np.uint8]:
+        """The scene from its best side, for people."""
+        return self.render(scene.SHOW, width, height)
+
+    def render(self, camera: str, width: int, height: int) -> NDArray[np.uint8]:
+        """Always call this from the same thread. On a Mac, MuJoCo hangs if you don't."""
+        size = (width, height)
+        if size not in self._renderers:
+            self._renderers[size] = mujoco.Renderer(self.model, height, width)
+        renderer = self._renderers[size]
+        renderer.update_scene(self.data, camera)
+        image: NDArray[np.uint8] = renderer.render()
+        return image
+
+
+class SimulatedCamera:
+    """A camera on a stand beside the table."""
+
+    def __init__(self, simulation: Simulation, role: str, width: int, height: int) -> None:
+        # An ordinary reference would make a circle, which Python clears up later and on any thread.
+        # On a Mac, clearing up a renderer on another thread than its own hangs the program.
+        self._simulation: Simulation = weakref.proxy(simulation)
+        self._name = scene.CAMERA + role
+        focal = height / 2 / math.tan(scene.CAMERA_VIEW / 2)
+        # In OpenCV's terms, the middle of the first pixel is 0 and not a half.
+        self._lens = Lens(width, height, focal, focal, (width - 1) / 2, (height - 1) / 2)
+        chance = simulation.chance
+        self._moved = chance.normal(0, PLACE_ERROR, 3)
+        roll, pitch, yaw = chance.normal(0, ANGLE_ERROR, 3)
+        self._turned = frames.matrix(frames.from_rpy(roll, pitch, yaw))
+
+    def take(self) -> View:
+        simulation, lens = self._simulation, self._lens
+        image = simulation.render(self._name, lens.width, lens.height)
+        noise = simulation.chance.standard_normal(image.shape, np.float32) * IMAGE_NOISE
+        camera = simulation.data.camera(self._name)
+        return View(
+            image=np.clip(image + noise, 0, 255).astype(np.uint8),
+            time=simulation.data.time,
+            lens=lens,
+            position=camera.xpos + self._moved,
+            # From MuJoCo's camera frame, which looks along -z with +y up.
+            rotation=self._turned @ camera.xmat.reshape(3, 3) @ np.diag([1, -1, -1]),
+        )

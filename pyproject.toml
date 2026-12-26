@@ -38,6 +38,7 @@ testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = ["error"]
+markers = ["rendering: draws pictures, which needs OpenGL"]
 
 [tool.ruff]
 line-length = 100

@@ -1,5 +1,8 @@
+import os
+import sys
 from pathlib import Path
 
+import mujoco
 import pytest
 
 from rollama.robot import Robot
@@ -11,3 +14,23 @@ SKETCH = Path(__file__).parent / "arms/sketch/profile.yaml"
 def sketch() -> Robot:
     """A made-up arm, so that the tests don't depend on anyone's real one."""
     return Robot.load(SKETCH)
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    if any(item.get_closest_marker("rendering") for item in items) and not _can_draw():
+        skip = pytest.mark.skip(reason="this computer can't draw with OpenGL")
+        for item in items:
+            if item.get_closest_marker("rendering"):
+                item.add_marker(skip)
+
+
+def _can_draw() -> bool:
+    if os.environ.get("CI"):
+        # GitHub's Macs have no OpenGL. On its Linux machines these tests must run, so that a broken
+        # setup shows up as a failure and not as a quiet skip.
+        return sys.platform == "linux"
+    try:
+        mujoco.Renderer(mujoco.MjSpec().compile(), 16, 16).close()
+    except Exception:  # each system has its own kind of error
+        return False
+    return True
