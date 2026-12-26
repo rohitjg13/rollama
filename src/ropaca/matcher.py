@@ -179,12 +179,17 @@ def _reach(region: Region, planner: Planner) -> Check:
     verb = "work straight down" if down else "reach"
 
     def works(distance: float, angle: float) -> bool:
+        # Fingers can close towards the arm or across. A skill may take either.
+        turns = (angle, angle + math.pi / 2) if down else (angle,)
+        return any(fits(distance, angle, turn) for turn in turns)
+
+    def fits(distance: float, angle: float, turn: float) -> bool:
         x, y = distance * math.cos(angle), distance * math.sin(angle)
         low, high = (max(height, planner.lowest) for height in region.height)
         home = planner.robot.home
         try:
             if down:
-                pose = Pose(position=(x, y, low), rotation=frames.pointing_down(angle))
+                pose = Pose(position=(x, y, low), rotation=frames.pointing_down(turn))
                 planner.way_down(pose, high - low, home, gripper=1)
             else:
                 for height in (low, high):

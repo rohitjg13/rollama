@@ -10,6 +10,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - A mistake in an arm's profile that only shows once the arm is built gets an explanation, not a traceback.
 - Two parts of an arm that are close together in every posture no longer make all of them forbidden. The same
   goes for parts that the model's own file lists under `<exclude>`.
+- An arm is no longer refused because its open hand would hit its own base, if the hand fits when it is
+  turned.
 - Arms with six or more joints are no longer refused for places that they can only reach in another posture
   than the first one tried, and they avoid long swings.
 

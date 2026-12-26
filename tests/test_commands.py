@@ -365,7 +365,7 @@ def test_the_demo_works_on_the_arm_that_comes_with_it() -> None:
 def test_the_demo_shows_nothing_if_a_part_of_it_does_not_fit() -> None:
     done = ropaca("demo")
     assert done.exit_code == 3
-    assert "can't work straight down beyond 27 cm" in done.output  # pick-cube
+    assert "can't work straight down beyond 28 cm" in done.output  # pick-cube
     assert "It worked." not in done.output  # wave would fit
 
 

@@ -1,13 +1,18 @@
 from pathlib import Path
+from typing import Any
 
+import numpy as np
 import pytest
 
 from conftest import SHORTER, changed_skill
-from ropaca import library
+from ropaca import frames, library
 from ropaca.matcher import Check, Level, Trials, compare, level
+from ropaca.protocol import Pose, Refused
 from ropaca.robot import Robot
+from ropaca.runtime.planner import Planner
 from ropaca.runtime.run import planner_for
 from ropaca.schemas.skill import Compute
+from ropaca.types import Array
 from test_schemas import LEARNED
 
 FITS = [Check("joints", True, "5 (needs 5)")]
@@ -54,6 +59,23 @@ def test_an_arm_that_has_everything(sketch: Robot, tmp_path: Path) -> None:
     assert {check.name for check in checks} == {"joints", "gripper", "payload", "reach", "camera"}
 
 
+def test_fingers_that_can_only_close_across_are_enough(
+    sketch: Robot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Close to the arm, a wide hand can hit the base with one finger, but not when it is turned."""
+    way_down = Planner.way_down
+
+    def only_across(self: Planner, pose: Pose, above: float, start: Array, gripper: float) -> Any:
+        assert pose.rotation
+        x, y, _ = np.abs(frames.matrix(pose.rotation).T @ pose.position)
+        if y > x:
+            raise Refused("out_of_reach", "One finger would hit the base.")
+        return way_down(self, pose, above, start, gripper)
+
+    monkeypatch.setattr(Planner, "way_down", only_across)
+    assert all(check.ok for check in look(sketch, tmp_path, SHORTER))
+
+
 @pytest.mark.parametrize(
     ("old", "new", "name", "text"),
     [
@@ -61,7 +83,7 @@ def test_an_arm_that_has_everything(sketch: Robot, tmp_path: Path) -> None:
         ("min_opening_mm: 35", "min_opening_mm: 150", "gripper", "(needs 150 mm)"),
         ("type: two_finger", "type: pivot", "gripper", "is a parallel gripper"),
         ("payload_g: 30", "payload_g: 5000", "payload", "(needs 5000 g)"),
-        ("radius_mm: [170, 250]", "radius_mm: [170, 900]", "reach", "beyond 27 cm (needs 90 cm)"),
+        ("radius_mm: [170, 250]", "radius_mm: [170, 900]", "reach", "beyond 28 cm (needs 90 cm)"),
         ("radius_mm: [170, 250]", "radius_mm: [10, 250]", "reach", "(needs 1 cm)"),
         ("angle_deg: [-45, 45]", "angle_deg: [-179, 179]", "reach", "degrees to the side"),
         ("role: front", "role: wrist", "camera", "needs a wrist camera"),

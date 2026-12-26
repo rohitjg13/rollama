@@ -41,7 +41,7 @@ This arm is too short:
 
 ```
 pick-cube on Sketch test arm: NOT COMPATIBLE
-  x  reach     can't work straight down beyond 27 cm (needs 30 cm)
+  x  reach     can't work straight down beyond 28 cm (needs 30 cm)
   ok joints    5 (needs 5)
   ok gripper   opens 60 mm (needs 35 mm)
   ok payload   carries 100 g, estimated (needs 30 g)
