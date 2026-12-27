@@ -19,6 +19,7 @@ from boards import BoardArm
 from ropaca import firmware
 from ropaca.cli.flashing import IMAGE
 from ropaca.firmware import FirmwareArm, Link, messages
+from ropaca.firmware import link as cables
 from ropaca.firmware.messages import GO_ON, Kind, Output, Phase, Status, Why
 from ropaca.kinematics import Kinematics
 from ropaca.kinematics.motion import plan
@@ -56,7 +57,8 @@ class Socket:
 
 
 @pytest.fixture
-def cable(tmp_path: Path) -> Iterator[Socket]:
+def cable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Socket]:
+    monkeypatch.setattr(cables, "PATIENCE", 0.2)  # an emulated chip can be slower than a real one
     flash = tmp_path / "flash.bin"
     flash.write_bytes(IMAGE.read_bytes().ljust(4 * 2**20, b"\xff"))
     with socket.socket() as free:
