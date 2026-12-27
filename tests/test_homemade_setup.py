@@ -269,11 +269,11 @@ def say_yes(person: Person, *measured: str) -> None:
 
 def test_another_arm_with_the_same_name() -> None:
     """The old one's zero points must never move the new one, and its runs don't count for it."""
-    assert homemade._forget_the_old_one("tin-man") == 1
+    assert homemade.forget_the_old_one("tin-man") == 1
     servos = [{"type": "pwm_servo", "channel": i} for i in range(6)]
     arm = Measured("tin-man", "Tin Man", Sizes(*SIZES.values()), servos, ENDS, (90, 0))
     template.draw(library.own_arms() / "tin-man", arm)
-    assert homemade._forget_the_old_one("tin-man") == 1  # it was never finished, and never ran
+    assert homemade.forget_the_old_one("tin-man") == 1  # it was never finished, and never ran
     old = own.Calibration(
         arm_model="tin-man",
         made=datetime.now(UTC),
@@ -284,9 +284,9 @@ def test_another_arm_with_the_same_name() -> None:
         ends_deg={name: (float(low), float(high)) for name, (low, high) in ENDS.items()},
     )
     own.save(old)
-    assert homemade._forget_the_old_one("another-arm") == 1
+    assert homemade.forget_the_old_one("another-arm") == 1
     assert own.calibration() == old
-    assert homemade._forget_the_old_one("tin-man") == 2
+    assert homemade.forget_the_old_one("tin-man") == 2
     assert own.calibration() is None
 
 

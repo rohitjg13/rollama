@@ -16,6 +16,7 @@ from pydantic import AwareDatetime, Field, TypeAdapter, ValidationError, model_v
 from ropaca import APP_NAME, folders
 from ropaca.firmware import FirmwareArm, Pulses
 from ropaca.robot import Robot
+from ropaca.ros2 import RosArm
 from ropaca.schemas import FileError, files
 from ropaca.schemas.base import Model, Pair, Positive, Range, Slug, Text, Triple, mistake
 from ropaca.schemas.profile import Profile
@@ -67,9 +68,10 @@ class Calibration(Model):
         dict[str, Reading],
         Field(
             description="What each joint's encoder says where the model's joint is at 0. For a "
-            "hobby servo, the pulse that turns it there, in microseconds."
+            "hobby servo, the pulse that turns it there, in microseconds. An arm in ROS has none "
+            "of these numbers, because its own controllers know them."
         ),
-    ]
+    ] = {}  # noqa: RUF012 - Pydantic copies defaults
     us_per_deg: Annotated[
         dict[str, float],
         Field(
@@ -77,12 +79,12 @@ class Calibration(Model):
             "Below 0 if a longer pulse turns the joint backwards."
         ),
     ] = {}  # noqa: RUF012 - Pydantic copies defaults
-    gripper_closed: Reading
-    gripper_open: Reading
+    gripper_closed: Reading = 0
+    gripper_open: Reading = 0
     ends_deg: Annotated[
         dict[str, Range],
         Field(description="How far each joint of this one arm can turn."),
-    ]
+    ] = {}  # noqa: RUF012 - as above
     cameras: dict[Slug, CameraPlace] = {}  # noqa: RUF012 - as above
 
     @model_validator(mode="after")
@@ -114,8 +116,12 @@ class Calibration(Model):
             update={"zeros": dict(zip(self.zeros, zeros, strict=True)), "ends_deg": ends}
         )
 
-    def backend(self, robot: Robot, port: str) -> tuple[Robot, SerialBus | FirmwareArm]:
+    def backend(self, robot: Robot, port: str) -> tuple[Robot, SerialBus | FirmwareArm | RosArm]:
         """This one arm, and what moves it. Raises FileError as `fit` does."""
+        if robot.profile.controller.backend == "ros2":
+            if self.arm_model != robot.profile.model:
+                raise self._belongs_to_another(robot)
+            return robot, RosArm(robot)
         robot, fits = self.fit(robot)
         if isinstance(fits, Encoders):
             return robot, SerialBus(robot, port, fits)
@@ -137,10 +143,7 @@ class Calibration(Model):
             or not (set(names) == set(self.zeros) == set(self.ends_deg))
             or set(self.us_per_deg) != (set(names) if guesses else set())
         ):
-            name = profile.display_name
-            raise self._does_not_fit(
-                f"This is the calibration of another arm, and yours is a {name}."
-            )
+            raise self._belongs_to_another(robot)
         data = profile.model_dump()
         for joint in data["joints"]:
             low, high = joint["limits_deg"]
@@ -157,6 +160,10 @@ class Calibration(Model):
             per_radian = [math.degrees(self.us_per_deg[name]) for name in names]
             return fitted, Pulses(zeros, per_radian, self.gripper_closed, self.gripper_open)
         return fitted, Encoders(zeros, self.gripper_closed, self.gripper_open)
+
+    def _belongs_to_another(self, robot: Robot) -> FileError:
+        name = robot.profile.display_name
+        return self._does_not_fit(f"This is the calibration of another arm, and yours is a {name}.")
 
     def _does_not_fit(self, why: str) -> FileError:
         fix = f"Run `{APP_NAME} setup` for this arm."

@@ -10,6 +10,7 @@ sharing it with others who have built the same arm.
 |---|---|
 | SO-101 | It is there already: `ropaca setup` |
 | Built at home, with hobby servos | [Let `ropaca setup` measure it](#a-homemade-arm-with-hobby-servos) |
+| Runs in ROS 2 already | [Connect it through the bridge](../ros/README.md) |
 | Someone gave you a folder for it | [Import it](#an-arm-that-someone-else-has-described) |
 | Another one, with a URDF or MuJoCo model | [Write its profile](#an-arm-that-has-a-model). ropaca can simulate it |
 
@@ -110,6 +111,7 @@ ropaca test pick-cube --object "red cube" --arm ./my-arm --sim
 - `firmware`: hobby servos on an ESP32. `ropaca setup` can only measure such an arm if its joints have the names from the table
   above. With all of them at 0, it has to stand straight up with its fingers side by side. More than 0 bends a joint forward (towards +x), or turns
   it anticlockwise, seen from above. `ropaca profile validate` says whether that is so.
+- `ros2`: arms that run in ROS 2 already, through [the bridge](../ros/README.md). `ropaca setup --arm ros2` writes the whole profile.
 - `sim`: only a simulated one.
 
 ## If something isn't right

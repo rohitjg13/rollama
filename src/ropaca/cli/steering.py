@@ -106,7 +106,8 @@ def control(
         watching = show(simulation)
     steering, line = Steering(robot), Line()
     holds = real.still_holds(robot, config.port) if config else False
-    typer.echo(_help(names, robot, config, holds=holds))
+    what = f"on {config.port}. {mine.what}" if config else "simulated"
+    typer.echo(_help(names, robot, what, real.stay(robot, holds=holds) if config else ""))
     if config:
         real.ask_to_begin()
 
@@ -145,8 +146,8 @@ def control(
         ):
             switch_on(safety, stop, line.say)
             if config:
-                now_what = STANDS_BY_ITSELF if safety.read().estimated else HOLDS_ITSELF
-                line.say(f"{now_what} Now the keys work.")
+                held = STANDS_BY_ITSELF if safety.read().estimated else HOLDS_ITSELF
+                line.say(f"{'' if real.is_in_ros(robot) else held + ' '}Now the keys work.")
             itself.set()
             with Controller(
                 safety,
@@ -211,12 +212,11 @@ class Line:
         sys.stdout.flush()
 
 
-def _help(names: list[str], robot: Robot, config: own.Config | None, *, holds: bool) -> str:
-    where = f"on {config.port}. This one is real" if config else "simulated"
+def _help(names: list[str], robot: Robot, where: str, stay: str) -> str:
     joints = "\n".join(f"  {i + 1}            the {name}" for i, name in enumerate(names))
     note = "The keys only work while this window is in front."
-    if config:
-        note = f"{real.stay(robot, holds=holds)}\nIf it moves the wrong way, let go of the key."
+    if stay:
+        note = f"{stay}\nIf it moves the wrong way, let go of the key."
     return f"""
 Move the {robot.profile.display_name}, {where}. Choose a joint, and hold an arrow key to turn it.
 

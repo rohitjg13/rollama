@@ -60,7 +60,7 @@ def test(
     ended: list[Run] = []
     with real.looking(skill, config, mine) as eyes:
         speed = real.speed_for(skill, folder, mine)  # the same for all, whatever happens
-        say(real.about_to(skill, robot, config, speed, level, holds=holds))
+        say(real.about_to(skill, mine, config, speed, level, holds=holds))
         if speed < 1:
             say(
                 f"That goes for all {number} trials. To test it at full speed, run it once first: "
@@ -88,7 +88,13 @@ def test(
                     say(str(error))
                     break
                 _prepare(eyes, objects, say)
-                options = Options(seed, speed, test=began, calibration=mine.calibration)
+                options = Options(
+                    seed,
+                    speed,
+                    test=began,
+                    calibration=mine.calibration,
+                    simulated=mine.simulated,
+                )
                 run = real.perform(
                     arm,
                     mine,
@@ -100,7 +106,7 @@ def test(
                     say,
                     stop,
                     objects,
-                    limp=not (ended or holds),
+                    limp=not (ended or holds or real.is_in_ros(robot)),
                 )
                 ended.append(run)
                 say(f"  Run {run.id}. {words.ending(run, told=True)}")

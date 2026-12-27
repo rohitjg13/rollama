@@ -68,6 +68,8 @@ warning.
   will try.
 - **It can't stop an arm that no longer listens.** If the computer freezes or falls asleep, the cable comes
   out or a motor fails, only the power switch helps.
+- **In ROS, others can move the arm too.** ROS has no login, so every program in the same network can send commands
+  to it, and those never pass ropaca's checks. ropaca also can't switch off the motors of such an arm.
 - **It can't see what another program did to the arm.** Each servo keeps limits of its own, and jumps back
   inside them when it is switched on. If they aren't the ones that `ropaca setup` gave it, ropaca refuses to
   start, and you have to set the arm up again.

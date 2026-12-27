@@ -179,8 +179,8 @@ def setup(name: str | None, given: Robot | None, port: str | None, stop: threadi
     the user."""
     typer.echo(BEFORE)
     keys.ask("Press Enter once all of that is done.")
-    answers = _Answers()
-    name = name or _name(answers)
+    answers = Answers()
+    name = name or ask_for_a_name(answers)
     port = port or choose_port("board")
     _has_firmware(port)
     lengths: dict[str, float] = {}
@@ -276,7 +276,7 @@ def _draw(
 ) -> Robot:
     closed, opened = gripper
     joints = SHAPES[len(servos)]  # they were measured in another order
-    version = _forget_the_old_one(name)
+    version = forget_the_old_one(name)
     arm = Measured(
         name=name,
         display_name=name,
@@ -292,7 +292,7 @@ def _draw(
         raise words.stop(f"\n{error}", words.NOT_COMPATIBLE) from None
 
 
-def _forget_the_old_one(name: str) -> int:
+def forget_the_old_one(name: str) -> int:
     """What was measured or tried with another arm of this name says nothing about this one. Returns
     the version of the new one."""
     version = 1
@@ -321,7 +321,7 @@ def _reaches_home(robot: Robot, servos: Mapping[str, Servo]) -> None:
 # --- What only its owner knows --------------------------------------------------------------------
 
 
-class _Answers:
+class Answers:
     """What was typed. If someone has to begin again, Enter is enough for all that is still true."""
 
     def __init__(self) -> None:
@@ -375,7 +375,7 @@ class _Answers:
         folders.write(self._file, yaml.safe_dump(self._old))
 
 
-def _name(answers: _Answers) -> str:
+def ask_for_a_name(answers: Answers) -> str:
     """A new one, that also works as the name of a folder."""
     while True:
         said = answers.ask("name", "\nWhat do you want to call the arm?", "my-arm").lower()
@@ -411,7 +411,7 @@ def _wired(parts: Sequence[str], robot: Robot) -> list[Mapping[str, object]]:
     return actuators
 
 
-def _wiring(parts: Sequence[str], answers: _Answers) -> list[Mapping[str, object]]:
+def _wiring(parts: Sequence[str], answers: Answers) -> list[Mapping[str, object]]:
     typer.echo(
         f"\nWhere are the servos plugged in? {FILES}/docs/wiring.md shows both ways.\n\n"
         "  board    on a servo board with the chip PCA9685\n"
@@ -500,7 +500,7 @@ class Bench:
         """Whether each servo moves what it was meant for."""
         return all(self._place[part] == i for i, part in enumerate(self._parts))
 
-    def find(self, parts: Sequence[str], answers: _Answers) -> None:
+    def find(self, parts: Sequence[str], answers: Answers) -> None:
         question = "The last time, you saw which servo moves what. Are all plugs still the same?"
         if before := answers.before("places", question):
             self._place = dict(zip(parts, map(int, before), strict=True))
@@ -697,7 +697,7 @@ class WithKeys:
 # --- Measuring ------------------------------------------------------------------------------------
 
 
-def _measure_all(bench: Bench, kinds: Mapping[str, str], answers: _Answers) -> dict[str, Servo]:
+def _measure_all(bench: Bench, kinds: Mapping[str, str], answers: Answers) -> dict[str, Servo]:
     typer.echo(
         "\nNow each joint is measured. Hold the left or right arrow key to turn it, and let go to "
         "stop. A tap\nis a small step. If something is about to collide, let go of the key. The "
@@ -770,7 +770,7 @@ def _measure(bench: Bench, joint: str, kind: str) -> Servo:
     return servo
 
 
-def _measure_gripper(bench: Bench, answers: _Answers) -> tuple[float, float]:
+def _measure_gripper(bench: Bench, answers: Answers) -> tuple[float, float]:
     """The pulses that close and open it."""
     if before := answers.before(
         GRIPPER, "The gripper was measured the last time. Is that still right?"

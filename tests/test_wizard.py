@@ -86,7 +86,7 @@ def test_an_arm_that_was_never_set_up(
         servo.save(OFFSET, b"\x00\x00")
     terminal = start("setup", "--port", port)
     person = Person(arm, terminal)
-    person.answer("Which one? [1/2]", "1")
+    person.answer("Which one? [1/2/3]", "1")
     person.begin()
     terminal.until("All 6 servos answer, and get 12.1 V.")
     person.go_through_every_joint()

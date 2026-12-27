@@ -31,6 +31,7 @@ class FakeRos:
     robot: Robot
     clock: Clock
     simulated: bool = False
+    urdf: str = "<robot/>"
     silent: bool = False  # nobody says any more where the arm is
     others_there: list[str] = field(default_factory=list)
     active: bool = True
@@ -69,7 +70,7 @@ class FakeRos:
         ]
         names = [*self.joints, self.gripper]
         return {
-            "urdf": "<robot/>",
+            "urdf": self.urdf,
             "joints": names,
             "controllers": controllers,
             "simulated": self.simulated,

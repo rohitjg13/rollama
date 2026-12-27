@@ -13,6 +13,10 @@ from ropaca.protocol import Lines, Message, ParamValue, ProtocolError
 
 VERSION = 1
 
+# The controllers of ros2_control that the bridge can use. The second is only for grippers.
+TRAJECTORIES = "joint_trajectory_controller/JointTrajectoryController"
+GRIPPERS = (TRAJECTORIES, "parallel_gripper_action_controller/GripperActionController")
+
 Number = Annotated[int, Field(ge=0)]
 Names = Annotated[tuple[str, ...], Field(min_length=1)]
 Positions = Annotated[tuple[float, ...], Field(min_length=1)]  # radians, or metres if it slides

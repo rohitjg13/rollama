@@ -5,18 +5,22 @@ containers of both ROS versions. Then ROPACA_ROS says that it is there.
 """
 
 import os
+import shutil
 import threading
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 
 import numpy as np
 import pytest
 
+from ropaca import library, recorder
 from ropaca.robot import Robot
 from ropaca.ros2 import RosArm
 from ropaca.safety import SafetyLayer
 from ropaca.types import TICK, Array, JointTargets, now
 from rosarm import ArmInRos
+from terminal import Terminal
+from test_ros_setup import set_up
 
 pytestmark = [
     pytest.mark.skipif("ROPACA_ROS" not in os.environ, reason="ROS isn't running"),
@@ -105,6 +109,23 @@ def test_a_stop_and_going_on(layer: SafetyLayer, robot: Robot) -> None:
     assert layer.read().joints == pytest.approx(stands, abs=0.02)
     go(layer, layer.read().joints, robot.home)
     assert layer.read().joints == pytest.approx(robot.home, abs=0.005)
+
+
+def test_from_the_setup_to_a_skill(start: Callable[..., Terminal]) -> None:
+    """All that the profile says comes from ROS, or from someone who agreed to a suggestion."""
+    shutil.rmtree(library.own_arms() / "live-test", ignore_errors=True)
+    terminal = set_up(start, ("What do you want to call the arm?", "live-test"))
+    assert terminal.ends() == 0, terminal.shown
+    program = start("run", "wave", "--times", "1")
+    program.until('Type "go"')
+    assert "ROS only simulates it" in program.shown
+    program.type("go\n")
+    assert program.ends(60) == 0, program.shown
+    run = next(iter(recorder.newest()))
+    assert run.arm == "live-test"
+    assert run.simulated
+    assert run.result
+    assert run.result.success, run.result.message
 
 
 def test_the_gripper(layer: SafetyLayer, robot: Robot) -> None:

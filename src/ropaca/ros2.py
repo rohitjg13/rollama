@@ -160,6 +160,14 @@ class RosArm:
             closed, opened = (gripper.closed_mm or 0) / 1000, (gripper.open_mm or 0) / 1000
         self._closed, self._width = closed, opened - closed
 
+    def is_simulated(self) -> bool:
+        """Whether ROS says that no motors are behind this arm. Raises OSError or ValueError."""
+        link = Link(self._dial)
+        try:
+            return link.ask(bridge.Robot, lambda number: Look(number=number), LOOKING).simulated
+        finally:
+            link.close()
+
     # --- Backend ---
 
     def connect(self) -> RobotInfo:

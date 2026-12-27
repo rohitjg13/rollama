@@ -20,6 +20,7 @@ from ropaca.matcher import Level, Trials
 from ropaca.protocol import SceneObject
 from ropaca.recorder import Run
 from ropaca.robot import Robot
+from ropaca.ros2 import RosArm
 from ropaca.runtime import remote
 from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options, Params
@@ -58,6 +59,14 @@ IT_STAYS = (
     "It holds itself, so nothing jumps now. Keep your hands and face away from it, and a switch "
     "for its\npower in reach."
 )
+# An arm in ROS is never limp because of ropaca, and never switched on by it.
+IT_IS_ON = (
+    "Its motors are on already. Keep your hands and face away from it, and its emergency stop in "
+    "reach."
+)
+NOT_LIMP = (
+    f"{APP_NAME} can't make an arm in ROS limp. Its own controls do that, or its emergency stop."
+)
 IT_FALLS = (
     "\nWhen you press Enter, all servos are switched off. If they still hold the arm, it falls "
     "down. So push\nsomething soft under it first, from the side and without touching it, and step "
@@ -73,6 +82,11 @@ class Mine:
     backend: Backend
     calibration: str  # a fingerprint
     cameras: Mapping[str, own.CameraPlace]
+    simulated: bool = False  # not by ropaca, but in ROS
+
+    @property
+    def what(self) -> str:
+        return "ROS only simulates it" if self.simulated else "This one is real"
 
 
 def mine(robot: Robot, config: own.Config) -> Mine:
@@ -84,11 +98,14 @@ def mine(robot: Robot, config: own.Config) -> Mine:
                 words.HARDWARE,
             )
         robot, backend = calibration.backend(robot, config.port)
+        simulated = isinstance(backend, RosArm) and backend.is_simulated()
     except FileError as error:
         raise words.stop(str(error), words.WRONG_USAGE) from None
+    except (OSError, ValueError) as error:
+        raise words.stop(str(error), words.HARDWARE) from None
     text = calibration.model_dump_json().encode()
     fingerprint = sha256(text).hexdigest()[:12]
-    return Mine(robot, backend, fingerprint, calibration.cameras)
+    return Mine(robot, backend, fingerprint, calibration.cameras, simulated)
 
 
 def run(
@@ -106,15 +123,16 @@ def run(
     holds = still_holds(mine.robot, config.port)
     with looking(skill, config, mine) as eyes:
         speed = speed_for(skill, folder, mine)
-        say(about_to(skill, mine.robot, config, speed, level, holds=holds))
+        say(about_to(skill, mine, config, speed, level, holds=holds))
         in_place = holds or not mine.robot.profile.controller.guesses
         if level is Level.VERIFIED and speed == 1 and in_place:
             need_a_person()
         else:
             ask_to_begin()
         say("")
-        options = Options(speed=speed, calibration=mine.calibration)
-        return perform(arm, mine, folder, skill, params, options, eyes, say, stop, limp=not holds)
+        options = Options(speed=speed, calibration=mine.calibration, simulated=mine.simulated)
+        limp = not holds and not is_in_ros(mine.robot)
+        return perform(arm, mine, folder, skill, params, options, eyes, say, stop, limp=limp)
 
 
 def perform(
@@ -154,6 +172,8 @@ def perform(
 
 def speed_for(skill: Skill, folder: Path, mine: Mine) -> float:
     """Slow, until exactly this skill has worked once on exactly this arm, set up like now."""
+    if mine.simulated:
+        return 1.0
     now = library.fingerprint(folder)
     worked = any(
         run.skill_hash == now
@@ -220,14 +240,18 @@ def make_limp(port: str, servos: Sequence[PwmServo], *, unless_it_holds: bool = 
 
 def stop(*, release: bool, yes: bool, config: own.Config | None, robot: Robot | None) -> None:
     """The arm stops first, before any question."""
+    in_ros = robot is not None and is_in_ros(robot)
+    asked, release = release, release and not in_ros
     at_once = release and (yes or not sys.stdin.isatty())
     what = _order("release" if at_once else "stop")
     if what:
         typer.echo(f"Stopped {what}. {LIMP if at_once else 'The arm stands still.'}")
     elif not (release and config and robot):
         typer.echo(f"Nothing that {APP_NAME} started is moving an arm.")
-        if config and robot:
+        if config and robot and not in_ros:
             typer.echo(how_to_let_go(robot))
+    if asked and in_ros:
+        typer.echo(NOT_LIMP)
     if not (release and config and robot) or (what and at_once):
         return
     guesses = robot.profile.controller.guesses
@@ -257,12 +281,20 @@ def _let_go(robot: Robot, port: str) -> None:
         fitting.let_go()
 
 
+def is_in_ros(robot: Robot) -> bool:
+    return robot.profile.controller.backend == "ros2"
+
+
 def how_to_let_go(robot: Robot) -> str:
+    if is_in_ros(robot):
+        return "The arm holds its position."
     return LET_GO + POWER_IS_BACK if robot.profile.controller.guesses else LET_GO
 
 
 def stay(robot: Robot, *, holds: bool) -> str:
     """What to do while the motors are switched on, or if it `holds` itself already."""
+    if is_in_ros(robot):
+        return IT_IS_ON
     if not robot.profile.controller.guesses:
         return STAY
     return IT_STAYS if holds else STAY_AWAY.format(shown=SHOWN)
@@ -333,16 +365,16 @@ def looking(skill: Skill, config: own.Config, mine: Mine) -> Iterator[Mapping[st
 
 
 def about_to(
-    skill: Skill, robot: Robot, config: own.Config, speed: float, level: Level, *, holds: bool
+    skill: Skill, mine: Mine, config: own.Config, speed: float, level: Level, *, holds: bool
 ) -> str:
-    name = robot.profile.display_name
+    robot, name = mine.robot, mine.robot.profile.display_name
     slow = "" if speed == 1 else ", until this version of the skill has worked once on this arm"
     if speed > min((run.speed for run in _here(skill, robot)[-1:]), default=speed):
         slow = ". That is up to four times as fast as the last time"
     lines = [
         "",
         f"  Skill   {skill.name} {skill.version}: {skill.description}",
-        f"  Arm     {name} on {config.port}. This one is real.",
+        f"  Arm     {name} on {config.port}. {mine.what}.",
         f"  Speed   at most {speed:.0%} of what the arm may do{slow}",
     ]
     if skill.setup:

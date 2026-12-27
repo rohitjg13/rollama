@@ -1,7 +1,38 @@
 # ropaca's bridge to ROS 2
 
-**Not ready yet.** ropaca can move an arm in ROS already, but only in our tests: there is no way to set one up. The tests use real ROS
-controllers, and motors that are only played. It is untested on hardware.
+**Only half of it is there.** ropaca can move an arm that runs in ROS. The other way round, moving a ropaca arm from ROS, comes next. All of it
+is tested with real ROS controllers, but with motors that are only played. It is untested on hardware.
+
+## Use your ROS arm with ropaca
+
+Your arm needs ros2_control with a `joint_trajectory_controller`, and a gripper with one joint and a controller of its own: another
+`joint_trajectory_controller`, or a `parallel_gripper_action_controller`.
+
+Build the bridge in your ROS workspace, and start it next to the arm's own launch file:
+
+```bash
+git clone https://github.com/rohitjg13/ropaca
+colcon build --packages-up-to ropaca_ros --base-paths ropaca/ros
+source install/setup.bash
+ros2 run ropaca_ros bridge
+```
+
+Then, in another terminal on the same computer, without ROS:
+
+```bash
+ropaca setup --arm ros2   # asks ROS how the arm is built, and you for the rest
+ropaca control            # moves it with the keyboard, slowly
+ropaca run wave
+```
+
+- ropaca moves the arm within the limits of its URDF, and slower if you say so. Nothing moves before you have typed `go`.
+- If ropaca or the bridge dies, the arm brakes and holds still.
+- **Any other program in the same ROS network can move the arm too**, and ropaca can't prevent that.
+- ropaca can't switch the motors off. Have the arm's emergency stop in reach.
+- Robot skills that have to see don't work with a ROS arm yet, because `ropaca calibrate` can't use one.
+- Meshes in a `.dae` file only work if they are just for looks. For collisions, MuJoCo needs STL or OBJ.
+
+## How it works
 
 ropaca doesn't need ROS and never imports it. The bridge is a node of its own that runs in ROS's Python, and imports nothing from
 ropaca. They talk over a socket on the same computer. There are two packages, because ROS makes action types only from CMake

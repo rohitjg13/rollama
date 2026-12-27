@@ -78,6 +78,7 @@ class Options:
     test: datetime | None = None  # when the test began that this is a trial of
     final: Final | None = None
     calibration: str = ""  # a fingerprint of a real arm's, to tell its runs apart from others'
+    simulated: bool = False  # it isn't ropaca that simulates the arm, but ROS
 
 
 def planner_for(robot: Robot, skill: Skill) -> Planner:
@@ -219,11 +220,11 @@ def perform(
             # Its author measured the time at full speed.
             limit = skill.success.timeout_s / options.speed
             with moving(limit, recording.tick) as controller:
-                facts = _facts(planner, cameras, simulated=False)
+                facts = _facts(planner, cameras, simulated=options.simulated)
                 _let_it_try(ending, worker, session(controller), controller, params, facts)
             safety.stop()
 
-    run = _new_run(arm, robot, folder, skill, params, options, simulated=False)
+    run = _new_run(arm, robot, folder, skill, params, options, simulated=options.simulated)
     return _write_down(Recording(run, robot.joints, start=now()), say, attempt)
 
 

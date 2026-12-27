@@ -58,12 +58,14 @@ type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
 
 USUAL = "so101"
 HOMEMADE = "homemade"
+IN_ROS = "ros2"  # so does this
 ADD_YOUR_ARM = f"What it has to be like: {wizard.FILES}/docs/add-your-arm.md"
 WHICH_ARM = """
 Which arm do you have?
 
   1  an SO-101, with smart servos that say where they are
   2  a homemade one, with hobby servos on an ESP32 board
+  3  one that runs in ROS 2, with ros2_control
 """
 FRAMES = 10  # a second, in a clip
 GUIDE = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/docs/first-skill.md"
@@ -424,10 +426,17 @@ def setup(arm: str | None, *, port: str | None) -> None:
     if arm is None and _config() is None:
         _needs_a_keyboard()
         typer.echo(WHICH_ARM)
-        arm = USUAL if wizard.choose("Which one?", ["1", "2"]) == "1" else HOMEMADE
+        arm = {"1": USUAL, "2": HOMEMADE, "3": IN_ROS}[wizard.choose("Which one?", ["1", "2", "3"])]
     name = _which(arm)
     if name == HOMEMADE:
         _setup_homemade(None, None, port)
+        return
+    if name == IN_ROS:
+        from ropaca.cli import ros_setup
+
+        _needs_a_keyboard()
+        with _hardware_problems("Nothing was saved."):
+            ros_setup.setup()
         return
     robot = _arm(name)
     _needs_a_keyboard()
@@ -539,6 +548,12 @@ def calibrate(role: str, *, sheet: Paper | None) -> None:
     if config is None or before is None:
         raise words.stop(f"First comes the arm itself: `{APP_NAME} setup`.", words.HARDWARE)
     robot = _arm(config.arm)
+    if real.is_in_ros(robot):
+        raise words.stop(
+            f"{APP_NAME} can't calibrate a camera with an arm in ROS yet. So robot skills that "
+            "have to see only work with --sim.",
+            words.NOT_COMPATIBLE,
+        )
     roles = [camera.role for camera in robot.profile.cameras]
     if role not in roles:
         known = f"Those it can have: {', '.join(roles)}." if roles else "It has none."
@@ -564,8 +579,6 @@ def _with_servos_on(after: str) -> Iterator[threading.Event]:
     with _hardware_problems(after), _stoppable(real=True) as stop:
         try:
             yield stop
-        except FileError as error:
-            raise words.stop(f"\n{error}\n{after}", words.HARDWARE) from None
         except (Refused, SafetyStop) as error:
             ended = words.exit_code(Result(success=False, code=error.code))
             code = words.STOPPED if stop.is_set() else ended
@@ -576,7 +589,7 @@ def _with_servos_on(after: str) -> Iterator[threading.Event]:
 def _hardware_problems(after: str) -> Iterator[None]:
     try:
         yield
-    except (OSError, ValueError, ImportError) as error:
+    except (OSError, ValueError, ImportError, FileError) as error:
         raise words.stop(f"{error} {after}", words.HARDWARE) from None
     except KeyboardInterrupt:
         raise words.stop(f"\n{after}", words.STOPPED) from None
