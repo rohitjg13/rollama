@@ -1,6 +1,7 @@
 # ropaca's bridge to ROS 2
 
-**Not ready yet.** So far there is only what the two sides say to each other, and nothing that uses it.
+**Not ready yet.** ropaca can move an arm in ROS already, but only in our tests: there is no way to set one up. The tests use real ROS
+controllers, and motors that are only played. It is untested on hardware.
 
 ropaca doesn't need ROS and never imports it. The bridge is a node of its own that runs in ROS's Python, and imports nothing from
 ropaca. They talk over a socket on the same computer. There are two packages, because ROS makes action types only from CMake
@@ -9,7 +10,8 @@ packages:
 - `ropaca_ros`, the bridge
 - `ropaca_ros_interfaces`, the action `RunSkill`
 
-Both are for ROS 2 Jazzy and Lyrical, and CI builds and tests them in the official containers.
+Both are for ROS 2 Jazzy and Lyrical, and CI builds and tests them in the official containers. `try/start.sh` starts the arm that they are
+tested with. Then `ROPACA_ROS=1 uv run pytest tests/test_ros_live.py` moves it.
 
 ## Who calls whom
 
@@ -31,19 +33,27 @@ First, both say `hello`, with the version of this format (now 1). ropaca's has t
 |---|---|---|
 | `look` | What is there? | `robot`: the URDF, the joints that say where they are, and the controllers |
 | `read` | A file that the URDF names, from the byte `start` on. Only ROS knows where `package://` is | `piece`: a part of it in base64, and whether it is the last |
-| `use` | Take these joints and controllers from now on | `done`. After that come `state` and `others`, again and again |
+| `use` | Take these joints and controllers from now on | `done` |
+| `where` | Where is the arm? ropaca asks that in every tick | `here`: the positions, their `age`, and `others` |
 | `move` | The next step. See below | none |
 | `stop` | Send nothing new to the arm | `done`, once the arm stands still |
 
-`others` names the other nodes that can move the same arm. ropaca can't keep them from it, so it warns.
+`robot` also says whether the arm is `simulated`, as far as the bridge can tell. `others` names the other nodes that can move the same arm. ropaca can't keep them from it, so it warns.
 
 **A `move` always ends at rest.** ropaca sends one in every tick, 50 times a second. Its `path` has postures that are one `tick` apart. The
 first is where the arm should be right now, the second is the next step, and the others are how it brakes if nothing follows. If ropaca
 or the connection dies, the arm finishes braking and holds still.
 
-The first posture is there because of ROS's trajectory controller. Without it, the controller begins each new trajectory where it
-measured the arm (`interpolate_from_desired_state` is off unless someone has turned it on). A real arm is always a little behind, so
-it would lose some speed 50 times a second.
+The first `step` of a movement is 0, and each `move` has one more. If one comes more than 0.1 seconds too early or too late, the bridge
+ignores it and all that follow, until a new movement begins with step 0. Or else, after a hang, everything that waited meanwhile would be
+carried out at once, and far too fast. `where` is `refused` then, so ropaca notices it at once.
+
+Everything happens one tick later than asked. So each path reaches the controller before the arm has begun to brake on the one before it.
+
+The bridge gives the controller each path with a first point of its own: where the path before it has the arm at this very moment. Without
+that point, ROS's trajectory controller begins each new trajectory where it measured the arm (`interpolate_from_desired_state` is off
+unless someone has turned it on). A real arm is always a little behind, so it would lose some speed 50 times a second. The first posture
+of a `move` is only used for the first one.
 
 ### ROS moves an arm that belongs to ropaca
 

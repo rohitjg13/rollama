@@ -44,6 +44,7 @@ skills = "ropaca/built_in/skills"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["ros/ropaca_ros"] # the parts of the bridge that need no ROS
 addopts = ["--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = ["error"]
@@ -74,7 +75,7 @@ plugins = ["pydantic.mypy"]
 files = ["src", "tests", "deploy", "scripts", "experiments/skill-maker/judge.py"]
 
 [[tool.mypy.overrides]]
-module = ["mujoco.*", "PIL"]
+module = ["mujoco.*", "PIL", "ropaca_ros.*"]
 ignore_missing_imports = true
 
 [dependency-groups]

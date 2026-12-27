@@ -9,6 +9,12 @@
   <url type="repository">https://github.com/rohitjg13/ropaca</url>
 
   <depend>rclpy</depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
   <depend>ropaca_ros_interfaces</depend>
   <test_depend>python3-pytest</test_depend>
 

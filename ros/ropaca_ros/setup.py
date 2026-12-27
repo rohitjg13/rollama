@@ -11,6 +11,7 @@ setup(
         (f"share/{NAME}", ["package.xml"]),
     ],
     install_requires=["setuptools"],
+    entry_points={"console_scripts": ["bridge = ropaca_ros.node:main"]},
     extras_require={"test": ["pytest"]},
     zip_safe=True,
     maintainer="The ropaca contributors",

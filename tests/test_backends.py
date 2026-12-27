@@ -13,6 +13,7 @@ from ropaca.safety import SafetyLayer, State
 from ropaca.serial_bus import SerialBus
 from ropaca.sim import Simulation, scene
 from ropaca.types import TICK, Array, Backend, JointTargets
+from rosarm import ArmInRos
 from servos import ServoArm
 
 
@@ -24,6 +25,7 @@ class Rig:
     wait: Callable[[float], None]  # let so many seconds pass without a word to the arm
     writing_takes_a_tick: bool
     estimated: bool = False
+    stops_within: float = 0.03  # radians, when it is told to stop at 1 radian a second
 
     def write(self, joints: Array, gripper: float = 0) -> None:
         self.backend.write(JointTargets(joints, gripper))
@@ -68,7 +70,14 @@ def of_hobby_servos(sketch: Robot) -> Rig:
     return Rig(arm.backend, arm.robot, False, wait, writing_takes_a_tick=False, estimated=True)
 
 
-@pytest.fixture(params=[simulated, of_servos, of_hobby_servos])
+def in_ros(sketch: Robot) -> Rig:
+    arm = ArmInRos.like(sketch)
+    # It brakes along its path instead of stopping dead, and is one tick behind.
+    wait = arm.ros.clock.sleep
+    return Rig(arm.backend, arm.robot, False, wait, writing_takes_a_tick=False, stops_within=0.05)
+
+
+@pytest.fixture(params=[simulated, of_servos, of_hobby_servos, in_ros])
 def rig(request: pytest.FixtureRequest, sketch: Robot) -> Iterator[Rig]:
     rig: Rig = request.param(sketch)
     yield rig
@@ -138,7 +147,7 @@ def test_a_stop_holds_the_arm_where_it_is(ready: Rig) -> None:
     ready.backend.stop("hold")
     ready.wait(1)
     after = ready.backend.read().joints
-    assert after == pytest.approx(before, abs=0.03)
+    assert after == pytest.approx(before, abs=ready.stops_within)
     ready.wait(1)
     assert ready.backend.read().joints == pytest.approx(after, abs=0.001)
 

@@ -4,12 +4,12 @@ ropaca never imports ROS, and the bridge never imports ropaca. So both sides hav
 these messages, and `ros/messages.json` has examples that both are tested with.
 """
 
-from typing import Annotated, Any, BinaryIO, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
 from ropaca import protocol
-from ropaca.protocol import Message, ParamValue, ProtocolError
+from ropaca.protocol import Lines, Message, ParamValue, ProtocolError
 
 VERSION = 1
 
@@ -42,15 +42,6 @@ class Refused(Message):
     why: str  # a sentence for the user
 
 
-class State(Message):
-    """Where the arm is, again and again. The joints are in the order that was agreed on."""
-
-    kind: Literal["state"] = "state"
-    time: float  # when it was there, in seconds, from the arm's own clock
-    joints: Positions
-    gripper: float
-
-
 # --- ropaca moves an arm that runs in ROS -----------------------------------------------------
 
 
@@ -74,6 +65,7 @@ class Robot(Message):
     urdf: str
     joints: tuple[str, ...]  # those that say where they are
     controllers: tuple[Controller, ...]
+    simulated: bool  # as far as the bridge can tell
 
 
 class Read(Message):
@@ -95,7 +87,7 @@ class Piece(Message):
 
 
 class Use(Message):
-    """Follow these joints and controllers from now on. After the `Done`, states arrive."""
+    """Take these joints and controllers from now on."""
 
     kind: Literal["use"] = "use"
     number: Number
@@ -103,6 +95,24 @@ class Use(Message):
     controller: str
     gripper: str  # its joint
     gripper_controller: str
+
+
+class Where(Message):
+    """Where is the arm? The answer is a `Here`, with the joints in the order of `Use`."""
+
+    kind: Literal["where"] = "where"
+    number: Number
+
+
+class Here(Message):
+    kind: Literal["here"] = "here"
+    number: Number
+    time: float  # when it was there, in seconds, from the arm's own clock
+    age: Annotated[float, Field(ge=0)]  # seconds since the bridge heard of it
+    joints: Positions
+    gripper: float
+    # Other nodes that can move the same arm. ropaca can't keep them from it.
+    others: tuple[str, ...]
 
 
 class Move(Message):
@@ -113,7 +123,7 @@ class Move(Message):
     """
 
     kind: Literal["move"] = "move"
-    step: Number  # one more each time
+    step: Number  # one more each time. A new movement begins with 0
     tick: Annotated[float, Field(gt=0, le=1)]
     path: Annotated[tuple[Positions, ...], Field(min_length=2)]
     gripper: float
@@ -130,13 +140,6 @@ class Stop(Message):
 
     kind: Literal["stop"] = "stop"
     number: Number
-
-
-class Others(Message):
-    """Other nodes that can move the same arm. ropaca can't keep them from it."""
-
-    kind: Literal["others"] = "others"
-    nodes: tuple[str, ...]
 
 
 # --- ROS moves an arm that belongs to ropaca --------------------------------------------------
@@ -160,6 +163,15 @@ class Offer(Message):
     simulated: bool
     moves: bool  # whether ROS may move it, or only watch
     skills: tuple[OfferedSkill, ...]
+
+
+class State(Message):
+    """Where the arm is, again and again. The joints are in the order of the `Offer`."""
+
+    kind: Literal["state"] = "state"
+    time: float  # in seconds, from the arm's own clock
+    joints: Positions
+    gripper: float
 
 
 class Point(Message):
@@ -222,16 +234,17 @@ AnyMessage = Annotated[
     Hello
     | Done
     | Refused
-    | State
     | Look
     | Robot
     | Read
     | Piece
     | Use
+    | Where
+    | Here
     | Move
     | Stop
-    | Others
     | Offer
+    | State
     | Follow
     | RunSkill
     | Accepted
@@ -243,7 +256,7 @@ AnyMessage = Annotated[
 MESSAGE: TypeAdapter[Any] = TypeAdapter(AnyMessage)
 
 
-def receive(stream: BinaryIO) -> Any:
+def receive(stream: Lines) -> Any:
     """The next message, or None if the other side has gone. Raises ProtocolError."""
     data = protocol.receive(stream)
     if data is None:

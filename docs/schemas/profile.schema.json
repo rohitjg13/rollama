@@ -98,11 +98,12 @@
       "additionalProperties": false,
       "properties": {
         "backend": {
-          "description": "`sim`: only exists in simulation. `serial_bus`: smart servos. `firmware`: hobby servos on a board with our firmware.",
+          "description": "`sim`: only exists in simulation. `serial_bus`: smart servos. `firmware`: hobby servos on a board with our firmware. `ros2`: an arm that runs in ROS 2.",
           "enum": [
             "sim",
             "serial_bus",
-            "firmware"
+            "firmware",
+            "ros2"
           ],
           "title": "Backend",
           "type": "string"
@@ -122,6 +123,40 @@
             "esp32"
           ],
           "title": "Board"
+        },
+        "arm_controller": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For `ros2`: what moves the joints.",
+          "examples": [
+            "arm_controller"
+          ],
+          "title": "Arm Controller"
+        },
+        "gripper_controller": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For `ros2`: what moves the gripper.",
+          "examples": [
+            "gripper_controller"
+          ],
+          "title": "Gripper Controller"
         }
       },
       "required": [

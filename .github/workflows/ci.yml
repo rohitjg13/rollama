@@ -135,3 +135,20 @@ jobs:
           source install/setup.bash
           colcon test --return-code-on-test-failure --event-handlers console_direct+
           ros2 interface show ropaca_ros_interfaces/action/RunSkill
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install ROS's controllers
+        run: |
+          apt-get update -q
+          apt-get install -qy --no-install-recommends "ros-$ROS_DISTRO-controller-manager" \
+            "ros-$ROS_DISTRO-joint-trajectory-controller" "ros-$ROS_DISTRO-joint-state-broadcaster" \
+            "ros-$ROS_DISTRO-parallel-gripper-controller" "ros-$ROS_DISTRO-robot-state-publisher"
+      - name: ropaca moves an arm in ROS, whose motors are only played
+        env:
+          ROPACA_HOME: /tmp/ropaca
+          ROPACA_ROS: "1"
+        run: |
+          source install/setup.bash
+          try/start.sh > /tmp/ros.log 2>&1 &
+          for _ in $(seq 60); do [ -f "$ROPACA_HOME/bridge.json" ] && break; sleep 1; done
+          # Without ROS's own Python packages
+          env -u PYTHONPATH uv run --locked pytest -ra ../tests/test_ros_live.py || { cat /tmp/ros.log; exit 1; }

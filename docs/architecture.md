@@ -96,10 +96,11 @@ version, never to one person's calibration.
 
 ## Backends
 
-A backend connects, enables, reads, writes targets, stops and disconnects. There are three: the
-simulator, a serial bus of smart servos, and our own [firmware](firmware.md) for hobby servos. The last two
-are tested against fake arms that delay, drop and corrupt messages, and are untested on hardware. All of
-them have to pass the same tests, in `tests/test_backends.py`.
+A backend connects, enables, reads, writes targets, stops and disconnects. There are four: the
+simulator, a serial bus of smart servos, our own [firmware](firmware.md) for hobby servos, and arms that run in
+[ROS 2](../ros/README.md). The servos are tested against fake arms that delay, drop and corrupt messages, and
+the last one with real ROS controllers whose motors are only played. Only the simulator has been tried for real:
+all others are untested on hardware. All of them have to pass the same tests, in `tests/test_backends.py`.
 
 Simulated and real arms share everything above the backend, including the vision code. Robot skills see
 rendered camera images, not the simulator's own knowledge of where things are.

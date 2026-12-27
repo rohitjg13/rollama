@@ -10,7 +10,7 @@ Nothing here names a pin, a motor or a board, because a skill must not know abou
 
 import json
 import math
-from typing import Annotated, Any, BinaryIO, Literal, get_args
+from typing import Annotated, Any, BinaryIO, Literal, Protocol, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
@@ -362,7 +362,11 @@ def send(stream: BinaryIO, message: Message) -> None:
     stream.flush()
 
 
-def receive(stream: BinaryIO) -> dict[str, Any] | None:
+class Lines(Protocol):
+    def readline(self, most: int, /) -> bytes: ...
+
+
+def receive(stream: Lines) -> dict[str, Any] | None:
     """The next message, not yet checked, or None if the other side has gone."""
     line = stream.readline(MAX_LINE + 1)
     if not line:

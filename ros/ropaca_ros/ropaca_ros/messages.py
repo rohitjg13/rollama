@@ -73,7 +73,6 @@ FIELDS = {
     "hello": {"protocol": _count, "version": _text, "key": _text},
     "done": {"number": _count},
     "refused": {"number": _count, "code": _text, "why": _text},
-    "state": {"time": _real, "joints": _POSTURE, "gripper": _real},
     # ropaca moves an arm that runs in ROS
     "look": {"number": _count},
     "robot": {
@@ -81,6 +80,7 @@ FIELDS = {
         "urdf": _text,
         "joints": _many(_text),
         "controllers": _many(_CONTROLLER),
+        "simulated": _yes_or_no,
     },
     "read": {"number": _count, "file": _text, "start": _count},
     "piece": {"number": _count, "data": _text, "last": _yes_or_no},
@@ -91,6 +91,15 @@ FIELDS = {
         "gripper": _text,
         "gripper_controller": _text,
     },
+    "where": {"number": _count},
+    "here": {
+        "number": _count,
+        "time": _real,
+        "age": lambda value: _real(value) and value >= 0,
+        "joints": _POSTURE,
+        "gripper": _real,
+        "others": _many(_text),
+    },
     "move": {
         "step": _count,
         "tick": lambda value: _real(value) and 0 < value <= 1,
@@ -98,7 +107,6 @@ FIELDS = {
         "gripper": _real,
     },
     "stop": {"number": _count},
-    "others": {"nodes": _many(_text)},
     # ROS moves an arm that belongs to ropaca
     "offer": {
         "number": _count,
@@ -111,6 +119,7 @@ FIELDS = {
         "moves": _yes_or_no,
         "skills": _many(_SKILL),
     },
+    "state": {"time": _real, "joints": _POSTURE, "gripper": _real},
     "follow": {"number": _count, "points": _points},
     "run": {"number": _count, "skill": _text, "params": _params},
     "accepted": {"number": _count},

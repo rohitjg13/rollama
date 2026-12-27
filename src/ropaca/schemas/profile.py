@@ -267,13 +267,21 @@ class Limits(Model):
 
 class Controller(Model):
     backend: Annotated[
-        Literal["sim", "serial_bus", "firmware"],
+        Literal["sim", "serial_bus", "firmware", "ros2"],
         Field(
             description="`sim`: only exists in simulation. `serial_bus`: smart servos. `firmware`: "
-            "hobby servos on a board with our firmware."
+            "hobby servos on a board with our firmware. `ros2`: an arm that runs in ROS 2."
         ),
     ]
     board: Annotated[Literal["esp32"] | None, Field(examples=["esp32"])] = None
+    arm_controller: Annotated[
+        Text | None,
+        Field(description="For `ros2`: what moves the joints.", examples=["arm_controller"]),
+    ] = None
+    gripper_controller: Annotated[
+        Text | None,
+        Field(description="For `ros2`: what moves the gripper.", examples=["gripper_controller"]),
+    ] = None
 
     @property
     def guesses(self) -> bool:
@@ -340,11 +348,19 @@ class Profile(Model):
         parts.append(("the gripper", self.gripper.actuator, ("gripper",)))
         if backend == "firmware" and self.controller.board is None:
             raise mistake("The board is missing.", "Add `board: esp32`.", "controller")
+        ros = self.controller.arm_controller and self.controller.gripper_controller
+        if backend == "ros2" and not ros:
+            raise mistake(
+                "The names of its controllers in ROS are missing.",
+                "Add `arm_controller` and `gripper_controller`. `ros2 control list_controllers` "
+                "shows them.",
+                "controller",
+            )
         for name, actuator, where in parts:
             if wanted is None:
                 if actuator is not None:
                     raise mistake(
-                        f"{name} has an actuator, but this arm only exists in simulation.",
+                        f"{name} has an actuator, but the backend is `{backend}`.",
                         "Remove `actuator`, or change `controller: backend`.",
                         *where,
                         "actuator",
