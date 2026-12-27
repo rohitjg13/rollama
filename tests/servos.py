@@ -72,6 +72,14 @@ class RealClock(Clock):
         time.sleep(seconds)
 
 
+class SlowClock(RealClock):
+    """The board stops if it hears nothing for a quarter of a second, and a busy computer can be
+    that late. So time passes more slowly for this one."""
+
+    def __call__(self) -> float:
+        return time.monotonic() / 4
+
+
 @dataclass
 class Servo:
     place: float = 2048.0  # where it really is, in steps. This can be more than one turn

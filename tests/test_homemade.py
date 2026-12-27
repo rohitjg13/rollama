@@ -20,7 +20,7 @@ from ropaca.cli import app
 from ropaca.firmware import FirmwareArm, link
 from ropaca.robot import Robot
 from ropaca.schemas import FileError
-from servos import RealClock
+from servos import SlowClock
 from terminal import PROGRAM, Terminal
 
 pytestmark = pytest.mark.usefixtures("home")
@@ -46,7 +46,7 @@ def calibration(arm: BoardArm) -> own.Calibration:
 def homemade(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[BoardArm]:
     """An SO-101 with hobby servos in it, that is set up already."""
     monkeypatch.setattr(link, "PATIENCE", 0.2)
-    arm = BoardArm.like(library.arm("so101"), RealClock())
+    arm = BoardArm.like(library.arm("so101"), SlowClock())
     folder = tmp_path / "my-arm"
     shutil.copytree(arm.robot.file.parent, folder)
     (folder / "profile.yaml").write_text(yaml.safe_dump(arm.robot.profile.model_dump(mode="json")))

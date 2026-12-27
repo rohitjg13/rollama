@@ -63,7 +63,7 @@ class FakeBoard:
         self.clock = clock or Clock()
         self._library = _library()
         self._board = self._library.board_new()
-        self._ticked = self.clock.now - TICK
+        self._ticked = self.clock() - TICK
         self.catch_up()
 
     def __del__(self) -> None:
@@ -82,7 +82,7 @@ class FakeBoard:
         """As after a dip in its power."""
         self._library.board_delete(self._board)
         self._board = self._library.board_new()
-        self._ticked = self.clock.now - TICK
+        self._ticked = self.clock() - TICK
         self.catch_up()
 
     def connect_servo_board(self, there: bool) -> None:

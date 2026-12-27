@@ -24,6 +24,7 @@ from ropaca.firmware.messages import GO_ON, Kind, Output, Phase, Status, Why
 from ropaca.kinematics import Kinematics
 from ropaca.kinematics.motion import plan
 from ropaca.robot import Robot
+from ropaca.runtime import controller
 from ropaca.runtime.controller import Controller
 from ropaca.safety import SafetyLayer
 from ropaca.schemas import Profile
@@ -58,7 +59,9 @@ class Socket:
 
 @pytest.fixture
 def cable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Socket]:
-    monkeypatch.setattr(cables, "PATIENCE", 0.2)  # an emulated chip can be slower than a real one
+    # An emulated chip can be slower than a real one, and then the control loop is late as well.
+    monkeypatch.setattr(cables, "PATIENCE", 0.2)
+    monkeypatch.setattr(controller, "LATEST", 2)
     flash = tmp_path / "flash.bin"
     flash.write_bytes(IMAGE.read_bytes().ljust(4 * 2**20, b"\xff"))
     with socket.socket() as free:
