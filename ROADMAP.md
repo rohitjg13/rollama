@@ -10,9 +10,10 @@ starts. The [README](README.md) says what works today.
 3. **The SO-101 as a real arm.** Setup, calibration, manual control and a way to stop it from anywhere are
    written, and **untested on hardware**. What is missing is someone who goes through the
    [checklist](docs/hardware-checklist-so101.md) with a real one.
-4. **Homemade arms.** This is next. Ordinary hobby servos, a small ESP32 board, and a setup that asks you which part
-   just moved. You describe your arm in one file and write no driver.
-5. **A bridge to ROS 2,** for those who want it. An arm that already runs in ROS can run ropaca's robot
+4. **Homemade arms.** Ordinary hobby servos, a small ESP32 board, and a setup that asks you which part just moved and
+   draws the arm from a few lengths. It is written, and **untested on hardware**. Here too, someone has to go through the
+   [checklist](docs/hardware-checklist-homemade.md) with a real one.
+5. **A bridge to ROS 2** is next, for those who want it. An arm that already runs in ROS can run ropaca's robot
    skills, and MoveIt can drive an arm that you built with ropaca. It will be a separate package. ropaca
    itself won't need ROS.
 6. **Learned robot skills.** Neural networks trained with [LeRobot](https://github.com/huggingface/lerobot),

@@ -16,11 +16,20 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ropaca replay --clip` makes a clip of a run, as a PNG that moves in browsers and on GitHub.
 - If a robot skill has options, you can now agree to several choices with `ropaca skill scene --approve`, and each of
   them gets final tests of its own. Adding results to the README no longer counts as a change to the robot skill.
-- The first part of homemade arms: a program for an ESP32 board that moves hobby servos, and `ropaca flash` to put it on the
-  board. It stops the arm by itself if the computer goes silent. You can't set up such an arm yet. All of this is **untested on
-  hardware**.
+- Homemade arms with hobby servos and an ESP32 board. All of it is **untested on hardware**, so begin with
+  [how to add your arm](docs/add-your-arm.md), the [wiring guide](docs/wiring.md) and the
+  [checklist](docs/hardware-checklist-homemade.md).
+- `ropaca setup --arm homemade` sets one up without a model and without programming. You measure a few lengths with a ruler and turn
+  each joint with the arrow keys. ropaca draws the arm from that, and checks it with a sheet of paper. What you have measured is kept
+  if you have to stop in the middle.
+- `ropaca flash` puts our program on the board. It stops the arm by itself if the computer goes silent.
+- `ropaca calibrate` works with such an arm too. It only has power while it touches the sheet.
+- `ropaca profile export` copies the description of your arm to a folder, for others who have built the same one. `ropaca profile
+  import` adds theirs, and `ropaca profile validate` finds mistakes in one.
+- In `ropaca control`, a single tap on a key now turns a joint by less than a degree, for places that have to be exact.
 - An arm with hobby servos is switched on one servo at a time, with a warning before each of them, because each can jump.
-  `ropaca logs` and `ropaca control` say that its positions are estimated.
+  Before each start, ropaca asks whether the arm still holds itself, because its board can't notice that the servos had no
+  power for a while. `ropaca logs` and `ropaca control` say that its positions are estimated.
 - `ropaca stop` now also works in the very first instant of a run. Before, it could say that nothing reacted, and the arm
   moved all the same.
 - If the computer was busy for a moment, ropaca could say that the arm's cable was loose, and stop. It waits a little

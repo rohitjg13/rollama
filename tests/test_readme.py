@@ -24,7 +24,7 @@ def commands(text: str) -> list[list[str]]:
     return [[word.strip('"') for word in re.findall(r'"[^"]*"|\S+', each)] for each in found]
 
 
-REAL = re.search(r"^## A real SO-101$.*?(?=^## )", README, re.S | re.M)
+REAL = re.search(r"^## A real SO-101$.*?(?=^## Write)", README, re.S | re.M)
 assert REAL
 
 
@@ -44,10 +44,16 @@ def test_its_commands_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
 def test_its_commands_for_a_real_arm_exist() -> None:
     """Nobody runs these here, so all that this can say is that they are spelled right."""
     assert REAL
-    named = commands(REAL[0])
-    assert [words[0] for words in named] == ["setup", "control", "calibrate", "run", "stop"]
-    for words in named:
-        assert CliRunner().invoke(app, [*words, "--help"]).exit_code == 0
+    so101, homemade = REAL[0].split("## A homemade arm")
+    first = ["setup", "control", "calibrate", "run", "stop"]
+    assert [words[0] for words in commands(so101)] == first
+    assert [words[0] for words in commands(homemade)] == ["flash", "setup", "list"]
+    pages = ("add-your-arm", "hardware-checklist-homemade", "hardware-checklist-so101")
+    guides = [(ROOT / f"docs/{page}.md").read_text() for page in pages]
+    for text in (REAL[0], *guides):
+        assert commands(text)
+        for words in commands(text):
+            assert CliRunner().invoke(app, [*words, "--help"]).exit_code == 0, words
 
 
 def test_its_code_is_the_skill() -> None:

@@ -137,6 +137,28 @@ for. That is why it says "estimated" wherever it shows such a position, and why 
 calibration of such an arm has pulses in microseconds where others have an encoder's steps, in the same fields, and one number
 more for each joint: how much longer the pulse gets for each degree.
 
+**A homemade arm is drawn from five lengths.** Most people who build an arm have no model of it, and a guide that begins with
+"first write a URDF" ends there. So the arm has to have its joints in one of three usual orders, and to stand straight up with
+its servos in the middle. Then a ruler is enough. Each joint is measured at two places that anyone can see, straight and at a
+right angle, because hobby servos of the same type differ in how far they turn for the same pulse. In simulation, arms that were
+drawn this way pick up a cube with the same robot skill as all others.
+
+**An unmeasured arm still moves through the safety layer.** While it is being measured, ropaca knows neither its lengths nor its
+zero points. Instead of a way around the checks, setup uses a stand-in: an arm whose joints are the servos themselves, with slow
+limits. What this can't do is notice that the arm is about to hit something, and setup says so.
+
+**An arm with hobby servos is limp whenever someone has to reach under it.** It needs power to say where it is, but nobody should
+lay a sheet of paper under an arm that can jump. So setup and calibration switch it off for that, and on again for the touching.
+`ropaca test` is the exception: it leaves the arm on while someone lays things out between two trials, because every start is one more
+jump. It says so, and asks to reach in from the side.
+
+**ropaca asks a person whether such an arm still holds itself.** The board knows which pulses it sends, but not whether the servos have
+power. If they had none for a while, all of them would jump back at once. So before each start, ropaca asks whoever sees
+the arm. Unless the arm holds itself, its board first lets go of all servos, and then they are switched on one after another.
+
+**A shared arm is a folder with only what it needs.** `ropaca profile export` copies the profile, its model and their licences, and
+leaves everything else that lies there. It refuses models that use files from elsewhere on the computer.
+
 **ropaca comes with the finished firmware.** Building it needs 3 GB of tools, and nobody who just wants to move an arm should
 have to install those. The file has 214 kB. CI builds it again from the source and compares it byte by byte, so nobody has to
 take our word for what is in it. Only 65 bytes of checksums may differ, because they depend on the folder it was built in.

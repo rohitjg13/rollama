@@ -14,7 +14,7 @@ No robot, no GPU, no account. A simulated arm starts moving on your laptop. You 
 [uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon. Nobody has tried it on Windows.
 
 **So far, "no arm at all" is the only one of the three that has been tried.** What ropaca needs for a real
-SO-101 is written, but [untested on hardware](#a-real-so-101). [Homemade arms come next](ROADMAP.md).
+SO-101 or a [homemade arm](#a-homemade-arm) is written, but untested on hardware.
 
 ## Run a robot skill
 
@@ -77,6 +77,19 @@ ropaca stop        # from any other terminal
 
 **Once an arm is set up, `run` and `test` move it**, and only `--sim` goes back to the simulation. Nothing moves
 before you have typed `go`, unless a robot skill has already proved itself in twenty real trials.
+
+## A homemade arm
+
+**Untested on hardware.** For an arm with 4 to 6 joints, a gripper, hobby servos and an ESP32 board. You need no model of it and
+no programming. Begin with [how to add your arm](docs/add-your-arm.md) and [how to wire it](docs/wiring.md), best before you screw it
+together, and go through the [checklist](docs/hardware-checklist-homemade.md) the first time. These are the commands in it:
+
+```bash
+uv tool install "ropaca[flash] @ git+https://github.com/rohitjg13/ropaca"
+ropaca flash                  # puts our program on the board
+ropaca setup --arm homemade   # you turn each joint with the arrow keys, and ropaca draws the arm
+ropaca list                   # what can it do?
+```
 
 ## Write a robot skill once
 
@@ -160,8 +173,7 @@ will run what you train with LeRobot too.
 ## Join in
 
 - [Write a robot skill](docs/first-skill.md) and try it in simulation.
-- Describe your own arm in a folder with two files, a [profile](tests/arms/sketch/profile.yaml) and a
-  [model of its geometry](tests/arms/sketch/arm.xml), and simulate it with `--arm ./my-arm`.
+- [Add your arm](docs/add-your-arm.md), and share its description with others who have built the same one.
 - Tell us what goes wrong, or what you miss, in an [issue](https://github.com/rohitjg13/ropaca/issues).
 
 Apache-2.0. The models of the arms come from The Robot Studio, Trossen Robotics, Franka Robotics, Kinova,
