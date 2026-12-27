@@ -39,12 +39,14 @@ class NoAnswer(OSError):
         super().__init__(f"no answer from {', '.join(map(str, self.missing))}")
 
 
-def open_port(name: str) -> Port:
+def open_port(name: str, baud: int | None = None) -> Port:
     """Raises OSError with a sentence for the user."""
     import serial  # here, because most of what ropaca does needs no real arm
 
     try:
-        port: Port = serial.Serial(name, BAUD, timeout=0.002, write_timeout=0.03, exclusive=True)
+        port: Port = serial.Serial(
+            name, baud or BAUD, timeout=0.002, write_timeout=0.03, exclusive=True
+        )
         return port
     except serial.SerialException as error:
         text = str(error).lower()

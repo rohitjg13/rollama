@@ -11,7 +11,7 @@ from ropaca import APP_NAME
 from ropaca.robot import Robot
 from ropaca.schemas.profile import BusServo
 from ropaca.serial_bus.bus import Bus, NoAnswer, Port, open_port
-from ropaca.types import JointTargets, RobotInfo, RobotState, StopMode, now
+from ropaca.types import Before, JointTargets, RobotInfo, RobotState, StopMode, ignore, now
 
 __all__ = ["Encoders", "SerialBus"]
 
@@ -116,7 +116,7 @@ class SerialBus:
         name = self._robot.profile.display_name
         return RobotInfo(f"{name} on {self._name}", simulated=False)
 
-    def enable(self) -> None:
+    def enable(self, before: Before = ignore) -> None:
         """Every servo has to confirm that its target is where it is. Only then it may move."""
         with self._cable() as bus:
             places = bus.read(self._numbers, PLACE, 2)

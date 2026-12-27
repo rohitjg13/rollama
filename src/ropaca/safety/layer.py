@@ -20,7 +20,17 @@ from ropaca.robot import Robot
 from ropaca.safety.obstacles import Obstacles
 from ropaca.safety.steps import Steps
 from ropaca.schemas.skill import FailureCode
-from ropaca.types import TICK, Array, Backend, JointTargets, RobotInfo, RobotState, StopMode
+from ropaca.types import (
+    TICK,
+    Array,
+    Backend,
+    Before,
+    JointTargets,
+    RobotInfo,
+    RobotState,
+    StopMode,
+    ignore,
+)
 
 # Seconds at a joint's full speed. A program that sends in every tick moves a tenth of this at most,
 # so it may even miss a few ticks. A command further away than this can't belong to a movement, and
@@ -195,8 +205,11 @@ class SafetyLayer:
         return info
 
     @_in_turn
-    def enable(self) -> None:
-        """Switch the motors on. They hold the arm where it is, if it may be there."""
+    def enable(self, before: Before = ignore) -> None:
+        """Switch the motors on. They hold the arm where it is, if it may be there.
+
+        `before` hears of each part that could jump, as in Backend. It can raise SafetyStop.
+        """
         self._need("Call connect() first, and enable() only once.", State.ready)
         state = self._look()
         if why := self._obstacles(state.joints, state.gripper):
@@ -204,7 +217,7 @@ class SafetyLayer:
             self._news.append(message)
             raise SafetyStop("collision_risk", message)
         self._powered = self._unstopped = True  # also if this fails halfway
-        self._ask(self.__backend.enable)
+        self._ask(self.__backend.enable, before)
         self._state, self._sent, self._latest = State.enabled, None, None
 
     @_in_turn
@@ -495,6 +508,8 @@ class SafetyLayer:
         """Talk to the arm. If that fails, stop it."""
         try:
             return call(*args, **kwargs)
+        except SafetyStop as stop:  # someone didn't want this
+            raise self._fail(stop.code, str(stop)) from None
         except Exception as error:
             raise self._fail("hardware_fault", f"{_told(error)} {CHECK}") from error
 

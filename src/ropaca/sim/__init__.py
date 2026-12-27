@@ -14,7 +14,18 @@ from ropaca.protocol import Pose, SceneObject
 from ropaca.robot import PREFIX, Robot
 from ropaca.schemas.skill import Area
 from ropaca.sim import scene
-from ropaca.types import TICK, Array, JointTargets, Lens, RobotInfo, RobotState, StopMode, View
+from ropaca.types import (
+    TICK,
+    Array,
+    Before,
+    JointTargets,
+    Lens,
+    RobotInfo,
+    RobotState,
+    StopMode,
+    View,
+    ignore,
+)
 
 # A real camera's picture has noise, and ropaca never knows exactly where the camera is. Without
 # these two, results in simulation would look better than they deserve.
@@ -104,7 +115,7 @@ class Simulation:
         self._down, self._dots = set(), 0
         return RobotInfo(f"{self.robot.profile.display_name} (simulated)", simulated=True)
 
-    def enable(self) -> None:
+    def enable(self, before: Before = ignore) -> None:
         self._hold()
         self.model.opt.disableactuator = 0
 

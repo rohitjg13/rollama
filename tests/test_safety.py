@@ -27,7 +27,7 @@ from ropaca.robot import TOOL, Robot
 from ropaca.safety import Obstacles, SafetyLayer, SafetyStop, State, WrongState
 from ropaca.schemas import FileError
 from ropaca.sim import Simulation
-from ropaca.types import TICK, Array, JointTargets, RobotInfo, RobotState, StopMode
+from ropaca.types import TICK, Array, Before, JointTargets, RobotInfo, RobotState, StopMode, ignore
 from test_robot import copy
 
 # --- The judge ------------------------------------------------------------------------------------
@@ -262,7 +262,7 @@ class FakeArm:
         self.note("connect")
         return RobotInfo("a fake", simulated=True)
 
-    def enable(self) -> None:
+    def enable(self, before: Before = ignore) -> None:
         self.note("enable")
 
     def read(self) -> RobotState:

@@ -7,6 +7,7 @@ import mujoco
 import numpy as np
 import pytest
 
+from boards import BoardArm
 from ropaca.robot import Robot
 from ropaca.safety import SafetyLayer, State
 from ropaca.serial_bus import SerialBus
@@ -22,6 +23,7 @@ class Rig:
     simulated: bool
     wait: Callable[[float], None]  # let so many seconds pass without a word to the arm
     writing_takes_a_tick: bool
+    estimated: bool = False
 
     def write(self, joints: Array, gripper: float = 0) -> None:
         self.backend.write(JointTargets(joints, gripper))
@@ -60,7 +62,13 @@ def of_servos(sketch: Robot) -> Rig:
     return Rig(backend, arm.robot, False, arm.servos.clock.sleep, writing_takes_a_tick=False)
 
 
-@pytest.fixture(params=[simulated, of_servos])
+def of_hobby_servos(sketch: Robot) -> Rig:
+    arm = BoardArm.like(sketch)
+    wait = arm.board.clock.sleep
+    return Rig(arm.backend, arm.robot, False, wait, writing_takes_a_tick=False, estimated=True)
+
+
+@pytest.fixture(params=[simulated, of_servos, of_hobby_servos])
 def rig(request: pytest.FixtureRequest, sketch: Robot) -> Iterator[Rig]:
     rig: Rig = request.param(sketch)
     yield rig
@@ -110,7 +118,7 @@ def test_it_goes_where_it_is_told(ready: Rig) -> None:
         state = ready.backend.read()
         assert state.joints == pytest.approx(joints, abs=np.radians(0.2))
         assert state.gripper == pytest.approx(gripper, abs=0.02)
-    assert not state.estimated
+    assert state.estimated == ready.estimated
     assert not state.problems
     assert state.time - start == pytest.approx(200 * TICK, rel=0.15)
 

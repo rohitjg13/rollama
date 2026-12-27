@@ -2,6 +2,7 @@
 
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -10,9 +11,14 @@ from numpy.typing import NDArray
 
 type Array = NDArray[np.float64]
 type StopMode = Literal["hold", "release"]
+type Before = Callable[[str], None]  # hears of a part of the arm, right before that part could jump
 
 # Seconds between two commands to the arm. One tick reads, interpolates, checks and sends.
 TICK = 0.02
+
+
+def ignore(part: str) -> None:
+    """A `Before` for arms whose parts can't jump."""
 
 
 def now() -> float:
@@ -58,8 +64,13 @@ class Backend(Protocol):
 
     def connect(self) -> RobotInfo: ...
 
-    def enable(self) -> None:
-        """Let the motors hold their position. The arm must not move."""
+    def enable(self, before: Before = ignore) -> None:
+        """Let the motors hold their position. The arm must not move.
+
+        Nobody can promise that for hobby servos, which don't say where they are. So this calls
+        `before` with the name of each part that could jump, right before it is switched on. If
+        that raises an exception, the part stays off.
+        """
 
     def read(self) -> RobotState: ...
 

@@ -1,0 +1,18 @@
+[
+  {"name": "hello", "kind": 1, "number": 0, "says": {}, "bytes": "03 01 01 03 9d c8 00"},
+  {"name": "hello answered", "kind": 129, "number": 0, "says": {"firmware": [0, 4, 0], "chip": 1, "most_outputs": 16, "own_number": "24 6f 28 00 a1 b2"}, "bytes": "03 01 81 01 02 04 06 01 10 24 6f 28 05 a1 b2 82 ab 00"},
+  {"name": "configure", "kind": 2, "number": 1, "says": {"outputs": [{"channel": false, "number": 13, "shortest": 500, "longest": 2500, "fastest": 1000}, {"channel": true, "number": 0, "shortest": 1000, "longest": 2000, "fastest": 2500}]}, "bytes": "05 01 02 01 02 09 0d f4 01 c4 09 e8 03 01 09 e8 03 d0 07 c4 09 5a b2 00"},
+  {"name": "configured", "kind": 130, "number": 1, "says": {"phase": 1, "why": 0, "on": [false, false], "pulses": [0, 0]}, "bytes": "05 01 82 01 01 01 01 02 02 01 01 01 03 70 6e 00"},
+  {"name": "enable", "kind": 3, "number": 2, "says": {"output": 0, "pulse": 1500}, "bytes": "04 01 03 02 05 dc 05 e5 48 00"},
+  {"name": "enabled", "kind": 131, "number": 2, "says": {"phase": 2, "why": 0, "on": [true, false], "pulses": [1500, 0]}, "bytes": "05 01 83 02 02 02 01 04 02 dc 05 01 03 12 9e 00"},
+  {"name": "go on", "kind": 3, "number": 3, "says": {"output": 255, "pulse": 0}, "bytes": "05 01 03 03 ff 01 03 dd f1 00"},
+  {"name": "targets", "kind": 4, "number": 255, "says": {"pulses": [1520, 1280]}, "bytes": "06 01 04 ff f0 05 04 05 b9 31 00"},
+  {"name": "on the way", "kind": 132, "number": 255, "says": {"phase": 2, "why": 0, "on": [true, true], "pulses": [1504, 1280]}, "bytes": "05 01 84 ff 02 02 03 04 02 e0 05 04 05 bc 57 00"},
+  {"name": "state", "kind": 5, "number": 0, "says": {}, "bytes": "03 01 05 03 59 04 00"},
+  {"name": "stopped because it heard nothing", "kind": 133, "number": 0, "says": {"phase": 3, "why": 2, "on": [true, true], "pulses": [1504, 1280]}, "bytes": "03 01 85 04 03 02 03 04 02 e0 05 04 05 74 86 00"},
+  {"name": "stop and hold", "kind": 6, "number": 4, "says": {"mode": 0}, "bytes": "04 01 06 04 03 10 8c 00"},
+  {"name": "stop and let go", "kind": 6, "number": 5, "says": {"mode": 1}, "bytes": "05 01 06 05 01 02 af 00"},
+  {"name": "heartbeat", "kind": 7, "number": 6, "says": {}, "bytes": "06 01 07 06 fd 02 00"},
+  {"name": "heartbeat answered", "kind": 135, "number": 6, "says": {}, "bytes": "06 01 87 06 65 19 00"},
+  {"name": "error", "kind": 255, "number": 7, "says": {"error": 9, "output": 1}, "bytes": "08 01 ff 07 09 01 d7 df 00"}
+]

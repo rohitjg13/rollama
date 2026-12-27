@@ -15,7 +15,8 @@ It describes the whole design, and only part of that exists:
 | Runtime, which runs a robot skill and records what happens | Built |
 | `run`, `check`, `list`, `test`, `logs`, `replay`, `demo` | Built |
 | `setup`, `calibrate`, `control`, `stop`, `doctor`, and runs on arms with smart servos | Built, untested on hardware |
-| Homemade arms and their firmware, learned robot skills, registry | Planned |
+| The driver for homemade arms and what runs on their board | Built, untested on hardware |
+| Setting up a homemade arm, learned robot skills, registry | Planned |
 
 ## The core rule
 
@@ -94,10 +95,10 @@ version, never to one person's calibration.
 
 ## Backends
 
-A backend connects, enables, reads, writes targets, stops and disconnects. There are two: the simulator, and
-a serial bus of smart servos. The second is tested against a fake arm that delays, drops and corrupts
-messages, and is untested on hardware. A third will follow, our own firmware for hobby servos. All of them
-have to pass the same tests, in `tests/test_backends.py`.
+A backend connects, enables, reads, writes targets, stops and disconnects. There are three: the
+simulator, a serial bus of smart servos, and our own [firmware](firmware.md) for hobby servos. The last two
+are tested against fake arms that delay, drop and corrupt messages, and are untested on hardware. All of
+them have to pass the same tests, in `tests/test_backends.py`.
 
 Simulated and real arms share everything above the backend, including the vision code. Robot skills see
 rendered camera images, not the simulator's own knowledge of where things are.
