@@ -195,7 +195,7 @@ def test_the_bridge_ends(home: Path, start: Callable[..., Terminal]) -> None:
     with Server(lambda kind, say: Offering(ros, say), "jazzy", home) as server:
         threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
         program = start("ros", "--sim", "--headless", "--arm", SKETCH, "--allow-moves")
-        ros.until(lambda: ros.arm)
+        program.until("Ctrl+C ends this")
         assert ros.arm
         ros.arm._say.__self__.connection.shutdown(2)  # as if it had crashed
         assert program.ends() == 4

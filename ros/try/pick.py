@@ -12,10 +12,13 @@ is, with what the webcam sees.
 import contextlib
 import dataclasses
 import json
+import multiprocessing
 import socket
 import sys
 import threading
 import time
+from multiprocessing.connection import Connection
+from multiprocessing.synchronize import Event
 from pathlib import Path
 
 import mujoco
@@ -47,9 +50,11 @@ ROS, SIMULATION = ("127.0.0.1", 47801), ("127.0.0.1", 47802)  # as in motors.py
 
 
 class World:
-    def __init__(self, robot: Robot) -> None:
-        self.robot = robot
-        self.over = threading.Event()
+    """In a process of its own, as a real one doesn't hold up ropaca either."""
+
+    def __init__(self, folder: Path, over: Event) -> None:
+        self.robot = robot = Robot.load(folder / "profile.yaml")
+        self.over = over
         self._moving, self._seen = (Simulation(robot, THINGS, seed=1) for _ in range(2))
         self._lock = threading.Lock()
 
@@ -79,17 +84,43 @@ class World:
             time.sleep(max(0.0, due - now()))
         line.close()
 
-    def take(self) -> View:
-        """The webcam. It has a copy of the world, so that the arm doesn't wait for a picture."""
+    def film(self) -> tuple[View, float]:
+        """What the webcam sees, and how far the red cube is above where it was. The webcam has a
+        copy of the world, so that the arm doesn't wait for a picture."""
         with self._lock:
             self._seen.data.qpos[:], taken = self._moving.data.qpos, now()
         mujoco.mj_forward(self._seen.model, self._seen.data)
-        return dataclasses.replace(self._seen.cameras["front"].take(), time=taken)
+        height = self._seen.truth()["red cube"].position[2] - SIZE / 2
+        return dataclasses.replace(self._seen.cameras["front"].take(), time=taken), height
+
+
+def turn(folder: Path, over: Event, pictures: Connection) -> None:
+    world = World(folder, over)
+    motors = threading.Thread(target=world.go_on)
+    motors.start()
+    while not over.is_set():
+        pictures.send(world.film())
+        time.sleep(0.1)
+    motors.join()
+
+
+class Webcam:
+    """Always has the newest picture, like a real one."""
+
+    def __init__(self, pictures: Connection) -> None:
+        self._newest = pictures.recv()
+        threading.Thread(target=self._watch, args=(pictures,), daemon=True).start()
+
+    def _watch(self, pictures: Connection) -> None:
+        with contextlib.suppress(EOFError):
+            while True:
+                self._newest = pictures.recv()
+
+    def take(self) -> View:
+        return self._newest[0]
 
     def height(self) -> float:
-        """Of the red cube above where it was."""
-        with self._lock:
-            return self._moving.truth()["red cube"].position[2] - SIZE / 2
+        return self._newest[1]
 
 
 def set_up() -> Robot:
@@ -122,10 +153,13 @@ def set_up() -> Robot:
 
 
 def main() -> None:
-    world = World(Robot.load(Path(sys.argv[1]) / "profile.yaml"))
-    thread = threading.Thread(target=world.go_on)
-    thread.start()
+    apart = multiprocessing.get_context("spawn")
+    over, (ours, theirs) = apart.Event(), apart.Pipe(duplex=False)
+    world = apart.Process(target=turn, args=(Path(sys.argv[1]), over, theirs))
+    world.start()
+    theirs.close()
     try:
+        webcam = Webcam(ours)
         robot = set_up()
         folder, skill = library.skill("pick-cube")
         params = {key: each.default for key, each in skill.params.items() if each.default}
@@ -137,16 +171,18 @@ def main() -> None:
             params | {"object": "red cube"},
             Options(simulated=True),
             RosArm(robot),
-            {"front": world},
+            {"front": webcam},
             say=print,
             stop=threading.Event(),
         )
         print(run.result)
-        assert world.height() > LIFTED, f"It is only {1000 * world.height():.0f} mm up."
-        print(f"The cube is {1000 * world.height():.0f} mm above the table.")
+        time.sleep(1)  # until there is a picture of the end
+        assert webcam.height() > LIFTED, f"It is only {1000 * webcam.height():.0f} mm up."
+        print(f"The cube is {1000 * webcam.height():.0f} mm above the table.")
     finally:
-        world.over.set()
-        thread.join()
+        over.set()
+        world.join()
 
 
-main()
+if __name__ == "__main__":  # the other process reads this file too
+    main()
