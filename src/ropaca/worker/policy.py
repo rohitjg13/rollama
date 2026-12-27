@@ -49,7 +49,10 @@ def load(job: protocol.LoadPolicy) -> tuple[Policy, protocol.PolicyReady]:
     from lerobot.policies.factory import make_pre_post_processors
     from lerobot.policies.utils import prepare_observation_for_inference
 
-    device = job.device or _fastest(torch)
+    usable = _devices(torch)
+    device = job.device or usable[0]
+    if device not in usable:
+        raise ValueError(f"PyTorch can't use {device} on this computer, only {', '.join(usable)}.")
     config: Any = PreTrainedConfig.from_pretrained(job.folder)
     _check(config, job)
     config.device = device
@@ -82,13 +85,15 @@ def load(job: protocol.LoadPolicy) -> tuple[Policy, protocol.PolicyReady]:
         began = time.perf_counter()
         policy((0.0,) * job.state, grey)
         seconds.append(time.perf_counter() - began)
-    return policy, protocol.PolicyReady(device=device, seconds=tuple(seconds[1:]))
+    return policy, protocol.PolicyReady(
+        device=device, seconds=tuple(seconds[1:]), actions=config.n_action_steps
+    )
 
 
-def _fastest(torch: Any) -> str:
-    if torch.cuda.is_available():
-        return "cuda"
-    return "mps" if torch.backends.mps.is_available() else "cpu"
+def _devices(torch: Any) -> list[str]:
+    """What can run a model here, the fastest first."""
+    there = {"cuda": torch.cuda.is_available(), "mps": torch.backends.mps.is_available()}
+    return [*(name for name, usable in there.items() if usable), "cpu"]
 
 
 def _check(config: Any, job: protocol.LoadPolicy) -> None:

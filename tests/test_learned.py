@@ -132,9 +132,11 @@ return [(30 * math.sin(calls[0]), *state[1:5], 100)] * 5"""
     assert (run.result.success, run.result.code) == (False, "grasp_missed"), run.result
     assert run.result.message == "The red cube is still on the table."
     assert 3 < run.seconds < 5
-    assert said[:2] == [
+    assert said[:3] == [
         "Loading the model.",
-        "It runs on the processor, and thinks for up to 0.01 seconds at a time.",
+        "It runs on the processor, and thinks for up to 0.01 seconds after every 1.00 seconds of "
+        "movement.",
+        "The simulation waits for it. A real arm would stand still meanwhile.",
     ]
 
 
@@ -223,13 +225,15 @@ class Grey:
         return View(picture, now(), Lens(640, 480, 600, 600, 320, 240), np.zeros(3), np.eye(3))
 
 
-def on_a_real_arm(folder: Path, stop: threading.Event, say: Callable[[str], None]) -> Run:
+def on_a_real_arm(
+    folder: Path, stop: threading.Event, say: Callable[[str], None], speed: float = 1
+) -> Run:
     config = own.config()
     assert config
     mine = real.mine(library.arm("so101"), config)
     path, skill = library.skill(str(folder))
     return perform(
-        "so101", mine.robot, path, skill, {}, Options(), mine.backend, {"front": Grey()},
+        "so101", mine.robot, path, skill, {}, Options(speed=speed), mine.backend, {"front": Grey()},
         say=say, stop=stop,
     )  # fmt: skip
 
@@ -255,6 +259,52 @@ def test_the_motors_stay_off_if_the_model_cannot_be_loaded(
     pretend(monkeypatch, tmp_path, HOLD, "raise ValueError('Broken.')")
     assert "Broken." in on_a_real_arm(folder, threading.Event(), lambda text: None).invalid
     assert not any(servo[TORQUE, 1] for servo in servos(arm))
+
+
+def test_a_model_that_is_too_slow_never_moves_a_real_arm(
+    folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: ServoArm
+) -> None:
+    pretend(monkeypatch, tmp_path, HOLD, thinks=1.5)  # and then the arm would move for a second
+    run = on_a_real_arm(folder, threading.Event(), lambda text: None)
+    assert "That is too slow, because the arm would stand still for longer" in run.invalid
+
+    # The first run is slower, so the same delay is a smaller part of it.
+    said, stop = list[str](), threading.Event()
+
+    def say(text: str) -> None:
+        said.append(text)
+        if "That is slow." in text:
+            stop.set()
+
+    run = on_a_real_arm(folder, stop, say, speed=0.25)
+    assert "up to 1.50 seconds after every 4.00 seconds of movement" in said[1]
+    assert run.result is not None
+    assert run.result.code == "stopped_by_user", said
+    assert not any(servo[TORQUE, 1] for servo in servos(arm))
+
+
+@pytest.mark.rendering
+def test_a_simulation_waits_and_says_so(
+    folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asks = 'assert job.device == "cpu", job.device'
+    pretend(monkeypatch, tmp_path, HOLD, asks, thinks=1.5)
+    monkeypatch.setattr(learned, "installed", lambda: True)
+    words = [str(folder), "--arm", "so101", "--sim"]
+    ran = CliRunner().invoke(app, ["run", *words, "--device", "cpu"])
+    assert "ropaca would refuse a real arm that." in ran.output
+    assert "still on the table" in ran.output
+    assert "says nothing about that delay" in ran.output
+    # The helpers of a test have LeRobot's own environment, which isn't here.
+    tested = CliRunner().invoke(app, ["test", *words, "--trials", "1", "--device", "cpu"])
+    assert "says nothing about that delay" in tested.output
+
+
+def test_only_a_model_has_a_device(folder: Path) -> None:
+    assert "--device" in CliRunner().invoke(app, ["test", str(folder), "--help"]).output
+    refused = CliRunner().invoke(app, ["run", "wave", "--sim", "--device", "cpu"])
+    assert refused.exit_code == 2
+    assert "No such option" in refused.output
 
 
 def test_a_stop_works_while_the_model_loads(

@@ -50,7 +50,7 @@ from ropaca.runtime.run import (
 )
 from ropaca.safety import Obstacles, SafetyLayer, SafetyStop
 from ropaca.safety.steps import Steps
-from ropaca.schemas import FileError, Skill
+from ropaca.schemas import FileError, LearnedSkill, Skill
 from ropaca.sim import Simulation
 from ropaca.types import TICK, Array, Backend, JointTargets, RobotState, now
 
@@ -519,6 +519,8 @@ def _run(
         code, notes = "unknown", [*notes, "The arm can't tell whether it worked, so please look."]
     if ended.simulated:
         notes.insert(0, "In simulation:")
+        if isinstance(job.skill, LearnedSkill):
+            notes.append(real.SIMULATION_WAITS)
     if ended.estimated:
         notes.append(NOBODY_MEASURED)
     ros.end(result.success is True, code, " ".join(notes))

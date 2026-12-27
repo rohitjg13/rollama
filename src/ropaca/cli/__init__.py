@@ -78,6 +78,14 @@ Yes = Annotated[
         "--yes", help="Download what a learned skill needs without asking. An arm still asks."
     ),
 ]
+Device = Annotated[
+    Literal["cuda", "mps", "cpu"] | None,
+    typer.Option(
+        help="What runs the model: an NVIDIA GPU, an Apple GPU or the processor. The fastest one "
+        "that is there if left out.",
+        show_default=False,
+    ),
+]
 Headless = Annotated[bool, typer.Option("--headless", help="Don't open the live view.")]
 
 

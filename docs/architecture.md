@@ -71,6 +71,11 @@ uses the same files of ropaca as the runtime. It loads the model before the moto
 A policy can't say that it is done, so the manifest says how long it runs. Then the arm comes to rest, and ropaca
 judges the result as it does for a coded robot skill.
 
+The arm stands still while the policy thinks. So before the motors are switched on, ropaca times five predictions,
+and compares the slowest with how long the arm moves before the next one. It warns above 25%, and refuses above
+100%. A simulation stands still too while the policy thinks, so its results don't contain this delay. ropaca says
+so beside them, and refuses nothing there. `--device` chooses between `cuda`, `mps` and `cpu`.
+
 ## One path to a motor
 
 ```

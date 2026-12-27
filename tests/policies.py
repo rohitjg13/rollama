@@ -65,7 +65,7 @@ def fake(state, images):
 
 def load(job):
     {loading}
-    return fake, protocol.PolicyReady(device="cpu", seconds=(0.01,))
+    return fake, protocol.PolicyReady(device="cpu", seconds=({thinks},), actions=10)
 
 policy.load = load
 sys.argv = sys.argv[2:]
@@ -74,11 +74,17 @@ worker.main()
 
 
 def pretend(
-    monkeypatch: pytest.MonkeyPatch, folder: Path, body: str, loading: str = "pass"
+    monkeypatch: pytest.MonkeyPatch,
+    folder: Path,
+    body: str,
+    loading: str = "pass",
+    thinks: float = 0.01,
 ) -> None:
-    """From now on, learned skills run this policy."""
+    """From now on, learned skills run this policy. It says that it `thinks` for so many seconds."""
     program = folder / "fake-python"
     lines = "\n    ".join(body.splitlines())
-    program.write_text(FAKE.format(python=sys.executable, body=lines, loading=loading))
+    program.write_text(
+        FAKE.format(python=sys.executable, body=lines, loading=loading, thinks=thinks)
+    )
     program.chmod(0o755)
     monkeypatch.setattr(learned, "python", lambda: str(program))

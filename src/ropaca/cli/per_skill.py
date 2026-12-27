@@ -27,6 +27,7 @@ def command(action: str, name: str) -> Any:
         parameter
         for parameter in inspect.signature(function).parameters.values()
         if parameter.kind is inspect.Parameter.KEYWORD_ONLY
+        and (parameter.name != "device" or manifest.kind == "learned")  # others have no model
     ]
 
     def call(**values: Any) -> None:

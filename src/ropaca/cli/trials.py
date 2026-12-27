@@ -53,6 +53,7 @@ def test(
     first: int,
     say: Callable[[str], None],
     stop: threading.Event,
+    device: str | None = None,
 ) -> list[Run]:
     """`number` trials, with scenes from the seed `first` on. Stops early if `stop` is set."""
     began, robot = datetime.now(UTC), mine.robot
@@ -94,6 +95,7 @@ def test(
                     test=began,
                     calibration=mine.calibration,
                     simulated=mine.simulated,
+                    device=device,
                 )
                 run = real.perform(
                     arm,

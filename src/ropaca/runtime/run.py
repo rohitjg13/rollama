@@ -55,6 +55,11 @@ LOADING = 180.0
 # As people know them.
 DEVICES = {"cuda": "the NVIDIA GPU", "mps": "the Apple GPU", "cpu": "the processor"}
 
+# The arm stands still while the model thinks. How long that may take, as a part of how long the arm
+# then moves, before ropaca warns and before it refuses. Both are guesses, as no real arm has run
+# such a skill yet.
+SLOW, TOO_SLOW = 0.25, 1.0
+
 # How long things get to come to rest before the skill begins, and how far they may move meanwhile.
 SETTLING, STAYS = 0.3, 0.005
 
@@ -85,6 +90,7 @@ class Options:
     final: Final | None = None
     calibration: str = ""  # a fingerprint of a real arm's, to tell its runs apart from others'
     simulated: bool = False  # it isn't ropaca that simulates the arm, but ROS
+    device: str | None = None  # what runs a learned skill's model. The fastest one if left out
 
 
 def planner_for(robot: Robot, skill: Skill) -> Planner:
@@ -118,7 +124,7 @@ def simulate(
         with _worker(folder, skill) as worker, Worker(folder) as scene:
             scene.hello()
             ending.objects = _set_the_table(scene, planner, skill, params, options.seed, stop)
-            _get_ready(worker, folder, skill, tell, stop)
+            _get_ready(worker, folder, skill, options, tell, stop, waits=True)
             simulation = Simulation(robot, ending.objects, seed=options.seed)
             safety = SafetyLayer(simulation, robot, speed=options.speed, on_event=tell)
             try:
@@ -212,7 +218,7 @@ def perform(
             reachable(safety),
             _worker(folder, skill) as worker,
         ):
-            _get_ready(worker, folder, skill, tell, stop)
+            _get_ready(worker, folder, skill, options, tell, stop, waits=False)
             switch_on(safety, stop, tell)
             # Not written down, so that a replay can begin where the skill does.
             with moving(HOMING, lambda state, sent: None) as controller:
@@ -456,9 +462,17 @@ def _worker(folder: Path, skill: Skill) -> Worker:
 
 
 def _get_ready(
-    worker: Worker, folder: Path, skill: Skill, tell: Callable[[str], None], stop: Flag
+    worker: Worker,
+    folder: Path,
+    skill: Skill,
+    options: Options,
+    tell: Callable[[str], None],
+    stop: Flag,
+    *,
+    waits: bool,
 ) -> None:
-    """Before anything moves. Raises Refused or WorkerFailed."""
+    """Before anything moves. A simulation `waits` for the model, and a real arm's world doesn't.
+    Raises Refused or WorkerFailed."""
     if not isinstance(skill, LearnedSkill):
         worker.hello()
         return
@@ -478,13 +492,28 @@ def _get_ready(
         images=policy.inputs.images,
         state=len(policy.inputs.state),
         action=len(policy.outputs.action),
+        device=options.device,
     )
     ending = worker.do(job, refuse, LOADING, check)
     if not isinstance(ending, protocol.PolicyReady):
         why = ending.error if isinstance(ending, protocol.Crashed) else "It gave up."
         raise WorkerFailed(f"The model can't be loaded. {why}")
     where = DEVICES.get(ending.device, ending.device)
-    tell(f"It runs on {where}, and thinks for up to {max(ending.seconds):.2f} seconds at a time.")
+    thinks, moves = max(ending.seconds), ending.actions / (skill.action.rate_hz * options.speed)
+    tell(
+        f"It runs on {where}, and thinks for up to {thinks:.2f} seconds after every {moves:.2f} "
+        "seconds of movement."
+    )
+    if waits:
+        refused = f" {APP_NAME} would refuse a real arm that." if thinks > TOO_SLOW * moves else ""
+        tell(f"The simulation waits for it. A real arm would stand still meanwhile.{refused}")
+    elif thinks > TOO_SLOW * moves:
+        raise WorkerFailed(
+            "That is too slow, because the arm would stand still for longer than it moves. Close "
+            "other programs, choose another `--device`, or use a computer with a faster GPU."
+        )
+    elif thinks > SLOW * moves:
+        tell("That is slow. The arm stands still each time, and what it sees may change meanwhile.")
 
 
 def _job(skill: Skill, params: Params, facts: RobotFacts) -> protocol.RunSkill | protocol.RunPolicy:

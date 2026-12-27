@@ -370,6 +370,7 @@ class PolicyReady(Message):
     done: Literal["load"] = "load"
     device: str
     seconds: Annotated[tuple[float, ...], Field(min_length=1)]  # how long it thought, each time
+    actions: Annotated[int, Field(ge=1)]  # how many it gives before it thinks again
 
 
 class SkillFinished(Message):

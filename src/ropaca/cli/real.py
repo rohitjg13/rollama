@@ -37,6 +37,10 @@ GO = "go"
 ONLY_SIMULATED = (
     "This model has only ever seen simulated pictures. Expect it to fail on a real arm."
 )
+SIMULATION_WAITS = (
+    "The simulation stands still while the model thinks, and the real world doesn't. So this "
+    "result says nothing about that delay."
+)
 LIMP = "The arm is limp now. Lower it to the table."
 LET_GO = f"If the arm still holds its position, `{APP_NAME} stop --release` lets go of it."
 # Its board can't notice that, and goes on asking for the old positions.
@@ -132,6 +136,7 @@ def run(
     level: Level,
     say: Callable[[str], None],
     stop: threading.Event,
+    device: str | None = None,
 ) -> Run:
     """Say what is about to happen, ask, and do it."""
     holds = still_holds(mine.robot, config.port)
@@ -144,7 +149,9 @@ def run(
         else:
             ask_to_begin()
         say("")
-        options = Options(speed=speed, calibration=mine.calibration, simulated=mine.simulated)
+        options = Options(
+            speed=speed, calibration=mine.calibration, simulated=mine.simulated, device=device
+        )
         limp = not holds and not is_in_ros(mine.robot)
         return perform(arm, mine, folder, skill, params, options, eyes, say, stop, limp=limp)
 

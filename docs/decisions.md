@@ -32,6 +32,11 @@ mistake in ropaca and ends the run. A policy can predict one at any time. So the
 arm's full speed of it, and ropaca says in the end how often that happened, because otherwise a bad policy would
 look better than it is.
 
+**A model that thinks for longer than the arm then moves is refused.** ropaca warns from a quarter of that time on.
+Both limits are our guesses, `SLOW` and `TOO_SLOW` in `runtime/run.py`, because no real arm has run a learned robot
+skill yet. A lower speed stretches the movements but not the thinking, so a slow first run can be fine and a faster
+one later be refused.
+
 **A robot skill asks for a `two_finger` gripper.** Some arms slide both fingers together. Others, such as
 the SO-101, swing one towards the other. Most robot skills work with either, so that is the default, and
 `parallel` or `pivot` is for the few that depend on the movement.

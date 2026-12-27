@@ -10,6 +10,10 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   asks first, or you agree with `--yes`. Everybody else still doesn't need PyTorch.
 - A learned robot skill only runs on the kind of arm that it was trained on. `ropaca check` says why it is refused on others.
 - If a model has only ever seen simulated pictures, ropaca says that you should expect it to fail on a real arm.
+- Before a learned robot skill moves anything, ropaca measures how long the model thinks, because a real arm stands still meanwhile. It warns if
+  that is more than a quarter of the time that the arm then moves, and refuses if it is longer than that time. Both limits are guesses. A
+  simulation waits for the model, so ropaca says beside those results that they don't contain the delay.
+- `--device` in `ropaca run` and `ropaca test` chooses what runs the model: `cuda`, `mps` or `cpu`.
 - In `skill.yaml`, a learned robot skill needs two more fields: `action.seconds` and `trained_on.simulated`. Its weights can also be in its own
   folder, as `./weights`.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.

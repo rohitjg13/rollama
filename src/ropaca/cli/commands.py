@@ -27,6 +27,7 @@ from ropaca import doctor as ropaca_doctor
 from ropaca.cli import (
     ROADMAP,
     Arm,
+    Device,
     Headless,
     Json,
     Paper,
@@ -99,6 +100,7 @@ def run(
     seed: Seed = None,
     headless: Headless = False,
     quiet: Annotated[bool, typer.Option("--quiet", help="Only print how it ended.")] = False,
+    device: Device = None,
     yes: Yes = False,
     json: Json = False,
 ) -> None:
@@ -115,7 +117,7 @@ def run(
         level = _refuse_unless_it_fits(skill, mine.robot, loud)
         fetching.get(folder, skill, yes=yes)
         with _stoppable(real=True) as stop:
-            ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop)
+            ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop, device)
         lost = ended.result and NO_REACTION in ended.result.message
         after = "" if lost else real.how_to_let_go(robot)
     else:
@@ -133,7 +135,7 @@ def run(
                 folder,
                 skill,
                 params,
-                Options(seed=seed),
+                Options(seed=seed, device=device),
                 say=lambda text: say(f"  {text}"),
                 show=show,
                 stop=stop,
@@ -185,6 +187,7 @@ def test(
             "mistakes in moving from mistakes in seeing, and is no measure of the skill.",
         ),
     ] = False,
+    device: Device = None,
     yes: Yes = False,
     json: Json = False,
 ) -> None:
@@ -204,7 +207,18 @@ def test(
         first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         with _stoppable(real=True) as stop:
             runs = by_hand.test(
-                arm, mine, folder, skill, params, config, level, trials or 20, first, loud, stop
+                arm,
+                mine,
+                folder,
+                skill,
+                params,
+                config,
+                level,
+                trials or 20,
+                first,
+                loud,
+                stop,
+                device,
             )
         recorder.tidy()
         if json:
@@ -243,7 +257,13 @@ def test(
         ProcessPoolExecutor(at_once, helpers, _trials_end_with, (over,)) as pool,
     ):
         options = [
-            Options(seed=first + number, true_positions=true_positions, test=began, final=goal)
+            Options(
+                seed=first + number,
+                true_positions=true_positions,
+                test=began,
+                final=goal,
+                device=device,
+            )
             for number in range(trials)
         ]
         with _deaf_to_ctrl_c():  # and so are the helpers, which start here
@@ -757,7 +777,8 @@ def _refuse_unless_it_fits(skill: Skill, robot: Robot, say: Callable[[str], None
 
 def _only_simulated(skill: Skill, robot: Robot) -> str:
     """Simulated runs say little about real ones, so say how much is known about those."""
-    return real.known(skill, robot)
+    waits = f"{real.SIMULATION_WAITS}\n" if isinstance(skill, LearnedSkill) else ""
+    return waits + real.known(skill, robot)
 
 
 @contextlib.contextmanager
