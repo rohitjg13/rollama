@@ -141,7 +141,9 @@ jobs:
           apt-get update -q
           apt-get install -qy --no-install-recommends "ros-$ROS_DISTRO-controller-manager" \
             "ros-$ROS_DISTRO-joint-trajectory-controller" "ros-$ROS_DISTRO-joint-state-broadcaster" \
-            "ros-$ROS_DISTRO-parallel-gripper-controller" "ros-$ROS_DISTRO-robot-state-publisher"
+            "ros-$ROS_DISTRO-parallel-gripper-controller" "ros-$ROS_DISTRO-robot-state-publisher" \
+            "ros-$ROS_DISTRO-moveit-ros-move-group" "ros-$ROS_DISTRO-moveit-planners-ompl" \
+            "ros-$ROS_DISTRO-moveit-simple-controller-manager"
       - name: ropaca moves an arm in ROS, whose motors are only played
         env:
           ROPACA_HOME: /tmp/ropaca
@@ -152,10 +154,13 @@ jobs:
           for _ in $(seq 60); do [ -f "$ROPACA_HOME/bridge.json" ] && break; sleep 1; done
           # Without ROS's own Python packages
           env -u PYTHONPATH uv run --locked pytest -ra ../tests/test_ros_live.py || { cat /tmp/ros.log; exit 1; }
-      - name: Programs in ROS move an arm of ropaca's
+      - name: Programs in ROS, and MoveIt, move an arm of ropaca's
         env:
           ROPACA_HOME: /tmp/ropaca-offers
           ROS_DOMAIN_ID: "2" # a network without the other arm
         run: |
           source install/setup.bash
-          python3 try/offered.py env -u PYTHONPATH ../.venv/bin/ropaca ros --sim --headless --arm ../tests/arms/sketch --allow-moves --speed 1
+          ropaca="env -u PYTHONPATH ../.venv/bin/ropaca ros --sim --headless --allow-moves --speed 1 --arm"
+          python3 try/offered.py $ropaca ../tests/arms/sketch
+          env -u PYTHONPATH ../.venv/bin/python try/draw.py /tmp/tin-man
+          python3 try/moveit.py $ropaca /tmp/tin-man

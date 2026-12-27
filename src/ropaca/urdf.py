@@ -184,4 +184,6 @@ def _add_origin(element: ElementTree.Element, place: Array, turned: Array) -> No
 
 
 def _numbers(*values: float) -> str:
-    return " ".join(f"{float(each):.9g}" for each in values)
+    """In full. If a limit were rounded, an arm that is right there would be outside, and MoveIt
+    would refuse to move it."""
+    return " ".join(repr(float(each)) for each in values)

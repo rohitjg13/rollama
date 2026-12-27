@@ -41,7 +41,7 @@ def test_it_is_the_same_arm(name: str, tmp_path: Path, sketch: Robot) -> None:
         mujoco.mj_getTotalmass(robot.model), rel=1e-4
     )
     for joint, (low, high) in zip(robot.profile.joints, robot.limits, strict=True):
-        assert model.joint(joint.name).range == pytest.approx([low, high], abs=1e-6)
+        assert (model.joint(joint.name).range == [low, high]).all()  # MoveIt is that strict
 
 
 def _the_same_fingers(robot: Robot, model: mujoco.MjModel, ours: mujoco.MjData) -> None:
