@@ -30,12 +30,14 @@ def test_the_skill_in_the_guide_works(tmp_path: Path, monkeypatch: pytest.Monkey
 
     blocks = "\n".join(re.findall(r"```bash\n(.*?)```", guide, re.S))
     commands = re.findall(r"^ropaca (.*?)(?: +#.*)?$", blocks, re.M)
-    assert len(commands) == 6
+    assert len(commands) == 7
     for command in commands:
         words = [word.strip('"') for word in re.findall(r'"[^"]*"|\S+', command)]
-        words = ["2" if word == "20" else word for word in words]  # enough trials for here
+        # Two trials are enough for here, and there is no seventh run.
+        words = [{"20": "2", "7": "1"}.get(word, word) for word in words]
         done = CliRunner().invoke(app, words)
         assert done.exit_code == 0, done.output
+    assert (tmp_path / "point-at/clip.png").stat().st_size
 
 
 @pytest.mark.rendering

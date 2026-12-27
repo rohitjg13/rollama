@@ -294,9 +294,12 @@ def test_a_picture_of_how_it_ended(tmp_path: Path) -> None:
     assert ropaca(*run).exit_code == 0
     assert "The red cube went from x " in ropaca("logs", "1").output
     out = tmp_path / "end.png"
-    done = ropaca("replay", "1", "--picture", str(out))
+    clip = tmp_path / "run.png"
+    done = ropaca("replay", "1", "--picture", str(out), "--clip", str(clip))
     assert done.exit_code == 0, done.output
     assert out.read_bytes().startswith(b"\x89PNG")
+    assert b"acTL" in clip.read_bytes()[:60]
+    assert clip.stat().st_size < 4e6
     done = ropaca("replay", "1", "--picture", str(tmp_path / "nowhere/end.png"))
     assert (done.exit_code, "can't be written" in done.output) == (2, True)
 

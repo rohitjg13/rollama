@@ -18,7 +18,9 @@ from multiprocessing.synchronize import Event
 from pathlib import Path
 from typing import Annotated, Any
 
+import numpy as np
 import typer
+from numpy.typing import NDArray
 
 from ropaca import APP_NAME, folders, library, matcher, own, recorder
 from ropaca import doctor as ropaca_doctor
@@ -49,11 +51,13 @@ from ropaca.runtime.run import Options
 from ropaca.safety import NO_REACTION
 from ropaca.schemas import FileError, Skill
 from ropaca.sim import Simulation
+from ropaca.types import TICK
 
 type Params = Mapping[str, ParamValue]
 type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
 
 USUAL = "so101"
+FRAMES = 10  # a second, in a clip
 GUIDE = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/docs/first-skill.md"
 ARM_VARIABLE = f"{APP_NAME.upper()}_ARM"
 
@@ -366,7 +370,7 @@ def logs(number: int | None, count: int, invalid: str | None, *, json: bool) -> 
     typer.echo(ended.model_dump_json(indent=1) if json else _explain(ended))
 
 
-def replay(number: int, *, headless: bool, out: Path | None) -> None:
+def replay(number: int, *, headless: bool, picture: Path | None, clip: Path | None) -> None:
     with _readable():
         ended = recorder.load(number)
         targets = recorder.targets(ended)
@@ -383,10 +387,10 @@ def replay(number: int, *, headless: bool, out: Path | None) -> None:
 
         @contextlib.contextmanager
         def show(simulation: Simulation) -> Iterator[None]:
-            with watch(simulation):
+            with watch(simulation), _filmed(simulation, clip, stop):
                 yield
-            if out and not stop.is_set():
-                out.write_bytes(pictures.png(simulation.picture()))
+            if picture and not stop.is_set():
+                picture.write_bytes(pictures.png(simulation.picture()))
 
         try:
             runtime.replay(ended, robot, targets, show=show, stop=stop)
@@ -598,6 +602,28 @@ def _live(wanted: bool, say: Callable[[str], None]) -> Iterator[Show]:
         LiveView(lambda address: say(f"Watch it at {address} until it ends.")) as view,
     ):
         yield view.watch
+
+
+@contextlib.contextmanager
+def _filmed(simulation: Simulation, out: Path | None, stop: threading.Event) -> Iterator[None]:
+    """Film what the simulation does meanwhile."""
+    if out is None:
+        yield
+        return
+    out.touch()  # to find out now if that can't be written
+    frames: list[NDArray[np.uint8]] = []
+    ticks, watched = itertools.count(), simulation.after_tick
+
+    def look() -> None:
+        watched()
+        if next(ticks) % round(1 / TICK / FRAMES) == 0:
+            # Without the last two bits, which nobody sees, the file is a third smaller.
+            frames.append(simulation.picture(480, 360) & np.uint8(0xFC))
+
+    simulation.after_tick = look
+    yield
+    if not stop.is_set():
+        out.write_bytes(pictures.clip(frames, FRAMES))
 
 
 @contextlib.contextmanager

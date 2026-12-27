@@ -158,11 +158,15 @@ def replay(
     picture: Annotated[
         Path | None, typer.Option(help="Write a picture of the end of it to this PNG file.")
     ] = None,
+    clip: Annotated[
+        Path | None,
+        typer.Option(help="Write all of it to this PNG file, which moves in a browser."),
+    ] = None,
 ) -> None:
     """Watch a run again, in simulation."""
     from ropaca.cli import commands
 
-    commands.replay(run, headless=headless, out=picture)
+    commands.replay(run, headless=headless, picture=picture, clip=clip)
 
 
 @app.command()

@@ -168,9 +168,9 @@ again would do better there than on any real arm, which can't know. Whoever need
 to ropaca, with such tests.
 
 **Someone agrees to the scenes and the check before a final test.** ropaca keeps a fingerprint of them: the check, the
-region in which things are put, the options, and every file of the robot skill except `skill.py`, the README and the
-licence. If the fingerprint no longer fits, there is no final test. ropaca draws the seeds of a final test itself,
-leaves out those that this robot skill has seen, allows three on each arm, and always lists all of them. The scene
+region in which things are put, the options, and every file of the robot skill except `skill.py`, the README, the
+licence and `clip.png`. If the fingerprint no longer fits, there is no final test. ropaca draws the seeds of a final test itself,
+leaves out those that this robot skill has seen, allows three on each arm, and always lists all of them. Each set of options has scenes of its own, so someone agrees to each of them on its own. The scene
 runs in a process of its own, and neither side can import the other. Without that, a change to the robot skill could
 change its scene, and the robot skill's process would know where things are. All this is kept as plain files on the
 user's computer. So it prevents mistakes and shortcuts, and no fraud.

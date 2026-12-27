@@ -232,6 +232,15 @@ That is 100 trials, in scenes that ropaca draws anew and that this robot skill h
 final test there has been, also the bad ones and those that you stopped, and does at most three on each arm. All of
 it is simulated. It says nothing about a real arm.
 
+If your robot skill has options, agree to each choice that you want to test, and test each of them.
+
+A clip of one run shows people what it does. This one moves in a browser and on GitHub. The README, the licence and
+`clip.png` don't count as changes, so you can add the results to the README afterwards.
+
+```bash
+ropaca replay 7 --headless --clip ./point-at/clip.png
+```
+
 This helps honest people not to fool themselves. It can't stop anyone who wants to cheat on their own computer.
 
 ## Good to know

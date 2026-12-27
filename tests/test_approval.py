@@ -71,8 +71,7 @@ def test_what_may_change_after_someone_has_agreed(
 ) -> None:
     _, skill = library.skill(str(mine))
     approval.approve(mine, skill, {"times": 1})
-    known = approval.of(mine)
-    assert known
+    (known,) = approval.of(mine)
     assert approval.holds(known, mine, skill)
     change(mine / file, old, new)
     assert approval.holds(known, mine, library.skill(str(mine))[1]) is same
@@ -86,7 +85,18 @@ def test_new_files_and_other_options_are_changes_too(mine: Path) -> None:
     assert approval.mark(mine, skill, {"times": 1}) == before
     (mine / "helper.py").write_text("")
     assert approval.mark(mine, skill, {"times": 1}) != before
-    assert approval.of(mine) is None
+    assert approval.of(mine) == []
+
+
+def test_each_set_of_options_needs_a_yes(mine: Path) -> None:
+    _, skill = library.skill(str(mine))
+    for times in (1, 2, 1):
+        approval.approve(mine, skill, {"times": times})
+    assert sorted(str(each.params["times"]) for each in approval.of(mine)) == ["1", "2"]
+    assert not approving.warn(mine, skill)
+    change(mine / "table.py", "red", "blue")
+    approval.approve(mine, skill, {"times": 1})
+    assert approving.warn(mine, skill)  # because of the other one
 
 
 @pytest.mark.rendering
@@ -120,9 +130,16 @@ def test_a_final_test_needs_someone_who_agreed(
     runs = list(recorder.newest())
     assert len(runs) == 2
     assert re.search(
-        r"in simulation:\n  .* Sketch test arm: 2 of 2 [^,]*, likely [^,]*$", done.output, re.M
+        r"in simulation:\n  .* Sketch test arm, times 1, speed 0.7: 2 of 2 [^,]*, likely [^,]*$",
+        done.output,
+        re.M,
     )
 
+    (mine / "README.md").write_text("It worked in 2 of 2 simulated scenes.")
+    (mine / "clip.png").write_bytes(b"")
+    assert "were changed" not in approving.all_of_them(
+        mine, library.skill(str(mine))[1], list(recorder.newest())
+    )
     change(mine / "skill.py", "# Every arm", "# Each arm")
     recorder.leave_out(runs[0].id, words.STOPPED_EARLY)
     again = ropaca(*final)

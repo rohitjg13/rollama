@@ -78,13 +78,14 @@ def test_a_file_that_cannot_work_is_found_before_anything_runs(tmp_path: Path) -
     library.skill(str(tmp_path / "wave"))
 
 
-def test_the_fingerprint_changes_with_any_file(tmp_path: Path) -> None:
+def test_the_fingerprint_changes_with_any_file_that_counts(tmp_path: Path) -> None:
     copy = tmp_path / "wave"
     shutil.copytree(SKILLS / "wave", copy)
     before = library.fingerprint(SKILLS / "wave")
     assert library.fingerprint(copy) == before
     (copy / "__pycache__").mkdir(exist_ok=True)
     (copy / "__pycache__/skill.pyc").write_bytes(b"x")
+    (copy / "README.md").write_text("It waves.")
     assert library.fingerprint(copy) == before
     (copy / "skill.py").rename(copy / "skill2.py")
     renamed = library.fingerprint(copy)

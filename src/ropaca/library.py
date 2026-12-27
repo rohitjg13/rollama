@@ -14,6 +14,10 @@ from ropaca.schemas.files import Problem
 # Files that Python makes by itself. They say nothing about what a skill does.
 IGNORED = "__pycache__"
 
+# These say something about a skill and aren't part of what it does. So whoever adds the results of
+# a test to them hasn't changed what was tested.
+ABOUT = ("README.md", "LICENSE", "clip.png")
+
 
 class NotFound(Exception):
     """There is nothing with that name. The message says what there is instead."""
@@ -47,7 +51,7 @@ def arm_name(said: str) -> str:
     return short if short in _names("profiles", "profile.yaml") else said
 
 
-def fingerprint(folder: Path, without: Collection[str] = ()) -> str:
+def fingerprint(folder: Path, without: Collection[str] = ABOUT) -> str:
     """The same for the same files, wherever they are. Any change to a file changes it, except to
     those that you leave out."""
     total = hashlib.sha256()

@@ -13,6 +13,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - In a scene, `world.place` can put something at an exact place, `world.keep_free` keeps a place empty, and
   `world.give_pen` gives the hand a pen.
 - `ropaca logs` says where everything ended up in a simulated run, and `ropaca replay --picture` makes a picture of it.
+- `ropaca replay --clip` makes a clip of a run, as a PNG that moves in browsers and on GitHub.
+- If a robot skill has options, you can now agree to several choices with `ropaca skill scene --approve`, and each of
+  them gets final tests of its own. Adding results to the README no longer counts as a change to the robot skill.
 - `object_lifted` now needs `object:`, so that it is clear what has to be in the hand. **If your robot skill uses this
   check, add that line to its `skill.yaml`.**
 - What a simulated hand holds no longer slides through its fingers. All success rates were measured again.

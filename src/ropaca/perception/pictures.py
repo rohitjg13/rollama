@@ -6,7 +6,7 @@ its ready-made packages need macOS 15. The tests compare the results with OpenCV
 
 import struct
 import zlib
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -19,21 +19,55 @@ type Mask = NDArray[np.bool_]
 
 def png(image: NDArray[np.uint8]) -> bytes:
     """A file that every program can open, from height x width x 3."""
+    return _head(image) + _chunk(b"IDAT", _pixels(image)) + _chunk(b"IEND")
 
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return (
-            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-        )
 
+def clip(frames: Sequence[NDArray[np.uint8]], per_second: int) -> bytes:
+    """A PNG that moves, in browsers and on GitHub. It begins again and again.
+
+    Other programs show its first frame. After the first, each frame is only the part that changed.
+    """
+    chunks = [_head(frames[0]), _chunk(b"acTL", struct.pack(">2I", len(frames), 0))]
+    number, before = 0, None
+    for left_to_do, frame in zip(reversed(range(len(frames))), frames, strict=True):
+        left = top = 0
+        part = frame
+        if before is not None:
+            changed = (frame != before).any(axis=2)
+            rows, columns = (np.flatnonzero(changed.any(axis=axis)) for axis in (1, 0))
+            if len(rows):
+                left, top = int(columns[0]), int(rows[0])
+                part = frame[top : rows[-1] + 1, left : columns[-1] + 1]
+            else:
+                part = frame[:1, :1]
+        # The last one stays for two seconds, so that people see how it ended.
+        wait = 1 if left_to_do else 2 * per_second
+        height, width, _ = part.shape
+        place = struct.pack(">5I2H2B", number, width, height, left, top, wait, per_second, 0, 0)
+        chunks.append(_chunk(b"fcTL", place))
+        if before is None:
+            chunks.append(_chunk(b"IDAT", _pixels(part)))
+        else:
+            number += 1
+            chunks.append(_chunk(b"fdAT", struct.pack(">I", number) + _pixels(part)))
+        number, before = number + 1, frame
+    return b"".join([*chunks, _chunk(b"IEND")])
+
+
+def _chunk(kind: bytes, data: bytes = b"") -> bytes:
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+def _head(image: NDArray[np.uint8]) -> bytes:
     height, width, _ = image.shape
-    rows = np.insert(image.reshape(height, -1), 0, 0, axis=1)  # 0: the row is stored as it is
-    head = struct.pack(">2I5B", width, height, 8, 2, 0, 0, 0)  # 8 bits each of red, green and blue
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", head)
-        + chunk(b"IDAT", zlib.compress(rows.tobytes(), 6))
-        + chunk(b"IEND", b"")
-    )
+    # 8 bits each of red, green and blue.
+    size = struct.pack(">2I5B", width, height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", size)
+
+
+def _pixels(image: NDArray[np.uint8]) -> bytes:
+    rows = np.insert(image.reshape(len(image), -1), 0, 0, axis=1)  # 0: the row is stored as it is
+    return zlib.compress(rows.tobytes(), 6)
 
 
 def blur(planes: Picture) -> Picture:

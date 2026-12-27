@@ -541,3 +541,17 @@ def test_a_picture_becomes_a_file() -> None:
     picture = np.random.default_rng(1).integers(0, 256, (7, 11, 3), np.uint8)
     read = cv2.imdecode(np.frombuffer(pictures.png(picture), np.uint8), cv2.IMREAD_COLOR_RGB)
     np.testing.assert_array_equal(read, picture)
+
+
+def test_pictures_become_a_clip() -> None:
+    first = np.random.default_rng(1).integers(0, 256, (20, 30, 3), np.uint8)
+    second = first.copy()
+    second[4:9, 11:13] = 7
+    frames = [first, second, second, first]
+    file = np.frombuffer(pictures.clip(frames, 10), np.uint8)
+    _, read = cv2.imdecodeanimation(file)
+    assert list(read.durations) == [100, 100, 100, 2000]
+    for frame, expected in zip(read.frames, frames, strict=True):
+        np.testing.assert_array_equal(frame[..., 2::-1], expected)
+    still = cv2.imdecode(file, cv2.IMREAD_COLOR_RGB)
+    np.testing.assert_array_equal(still, first)

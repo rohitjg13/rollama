@@ -66,7 +66,7 @@ def show(
     if approve:
         approval.approve(folder, skill, params)
         typer.echo("\nYou agreed to this. From now on, change only skill.py.")
-    elif (known := approval.of(folder)) and known.mark == approval.mark(folder, skill, params):
+    elif approval.mark(folder, skill, params) in _marks(folder):
         typer.echo("\nYou have agreed to this before.")
     else:
         typer.echo("\nIf that is what you want, run the same command again with --approve.")
@@ -74,8 +74,7 @@ def show(
 
 def warn(folder: Path, skill: Skill) -> str:
     """What to say if a test isn't the one that someone agreed to."""
-    known = approval.of(folder)
-    if known is None or approval.holds(known, folder, skill):
+    if all(approval.holds(each, folder, skill) for each in approval.of(folder)):
         return ""
     return (
         "The scenes or the check have changed since you agreed to them. Look at them again with\n"
@@ -87,14 +86,14 @@ def begin(folder: Path, skill: Skill, params: Params, arm: str, trials: int) -> 
     """What a final test is a test of, and its first seed. Stops if there can't be one."""
     if trials < FINAL:
         raise words.stop(f"A final test has at least {FINAL} trials.", words.WRONG_USAGE)
-    known, mark = approval.of(folder), approval.mark(folder, skill, params)
-    look = f"`{APP_NAME} skill scene` shows them."
-    if known is None:
+    mark = approval.mark(folder, skill, params)
+    if mark not in _marks(folder):
         why = "Nobody has agreed to its scenes and its check yet."
-        raise words.stop(f"{why} {look}", words.WRONG_USAGE)
-    if known.mark != mark:
-        why = "Its scenes, its check or its options aren't the ones that you agreed to."
-        raise words.stop(f"{why} {look}", words.WRONG_USAGE)
+        if any(each.params == params for each in approval.of(folder)):
+            why = "Its scenes or its check aren't the ones that you agreed to."
+        elif approval.of(folder):
+            why = "Nobody has agreed to its scenes and its check with these options yet."
+        raise words.stop(f"{why} `{APP_NAME} skill scene` shows them.", words.WRONG_USAGE)
     before = list(recorder.newest())
     same = {
         run.test for run in before if run.arm == arm and run.final and run.final.approval == mark
@@ -115,22 +114,26 @@ def begin(folder: Path, skill: Skill, params: Params, arm: str, trials: int) -> 
 def all_of_them(folder: Path, skill: Skill, runs: list[Run]) -> str:
     """Every final test, also the bad ones and those that were stopped. The oldest comes first."""
     finals = [run for run in runs if run.final and run.skill == skill.name]
-    known, now = approval.of(folder), library.fingerprint(folder)
+    known, now = _marks(folder), library.fingerprint(folder)
     lines = [f"All final tests of {skill.name}, in simulation:"]
     for _, group in itertools.groupby(reversed(finals), key=lambda run: run.test):
         trials = list(group)
         first = trials[0]
         assert first.final  # noqa: S101
-        line = (
-            f"  {first.started.astimezone():%d %b %H:%M}  {first.arm_name}: {words.count(trials)}"
-        )
+        options = "".join(f", {key} {value}" for key, value in first.params.items())
+        when = f"{first.started.astimezone():%d %b %H:%M}"
+        line = f"  {when}  {first.arm_name}{options}: {words.count(trials)}"
         if len(trials) < first.final.trials or any(
             run.invalid == words.STOPPED_EARLY for run in trials
         ):
             line += f", stopped before all {first.final.trials} trials were done"
-        if known is None or first.final.approval != known.mark:
+        if first.final.approval not in known:
             line += ", with other scenes or another check"
         elif first.skill_hash != now:
             line += ", before its files were changed"
         lines.append(line)
     return "\n".join(lines)
+
+
+def _marks(folder: Path) -> set[str]:
+    return {each.mark for each in approval.of(folder)}
