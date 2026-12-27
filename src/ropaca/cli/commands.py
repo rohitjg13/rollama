@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterator, Mapping
-from concurrent.futures import ProcessPoolExecutor, wait
+from concurrent.futures import CancelledError, ProcessPoolExecutor, wait
 from datetime import UTC, datetime
 from multiprocessing.synchronize import Event
 from pathlib import Path
@@ -892,6 +892,8 @@ _cached_arm = functools.cache(library.arm)
 
 def _trial(arm: str, name: str, params: Params, options: Options) -> Run:
     """Runs in a helper process."""
+    if _over.is_set():  # a few are handed out before anyone has time for them
+        raise CancelledError
     folder, skill = library.skill(name)
     ended = runtime.simulate(arm, _cached_arm(arm), folder, skill, params, options, stop=_over)
     if ended.result and ended.result.code == "stopped_by_user":
