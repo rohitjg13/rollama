@@ -51,6 +51,8 @@ markers = ["rendering: draws pictures, which needs OpenGL"]
 [tool.ruff]
 line-length = 100
 src = ["src", "tests", "deploy"]
+# These stay as a coding agent wrote them, because an experiment judged them.
+extend-exclude = ["experiments/skill-maker/*/skill.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PTH", "RUF", "C4", "PT"]

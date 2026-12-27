@@ -46,4 +46,45 @@ uv run experiments/skill-maker/judge.py push-into-square --trials 100
 
 ## Results
 
-Not run yet.
+**Go.** 27 December 2026, simulated SO-101, camera images, ropaca at commit `2925cd1`. Untested on hardware.
+
+| Task | Worked | First seed |
+|---|---|---|
+| `push-into-square` | 100 of 100 | 182636072 |
+| `stack-red-on-blue` | 100 of 100 | 114066002 |
+| `sort-by-colour` | 100 of 100 | 219412905 |
+| `touch-in-order` | 100 of 100 | 797921287 |
+| `line-up` | 99 of 100 | 754962341 |
+
+The one failure: the robot skill didn't see the green cube any more, and said so. The `skill.py` files are here exactly
+as the agent left them. While it wrote them, it ran 41 tests with about 3,200 scenes. Its own last test of `sort-by-colour`
+gave 199 of 200, so that one isn't perfect either.
+
+What these numbers don't show:
+
+- **It was one agent and one attempt.** Another one may do worse.
+- **The tasks came with scenes and a judge that work.** A user's own idea has neither, and writing a good check is a
+  large part of the work.
+- **`push-into-square` doesn't push.** It carries the cube, because the judge only looks at where the cube ends up. Who
+  wants the cube pushed has to say so.
+- **Simulated cubes are easy.** They all have the same size, bright colours and known friction.
+
+## What the SDK lacks
+
+The four longer robot skills share about 100 lines that aren't about their task. They make up for this:
+
+1. **There is no step for putting something down.** Nothing says where a thing sits in the hand once the fingers are
+   closed. The agent measured it: 12 mm beside the middle.
+2. **`can_reach` and the movements disagree.** It says yes to poses where the hand would hit something, and no to a pose
+   that `move_above` reaches by tilting.
+3. **Things slip while they are carried.** In one test the cube fell out on 4 of 233 ways.
+4. **Touching cubes of one colour can't be told apart,** and then none of them is found.
+5. **The guide leaves out** the codes that `ctx.fail` takes, the fields of `Target` and `Grasp`, how high `move_above` stays,
+   and what the number in `gripper.set` means.
+6. **Logs don't say where things ended up,** and there is no way to get a picture of a run.
+
+To repeat a result, use its first seed:
+
+```bash
+uv run experiments/skill-maker/judge.py line-up --trials 100 --seed 754962341
+```

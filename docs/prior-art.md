@@ -34,6 +34,25 @@ warning. A ropaca robot skill has to state both.
 [LeLab](https://github.com/huggingface/leLab) is a graphical app on top of LeRobot for the SO-101. If
 you want to train on that arm, start there.
 
+## Coding agents that write robot programs
+
+We plan `ropaca-skill-maker`, an agent skill that writes robot skills for people who can't program. An
+[experiment](../experiments/skill-maker/README.md) says that it can work. Most of its parts exist already. We
+read these projects on 27 December 2026, without running them.
+
+| | What it does | What is different here |
+|---|---|---|
+| [robotics-agent-skills](https://github.com/arpitg1304/robotics-agent-skills), at `d55c529` | The closest. Ten of its agent skills teach a coding agent to write a program from checked steps, repair it on some scenes, freeze it and test it on others that it never saw. It also has programs that run on two arms, one of them the SO-101 | It is made for people who program. Ours asks what someone wants in plain words, and they approve the plan, the scene and the check for success |
+| [CaP-X](https://github.com/capgym/cap-x), at `0743b9c` | A benchmark with 39 tasks for coding agents that control arms, and a library of steps that it collects from good runs. It needs a CUDA graphics card | A tool instead of a benchmark, on an ordinary laptop. What comes out is a robot skill with a version, which other people can install and check against their arm |
+| [AgenticROS](https://github.com/agenticros/agenticros), now called Corebrum Synapse, at `f80355f` | An agent moves a robot with ROS 2 while it runs, by naming one action after another | The agent is only there while the robot skill is written. Later runs don't need it, and do the same thing for the same scene |
+
+What we reuse are ideas, and no code: checks inside the program after each step, one change at a time starting at
+the first step that went wrong, and a last test on scenes that nobody has seen.
+
+What we want to add is that ropaca itself enforces the rules, because an agent can forget instructions. It draws the
+seeds of the last test, counts how many of them there were, shows all of their results, and notices if the
+scene or the check was changed after the user approved it.
+
 ## ROS 2
 
 [ROS 2](https://docs.ros.org) is the common language of research robots, and most arms in it are driven
