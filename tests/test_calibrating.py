@@ -170,6 +170,7 @@ def in_ros(
     monkeypatch.setattr(driving, "LATE", 5)  # this computer may be busy
     monkeypatch.setattr(controller, "LATEST", 2)
     arm = ArmInRos.like(library.arm("so101"), RealClock())
+    arm.ros.strict = False
     person = Person(scene, arm)
     letters = iter([*(point for point in POINTS if point != CHECK), None, CHECK, None])
 

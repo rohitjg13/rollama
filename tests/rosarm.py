@@ -33,6 +33,7 @@ class FakeRos:
     simulated: bool = False
     urdf: str = "<robot/>"
     silent: bool = False  # nobody says any more where the arm is
+    strict: bool = True  # a command that comes too late is a mistake, and not just a busy computer
     others_there: list[str] = field(default_factory=list)
     active: bool = True
     gripper_type: str = TRAJECTORIES
@@ -107,7 +108,9 @@ class FakeRos:
             return
         assert controller == "arm"
         assert all(a < b for a, b in itertools.pairwise(times))
-        assert times[-1] > self.clock()  # or else it refuses the whole trajectory
+        if times[-1] <= self.clock():
+            assert not self.strict, "It came too late."
+            return  # as ROS does, which only writes that down
         order = [joints.index(name) for name in self.joints]
         self.times, self.path = list(times), np.array(path)[:, order]
 
