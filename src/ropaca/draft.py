@@ -7,7 +7,6 @@ this makes suggestions, and someone has to confirm or correct each of them.
 
 import itertools
 import math
-import struct
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -19,7 +18,7 @@ import mujoco
 import numpy as np
 import yaml
 
-from ropaca import frames
+from ropaca import frames, urdf
 from ropaca.robot import Robot
 from ropaca.types import Array
 
@@ -452,6 +451,5 @@ def _binary_stl(data: bytes) -> bytes:
         for line in data.decode("ascii", "replace").splitlines()
         if line.split()[:1] == ["vertex"]
     ]
-    corners = np.array(numbers, dtype="<f4").reshape(-1, 9)
-    triangles = (struct.pack("<12fH", 0, 0, 0, *corner, 0) for corner in corners)
-    return bytes(80) + struct.pack("<I", len(corners)) + b"".join(triangles)
+    corners = np.array(numbers).reshape(-1, 3, 3)
+    return urdf.binary_stl(corners)

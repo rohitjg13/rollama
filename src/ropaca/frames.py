@@ -54,6 +54,16 @@ def from_rpy(roll: float, pitch: float, yaw: float) -> Quaternion:
     )
 
 
+def rpy(rotation: Array) -> tuple[float, float, float]:
+    """The reverse of `from_rpy`, for a matrix."""
+    flat = math.hypot(rotation[0, 0], rotation[1, 0])
+    pitch = math.atan2(-rotation[2, 0], flat)
+    if flat < 1e-9:  # straight up or down, where roll and yaw turn about the same axis
+        return 0.0, pitch, math.atan2(-rotation[0, 1], rotation[1, 1])
+    roll = math.atan2(rotation[2, 1], rotation[2, 2])
+    return roll, pitch, math.atan2(rotation[1, 0], rotation[0, 0])
+
+
 def pointing_down(turn: float) -> Quaternion:
     """A tool aimed straight at the table, whose fingers close along the direction `turn`.
 

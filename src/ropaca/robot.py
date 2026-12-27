@@ -86,6 +86,14 @@ class Robot:
             state[follower] = self.model.qpos0[follower] + np.polyval(curve, moved)
         return state
 
+    def follows(self, joint: str) -> Array | None:
+        """For a finger that the gripper's joint takes along: the polynomial for its position."""
+        place = self.model.joint(joint).qposadr[0]
+        for follower, leader, curve in self._linked:
+            if follower == place and leader == self._finger:
+                return curve
+        return None
+
     @property
     def files(self) -> list[Path]:
         """All that the arm's model is made of."""
