@@ -11,6 +11,8 @@
 
 **If something goes wrong.** What the arm does if something is missing, in the way, or slips out of its hand.
 
+**This must never happen:** ... (Leave this out if nothing would be worse than doing nothing.)
+
 **Good enough** is ... of 100 simulated tries. (90, if they have no wish of their own.)
 
 **Limits**
