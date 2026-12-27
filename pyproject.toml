@@ -9,7 +9,8 @@ authors = [{ name = "The ropaca contributors" }]
 requires-python = ">=3.12"
 classifiers = [
   "Development Status :: 2 - Pre-Alpha",
-  "Private :: Do Not Upload", # remove when the first PyPI release is approved
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
 ]
 dependencies = [
     "mujoco>=4.2",
@@ -29,11 +30,17 @@ flash = ["esptool>=5.4,<6"] # GPL, so ropaca starts it as a program of its own a
 ropaca = "ropaca.cli:main"
 
 [project.urls]
+Homepage = "https://ropaca.rohitjg.com"
 Repository = "https://github.com/rohitjg13/ropaca"
+Changelog = "https://github.com/rohitjg13/ropaca/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.33"]
 build-backend = "hatchling.build"
+
+# By name, because a folder can have files that Git ignores and that nobody else should get.
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/profiles", "/skills", "/firmware", "/CHANGELOG.md", "/SAFETY.md"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ropaca"]

@@ -67,7 +67,7 @@ jobs:
           tail -qn 1 logs/*.txt
       - name: The built package runs on its own, and takes less than 300 MB
         run: |
-          uv build --wheel
+          uv build
           uv venv clean
           uv pip install --python clean/bin/python dist/*.whl
           clean/bin/ropaca ${{ runner.os == 'Linux' && 'demo' || 'run wave' }} --headless # GitHub's Macs can't draw
