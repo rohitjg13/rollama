@@ -64,6 +64,7 @@ IT_IS_ON = (
     "Its motors are on already. Keep your hands and face away from it, and its emergency stop in "
     "reach."
 )
+HOLDS = "The arm holds its position."
 NOT_LIMP = (
     f"{APP_NAME} can't make an arm in ROS limp. Its own controls do that, or its emergency stop."
 )
@@ -297,7 +298,7 @@ def is_in_ros(robot: Robot) -> bool:
 
 def how_to_let_go(robot: Robot) -> str:
     if is_in_ros(robot):
-        return "The arm holds its position."
+        return HOLDS
     return LET_GO + POWER_IS_BACK if robot.profile.controller.guesses else LET_GO
 
 

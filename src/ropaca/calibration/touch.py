@@ -65,20 +65,29 @@ class _Fit:
         return float(np.linalg.norm(self.off, axis=1).max())
 
 
-def fit(kinematics: Kinematics, touches: Touches, points: Points = POINTS) -> Touched:
+def fit(
+    kinematics: Kinematics,
+    touches: Touches,
+    points: Points = POINTS,
+    *,
+    zeros_are_right: bool = False,
+) -> Touched:
     """Raises NotGoodEnough. The more points there are, and the further apart, the better.
 
-    Without a printed sheet, `points` can be any others that lie flat on the table.
+    Without a printed sheet, `points` can be any others that lie flat on the table. If nobody can
+    correct the zero points of this arm, `zeros_are_right`: then the shift is 0.
     """
     if len(touches) < FEWEST:
         raise NotGoodEnough(f"It takes at least {FEWEST} points. Touch some more.")
     found = _solve(kinematics, touches, points)
     unchanged = _solve(kinematics, touches, points, zero=1e-9)
-    if unchanged.cost - found.cost < PROOF:
+    if zeros_are_right or unchanged.cost - found.cost < PROOF:
         found = unchanged
     if found.worst > WRONG:
         raise _explain(kinematics, touches, points, found)
     x, y, turn, _, *shift = found.guess.tolist()
+    if zeros_are_right:
+        shift = [0.0 for _ in shift]
     joint = int(np.argmax(np.abs(shift)))
     if abs(shift[joint]) > FAR:
         name = kinematics.robot.profile.joints[joint].name

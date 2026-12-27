@@ -13,9 +13,9 @@ starts. The [README](README.md) says what works today.
 4. **Homemade arms.** Ordinary hobby servos, a small ESP32 board, and a setup that asks you which part just moved and
    draws the arm from a few lengths. It is written, and **untested on hardware**. Here too, someone has to go through the
    [checklist](docs/hardware-checklist-homemade.md) with a real one.
-5. **A bridge to ROS 2** is next, for those who want it. An arm that already runs in ROS can run ropaca's robot
-   skills, and MoveIt can drive an arm that you built with ropaca. It will be a separate package. ropaca
-   itself won't need ROS.
+5. **A bridge to ROS 2**, for those who want it. An arm that already runs in ROS can run ropaca's robot skills, and
+   MoveIt can drive an arm that you built with ropaca. It is written, and **untested on hardware**. It is a
+   [separate package](ros/README.md), and ropaca itself doesn't need ROS.
 6. **Learned robot skills.** Neural networks trained with [LeRobot](https://github.com/huggingface/lerobot),
    including recording your own examples and fine-tuning.
 7. **Sharing.** Finding, installing and publishing robot skills, and sharing how often they worked on your

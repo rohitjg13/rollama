@@ -7,6 +7,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ropaca ros` shows your arm to programs in ROS 2. With `--allow-moves`, they can also move it, through the same action that MoveIt uses. ropaca
   checks each movement before it begins, and says why it refuses one.
 - They can start robot skills too, with the same checks as in `ropaca run`. A real arm has to have done it once with you beside it.
+- `ropaca calibrate` works with an arm that runs in ROS, so that such an arm can run robot skills that have to see. In 0.4.1, ropaca would have
+  refused every picture there, because the arm and the camera had different clocks.
+- `ropaca setup --arm ros2` tells you if the arm stands right at the end of a joint. Before, it couldn't begin from there later.
 - All of this is tested with ROS programs in Jazzy and Lyrical, and with MoveIt moving a homemade arm, but only in simulation. It is
   **untested on hardware**. See [the guide](ros/README.md).
 

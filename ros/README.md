@@ -30,7 +30,9 @@ ropaca run wave
 - **Any other program in the same ROS network can move the arm too**, and ropaca can't prevent that. It warns you about those that it
   finds, before the arm moves and also if one joins later.
 - ropaca can't switch the motors off. Have the arm's emergency stop in reach.
-- Robot skills that have to see don't work with a ROS arm yet, because `ropaca calibrate` can't use one.
+- Robot skills that have to see need a webcam: `ropaca calibrate front` finds out where it stands. You move the arm with the keys for that, and its
+  motors stay on. ropaca can't use a camera that belongs to ROS.
+- If the computer is so busy that ROS doesn't say for 0.15 seconds where the arm is, ropaca stops.
 - Meshes in a `.dae` file only work if they are just for looks. For collisions, MuJoCo needs STL or OBJ.
 
 ## Use your ropaca arm in ROS
@@ -105,7 +107,8 @@ packages:
 
 Both are for ROS 2 Jazzy and Lyrical, and CI builds and tests them in the official containers. `try/start.sh` starts the arm that they are
 tested with, and then `ROPACA_ROS=1 uv run pytest tests/test_ros_live.py` moves it. `try/offered.py` and `try/moveit.py` test the other
-direction.
+direction. With `try/start.sh ARM`, ROS's controllers move a simulated arm instead, and in `try/pick.py` ropaca picks up a cube with it. ropaca only
+knows that arm from its URDF.
 
 ## Who calls whom
 

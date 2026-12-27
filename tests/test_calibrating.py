@@ -2,14 +2,20 @@
 
 import contextlib
 import math
+import shutil
 import threading
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 import pytest
 import typer
+import yaml
+from ropaca_ros import driving
+from ropaca_ros.driving import Driving
+from ropaca_ros.server import Server
 
 from boards import BoardArm
 from conftest import at_a_port, calibration, set_up
@@ -19,10 +25,12 @@ from ropaca.cameras import Image
 from ropaca.cli import calibrating, keys, real, trials
 from ropaca.cli.homemade import Bench
 from ropaca.firmware import bare, link
+from ropaca.kinematics import Kinematics, plan
 from ropaca.protocol import SceneObject
 from ropaca.runtime import controller, run
 from ropaca.types import Array, View, now
-from servos import ServoArm, SlowClock, steps
+from rosarm import ArmInRos
+from servos import RealClock, ServoArm, SlowClock, steps
 from test_calibration import Trouble, World, lay_down, show_lens
 from test_perception import look, pixels
 
@@ -55,7 +63,7 @@ def scene() -> Scene:
 class Person:
     """Shows the sheet to the camera, puts it on the table and moves the arm."""
 
-    def __init__(self, scene: Scene, arm: ServoArm | BoardArm) -> None:
+    def __init__(self, scene: Scene, arm: ServoArm | BoardArm | ArmInRos) -> None:
         self.scene, self.arm = scene, arm
         self.asked: list[str] = []
         self.touching = iter([*(point for point in POINTS if point != CHECK), CHECK])
@@ -154,6 +162,52 @@ def with_keys(
         yield person, arm
 
 
+@pytest.fixture
+def in_ros(
+    scene: Scene, home: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[tuple[Person, ArmInRos]]:
+    """The same with an arm that runs in ROS, which someone moves with the keys."""
+    monkeypatch.setattr(driving, "LATE", 5)  # this computer may be busy
+    monkeypatch.setattr(controller, "LATEST", 2)
+    arm = ArmInRos.like(library.arm("so101"), RealClock())
+    person = Person(scene, arm)
+    letters = iter([*(point for point in POINTS if point != CHECK), None, CHECK, None])
+
+    kinematics = Kinematics(arm.robot)
+
+    def steer(self: controller.Controller, step: object, goes_on: object) -> None:
+        if letter := next(letters):  # or else the arm only has to get out of the way
+            there = scene.flat[letter == CHECK][1][letter]
+            place = kinematics.tool(there)
+            path = [self.sent.joints, arm.robot.home]
+            for above in (0.03, 0.005):  # ropaca doesn't let the hand touch the table
+                x, y, z = place.position
+                path.append(
+                    kinematics.reach(
+                        place.model_copy(update={"position": (x, y, z + above)}), there
+                    )
+                )
+            self.follow(plan(kinematics, path, 1))
+
+    monkeypatch.setattr(controller.Controller, "steer", steer)
+    monkeypatch.setattr(calibrating, "SPEED", 1)
+    monkeypatch.setattr(keys, "ask", person.ask)
+    monkeypatch.setattr(real, "ask_to_begin", lambda: None)
+    monkeypatch.setattr(cameras, "found", lambda: {4: "a webcam"})
+    monkeypatch.setattr(cameras, "Webcam", person.camera)
+    folder = library.own_arms() / "in-ros"
+    shutil.copytree(arm.robot.file.parent, folder)
+    data = arm.robot.profile.model_dump(mode="json") | {"model": "in-ros"}
+    (folder / "profile.yaml").write_text(yaml.safe_dump(data))
+    arm.robot = library.arm("in-ros")
+    own.save(own.Config(arm="in-ros", port="ROS 2"))
+    own.save(own.Calibration(arm_model="in-ros", made=datetime.now(UTC)))
+    with Server(lambda *_: Driving(arm.ros), "jazzy", home) as server:
+        threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+        yield person, arm
+        server.shutdown()
+
+
 def calibrate(person: Person) -> None:
     config, before = own.config(), own.calibration()
     assert config
@@ -203,6 +257,23 @@ def test_an_arm_that_has_to_be_on_while_it_touches(with_keys: tuple[Person, Boar
         assert abs(before.zeros[name] - truth.zeros[name]) == pytest.approx(abs(2 * scale), abs=1)
         assert abs(saved.zeros[name] - truth.zeros[name]) < abs(2 * scale)
     assert not any(arm.board.pulse(output) for output in range(6))
+
+
+@pytest.mark.keeps_time
+def test_an_arm_in_ros(in_ros: tuple[Person, ArmInRos], capsys: pytest.CaptureFixture[str]) -> None:
+    person, _ = in_ros
+    calibrate(person)
+    saved, said = own.calibration(), capsys.readouterr().out
+    assert saved
+    place = saved.cameras["front"]
+    assert place.error_mm < 6
+    assert saved.zeros == {}  # ROS knows them, and ropaca can't change them
+    points = np.array([(0.2, -0.1, 0), (0.25, 0.1, 0), (0.3, 0, 0)])
+    here = cameras.view(np.zeros((480, 640, 3), np.uint8), 0, place)
+    assert trials.pixels(here, points) == pytest.approx(pixels(person.scene.truth, points), abs=5)
+    assert "Its motors are on already" in said
+    assert "stops a few millimetres above the paper" in said
+    assert "other programs in ROS still can" in " ".join(said.split())
 
 
 def test_a_skill_gets_the_calibrated_camera(

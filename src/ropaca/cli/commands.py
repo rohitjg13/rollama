@@ -549,20 +549,15 @@ def calibrate(role: str, *, sheet: Paper | None) -> None:
     if config is None or before is None:
         raise words.stop(f"First comes the arm itself: `{APP_NAME} setup`.", words.HARDWARE)
     robot = _arm(config.arm)
-    if real.is_in_ros(robot):
-        raise words.stop(
-            f"{APP_NAME} can't calibrate a camera with an arm in ROS yet. So robot skills that "
-            "have to see only work with --sim.",
-            words.NOT_COMPATIBLE,
-        )
     roles = [camera.role for camera in robot.profile.cameras]
     if role not in roles:
         known = f"Those it can have: {', '.join(roles)}." if roles else "It has none."
         raise words.stop(f"This arm has no camera called {role}. {known}", words.WRONG_USAGE)
     _needs_a_keyboard()
     after = "Nothing was saved."
-    if robot.profile.controller.guesses:
-        with _with_servos_on(f"{after} {homemade.HOLDS}") as stop:
+    if robot.profile.controller.guesses or real.is_in_ros(robot):
+        holds = real.HOLDS if real.is_in_ros(robot) else homemade.HOLDS
+        with _with_servos_on(f"{after} {holds}") as stop:
             calibrating.calibrate(role, robot, config, before, stop, open_browser=True)
         return
     with _hardware_problems(after):

@@ -248,7 +248,7 @@ def setup(name: str | None, given: Robot | None, port: str | None, stop: threadi
             f"{joint} anew, and\nremembers the rest. {HOLDS}",
             words.HARDWARE,
         ) from None
-    calibration = calibration.shifted(arm.zeros(found.shift), found.shift)
+    calibration = arm.correct(calibration, found.shift)
     try:
         calibration.backend(whole, port)
     except FileError:
@@ -633,6 +633,8 @@ class WithKeys:
     """An arm that was measured before, and that someone moves with the keys to touch things. It is
     only on meanwhile, so that nobody has to reach under it while it has power."""
 
+    zeros_are_right = False
+
     def __init__(
         self,
         robot: Robot,
@@ -683,15 +685,12 @@ class WithKeys:
         self._bench.turn_all()
         return self._bench.angles(self._before.zeros, self._before.us_per_deg)
 
-    def zeros(self, shift: Array) -> list[int]:
-        scales = self._before.us_per_deg
-        return [
-            round(zero - scales[joint] * math.degrees(more))
-            for (joint, zero), more in zip(self._before.zeros.items(), shift, strict=True)
+    def correct(self, before: own.Calibration, shift: Array) -> own.Calibration:
+        zeros = [
+            round(zero - before.us_per_deg[joint] * math.degrees(more))
+            for (joint, zero), more in zip(before.zeros.items(), shift, strict=True)
         ]
-
-    def save(self, after: own.Calibration) -> None:
-        """Hobby servos don't remember anything."""
+        return before.shifted(zeros, shift)
 
 
 # --- Measuring ------------------------------------------------------------------------------------

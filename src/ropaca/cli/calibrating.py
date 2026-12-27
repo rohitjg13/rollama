@@ -18,12 +18,15 @@ from numpy.typing import NDArray
 from ropaca import APP_NAME, cameras, own
 from ropaca.calibration import NotGoodEnough, camera, sheet, touch
 from ropaca.calibration.sheet import CHECK, POINTS, Paper, Seen
-from ropaca.cli import keys, words
-from ropaca.cli.homemade import WithKeys
+from ropaca.cli import keys, real, words
+from ropaca.cli.homemade import ALL_JOINTS, WithKeys
 from ropaca.cli.page import Page
+from ropaca.cli.steering import Line, Steering
 from ropaca.cli.wizard import choose, save, shifted, watch
 from ropaca.kinematics import Kinematics
 from ropaca.robot import Robot
+from ropaca.runtime.controller import Controller
+from ropaca.runtime.run import connected, switch_on
 from ropaca.serial_bus import Encoders
 from ropaca.serial_bus.fitting import Fitting
 from ropaca.types import Array, Lens
@@ -33,6 +36,8 @@ TOO_FAR = 10.0
 WRONG_SIZE = 0.6
 # How uncertain the focal length may be, as a part of it. Then more pictures are taken, up to these.
 VAGUE, MANY = 0.005, 24
+# Of the arm's full speed, and the seconds until it stands still.
+SPEED, SETTLED = 0.25, 0.5
 
 type Image = NDArray[np.uint8]
 
@@ -60,6 +65,8 @@ def calibrate(
     how = "move the arm by hand, with its motors off"
     if robot.profile.controller.guesses:
         how = "move the arm with the arrow keys. Its servos are only on while it touches the sheet"
+    if real.is_in_ros(robot):
+        how = "move the arm with the arrow keys. Its motors are on all the time"
     typer.echo(f"""
 This shows {APP_NAME} what the {role} camera sees and where it stands. It takes about ten minutes,
 and you {how}.
@@ -215,6 +222,7 @@ class _Arm(Protocol):
     """What touches the sheet."""
 
     robot: Robot  # with its own limits
+    zeros_are_right: bool  # or else the touches may show better ones
 
     def touching(self) -> contextlib.AbstractContextManager[None]:
         """Outside of this, someone can put the arm aside by hand."""
@@ -222,15 +230,15 @@ class _Arm(Protocol):
     def touch(self) -> Array:
         """Someone moves the arm and presses Enter. Returns the angles that its joints read."""
 
-    def zeros(self, shift: Array) -> list[int]:
-        """The zero points once the joints read this much more, in radians."""
-
-    def save(self, after: own.Calibration) -> None:
-        """If its servos have to know about that."""
+    def correct(self, before: own.Calibration, shift: Array) -> own.Calibration:
+        """With better zero points, now that its joints turned out to read this much less, in
+        radians. If its servos have to know about that, they do now."""
 
 
 class _ByHand:
     """An arm with smart servos."""
+
+    zeros_are_right = False
 
     def __init__(self, robot: Robot, fitting: Fitting, encoders: Encoders) -> None:
         self.robot, self._fitting, self._encoders = robot, fitting, encoders
@@ -245,18 +253,97 @@ class _ByHand:
         watch(self._fitting, lambda: ["Then press Enter."])
         return self._fitting.angles(self._encoders)
 
-    def zeros(self, shift: Array) -> list[int]:
-        return list(shifted(self._encoders, self._fitting, shift).zeros)
-
-    def save(self, after: own.Calibration) -> None:
+    def correct(self, before: own.Calibration, shift: Array) -> own.Calibration:
+        after = before.shifted(shifted(self._encoders, self._fitting, shift).zeros, shift)
         robot, encoders = after.fit(self.robot)
         assert isinstance(encoders, Encoders)  # noqa: S101 - as before
         limits = [joint.limits_deg for joint in robot.profile.joints]
         save(self._fitting, encoders, dict(zip(after.ends_deg, limits, strict=True)))
+        return after
+
+
+class _InRos:
+    """An arm whose motors belong to ROS. They are always on, so someone moves it with the keys."""
+
+    zeros_are_right = True  # ROS knows them, and nobody can change them from here
+
+    def __init__(self, robot: Robot, port: str, before: own.Calibration, stop: threading.Event):
+        self.robot, self._arm = before.backend(robot, port)
+        self._stop, self._line = stop, Line()
+
+    @contextlib.contextmanager
+    def touching(self) -> Iterator[None]:
+        robot = self.robot
+        typer.echo(f"\n{real.IT_IS_ON}")
+        real.ask_to_begin()
+        with (
+            connected(self._arm, robot, SPEED, self._line.say) as safety,
+            real.reachable(f"{APP_NAME} calibrate", safety, self._stop),
+        ):
+            switch_on(safety, self._stop, self._line.say)
+            with Controller(
+                safety,
+                live=True,
+                limit=math.inf,
+                stop=self._stop,
+                on_tick=lambda state, sent: None,
+            ) as self._controller:
+                typer.echo("\nThe gripper closes by itself now.")
+                self._controller.grip(0, robot.profile.gripper.seconds_to_close / SPEED)
+                typer.echo(ALL_JOINTS)
+                for number, joint in enumerate(robot.profile.joints, 1):
+                    typer.echo(f"  {number}  the {joint.name.replace('_', ' ')}")
+                typer.echo(
+                    f"\nThe arm stops a few millimetres above the paper, because {APP_NAME} never "
+                    "lets it touch the\ntable. That is close enough: bring the fingertips straight "
+                    "above each point."
+                )
+                yield
+                typer.echo("\nBring the arm to one side of the sheet, and press Enter.")
+                self._steer()
+            safety.stop()
+        typer.echo(
+            f"\nThe arm holds its position. {APP_NAME} doesn't move it while you reach for the "
+            "sheet, but\nother programs in ROS still can."
+        )
+
+    def touch(self) -> Array:
+        self._steer()
+        return self._controller.state.joints
+
+    def correct(self, before: own.Calibration, shift: Array) -> own.Calibration:
+        return before
+
+    def _steer(self) -> None:
+        """Until someone presses Enter."""
+        keys.forget()  # an Enter from before would end this at once
+        steering, enter = Steering(self.robot), threading.Event()
+        names = [joint.name.replace("_", " ") for joint in self.robot.profile.joints]
+
+        def key(pressed: str) -> None:
+            if pressed == " ":
+                self._stop.set()
+            elif pressed in ("\r", "\n"):
+                enter.set()
+            elif pressed not in ("h", "q"):
+                steering.press(pressed)
+
+        def goes_on() -> bool:
+            degrees = math.degrees(self._controller.state.joints[steering.joint])
+            self._line.show(f"  {steering.joint + 1} {names[steering.joint]:<16}{degrees:6.1f}°")
+            return not (enter.is_set() and steering.resting)
+
+        with keys.pressed(key):
+            self._controller.steer(steering.step, goes_on)
+        self._controller.wait(SETTLED)
+        self._line.end()
 
 
 @contextlib.contextmanager
 def _arm(robot: Robot, port: str, before: own.Calibration, stop: threading.Event) -> Iterator[_Arm]:
+    if real.is_in_ros(robot):
+        yield _InRos(robot, port, before, stop)
+        return
     robot, encoders = before.fit(robot)
     if not isinstance(encoders, Encoders):
         yield WithKeys(robot, port, before, stop)
@@ -319,8 +406,7 @@ def _where(
                 "on the sheet, and begin again.",
                 words.HARDWARE,
             )
-        after = before.shifted(arm.zeros(found.shift), found.shift)
-        arm.save(after)
+        after = arm.correct(before, found.shift)
     return place.model_copy(update={"error_mm": max(0.1, round(off, 1))}), after
 
 
@@ -349,7 +435,7 @@ def _touch_points(arm: _Arm, kinematics: Kinematics, letters: list[str]) -> touc
             typer.echo(f"\nTouch point {letter}, and hold still.")
             touches[letter] = arm.touch()
         try:
-            return touch.fit(kinematics, touches)
+            return touch.fit(kinematics, touches, zeros_are_right=arm.zeros_are_right)
         except NotGoodEnough as error:
             typer.echo(f"\n{error}")
             wrong = error.letter if isinstance(error, touch.Mistaken) else None
