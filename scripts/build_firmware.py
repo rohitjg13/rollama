@@ -17,13 +17,19 @@ IMAGE = ROOT / "src/ropaca/firmware/esp32.bin"
 BUILT = ROOT / "firmware/.pio/build/esp32"
 # A test compares this with the source, because a build takes too long to do it in every test run.
 BUILT_FROM = ROOT / "firmware/built-from.txt"
+SETTINGS = (
+    "CMakeLists.txt",
+    "in_order.py",
+    "partitions.csv",
+    "platformio.ini",
+    "sdkconfig.defaults",
+)
 PLACES = {"bootloader": 0x1000, "partitions": 0x8000, "firmware": 0x10000}
 
 
 def fingerprint() -> str:
     """Of everything that the program is made from."""
-    settings = ("CMakeLists.txt", "partitions.csv", "platformio.ini", "sdkconfig.defaults")
-    files = [ROOT / "firmware" / name for name in settings]
+    files = [ROOT / "firmware" / name for name in SETTINGS]
     for folder in ("src", "lib"):
         files += sorted(path for path in (ROOT / "firmware" / folder).rglob("*") if path.is_file())
     return hashlib.sha256(b"".join(path.read_bytes() for path in files)).hexdigest()
@@ -41,11 +47,20 @@ def build() -> bytes:
     return bytes(image)
 
 
+def without_checksums(image: bytes) -> bytes:
+    """What has to be the same wherever it is built. The program contains a checksum of its debug
+    file, which knows the folder. The checksums at its end are about that one, too."""
+    debug_file = PLACES["firmware"] + 0xB0
+    return image[:debug_file] + image[debug_file + 32 : -33]
+
+
 if __name__ == "__main__":
     image = build()
     if "--check" not in sys.argv:
         IMAGE.write_bytes(image)
         BUILT_FROM.write_text(fingerprint() + "\n")
-    elif image != IMAGE.read_bytes():
-        sys.exit(f"{IMAGE.relative_to(ROOT)} is another one. Run scripts/build_firmware.py.")
+    elif (new := without_checksums(image)) != (old := without_checksums(IMAGE.read_bytes())):
+        other = sum(a != b for a, b in zip(new, old, strict=False)) + abs(len(new) - len(old))
+        name = IMAGE.relative_to(ROOT)
+        sys.exit(f"{name} isn't what this builds: {other} bytes differ. Build it again.")
     print(f"{len(image) / 1000:.0f} kB")

@@ -92,7 +92,7 @@ uv run scripts/build_firmware.py
 ```
 
 The first time, this fetches Espressif's compiler and libraries through PlatformIO, about 3 GB. CI builds it too and fails
-if it gets another file.
+if it gets anything else, apart from a few checksums that depend on the folder.
 
 The part that decides anything, [lib/board](../firmware/lib/board), is plain C++ without any of Espressif's functions. So the
 tests can run it on your computer, and don't have to wait for a chip. Two more tests start the finished file in

@@ -95,7 +95,7 @@ def test_without_the_flash_tool(
 
 
 def test_the_file_was_built_from_this_source() -> None:
-    """CI also builds it again and compares every byte. This only says it sooner."""
+    """CI also builds it again and compares the bytes. This only says it sooner."""
     script = runpy.run_path(str(ROOT / "scripts/build_firmware.py"))
     assert script["BUILT_FROM"].read_text() == script["fingerprint"]() + "\n", (
         "Run: uv run scripts/build_firmware.py"

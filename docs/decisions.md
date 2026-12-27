@@ -133,8 +133,8 @@ In the first version, a pause on the board would have made a servo jump, and the
 runs in CI in an emulated ESP32. It is untested on hardware.
 
 **ropaca comes with the finished firmware.** Building it needs 3 GB of tools, and nobody who just wants to move an arm should
-have to install those. The file has 214 kB. CI builds it again from the source and compares every byte, so nobody has to
-take our word for what is in it.
+have to install those. The file has 214 kB. CI builds it again from the source and compares it byte by byte, so nobody has to
+take our word for what is in it. Only 65 bytes of checksums may differ, because they depend on the folder it was built in.
 
 **The flash tool stays outside.** Espressif's `esptool` puts programs on their chips, and it has the GPL as its licence. ropaca
 is under Apache-2.0. So ropaca doesn't contain or import it. It is an extra that you install on purpose, `ropaca[flash]`, and
