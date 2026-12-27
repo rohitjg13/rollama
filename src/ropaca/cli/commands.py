@@ -116,7 +116,7 @@ def run(
         loud = functools.partial(typer.echo, err=say is _nothing)
         level = _refuse_unless_it_fits(skill, mine.robot, loud)
         fetching.get(folder, skill, yes=yes)
-        with _stoppable(real=True) as stop:
+        with stoppable(real=True) as stop:
             ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop, device)
         lost = ended.result and NO_REACTION in ended.result.message
         after = "" if lost else real.how_to_let_go(robot)
@@ -128,7 +128,7 @@ def run(
         missing = robot.profile.display_name if config else "arm"
         why = "." if sim else f", because no real {missing} is set up."
         say(f"\nThis is a simulation{why} Its seed is {seed}.")
-        with _stoppable() as stop, _live(not (headless or json), say) as show:
+        with stoppable() as stop, _live(not (headless or json), say) as show:
             ended = runtime.simulate(
                 arm,
                 robot,
@@ -205,7 +205,7 @@ def test(
         level = _refuse_unless_it_fits(skill, mine.robot, loud)
         fetching.get(folder, skill, yes=yes)
         first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
-        with _stoppable(real=True) as stop:
+        with stoppable(real=True) as stop:
             runs = by_hand.test(
                 arm,
                 mine,
@@ -253,7 +253,7 @@ def test(
     helpers = multiprocessing.get_context("spawn")
     over = helpers.Event()
     with (
-        _stoppable(_end_helpers) as stop,
+        stoppable(_end_helpers) as stop,
         ProcessPoolExecutor(at_once, helpers, _trials_end_with, (over,)) as pool,
     ):
         options = [
@@ -335,7 +335,7 @@ def demo(arm: str | None, *, headless: bool) -> None:
     for name in dict.fromkeys(name for name, _, _ in DEMO):
         _refuse_unless_it_fits(library.skill(name)[1], robot, _nothing)
     typer.echo("This is a simulation, so nothing real moves.")
-    with _stoppable() as stop, _live(not headless, typer.echo) as show:
+    with stoppable() as stop, _live(not headless, typer.echo) as show:
         for name, params, seed in DEMO:
             folder, skill = library.skill(name)
             chosen = " ".join(f'--{key} "{value}"' for key, value in params.items())
@@ -423,7 +423,7 @@ def replay(number: int, *, headless: bool, picture: Path | None, clip: Path | No
         )
     typer.echo(f"Run {number}: {ended.skill} on {ended.arm_name}, in simulation.")
 
-    with _stoppable() as stop, _live(not headless, typer.echo) as watch:
+    with stoppable() as stop, _live(not headless, typer.echo) as watch:
 
         @contextlib.contextmanager
         def show(simulation: Simulation) -> Iterator[None]:
@@ -602,7 +602,7 @@ def _needs_a_keyboard() -> None:
 @contextlib.contextmanager
 def _with_servos_on(after: str) -> Iterator[threading.Event]:
     """Someone moves the arm with the keys, and it can stop for many reasons."""
-    with _hardware_problems(after), _stoppable(real=True) as stop:
+    with _hardware_problems(after), stoppable(real=True) as stop:
         try:
             yield stop
         except (Refused, SafetyStop) as error:
@@ -627,7 +627,7 @@ def control(arm: str | None, *, sim: bool, headless: bool) -> None:
     if sim or not config or config.arm != arm:
         config = None
     _needs_a_keyboard()
-    with _stoppable(real=bool(config)) as stop, _live(not (headless or config), typer.echo) as show:
+    with stoppable(real=bool(config)) as stop, _live(not (headless or config), typer.echo) as show:
         steering.control(robot, config, stop, show)
     typer.echo("")
     if config:
@@ -642,7 +642,7 @@ def ros(arm: str | None, *, sim: bool, headless: bool, allow_moves: bool, speed:
     if sim or not config or config.arm != arm:
         config = None
     with (
-        _stoppable(real=bool(config)) as stop,
+        stoppable(real=bool(config)) as stop,
         _live(not (headless or config), typer.echo) as show,
     ):
         try:
@@ -844,7 +844,7 @@ def _interrupt() -> None:
 
 
 @contextlib.contextmanager
-def _stoppable(
+def stoppable(
     end: Callable[[], None] = _interrupt, *, real: bool = False
 ) -> Iterator[threading.Event]:
     """Ctrl+C, `kill` and closing the terminal stop the arm. With a real one, so does Ctrl+Z.

@@ -231,14 +231,14 @@ class SimulatedCamera:
         self._name = scene.CAMERA + role
         focal = height / 2 / math.tan(scene.CAMERA_VIEW / 2)
         # In OpenCV's terms, the middle of the first pixel is 0 and not a half.
-        self._lens = Lens(width, height, focal, focal, (width - 1) / 2, (height - 1) / 2)
+        self.lens = Lens(width, height, focal, focal, (width - 1) / 2, (height - 1) / 2)
         chance = simulation.chance
         self._moved = chance.normal(0, PLACE_ERROR, 3)
         roll, pitch, yaw = chance.normal(0, ANGLE_ERROR, 3)
         self._turned = frames.matrix(frames.from_rpy(roll, pitch, yaw))
 
     def take(self) -> View:
-        simulation, lens = self._simulation, self._lens
+        simulation, lens = self._simulation, self.lens
         image = simulation.render(self._name, lens.width, lens.height)
         noise = simulation.chance.standard_normal(image.shape, np.float32) * IMAGE_NOISE
         camera = simulation.data.camera(self._name)

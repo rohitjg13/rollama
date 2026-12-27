@@ -68,7 +68,7 @@ def test_a_policy_has_its_own_order_and_units(folder: Path, so101: Robot) -> Non
     order = "[gripper, wrist_roll, wrist_flex, elbow_flex, shoulder_lift, shoulder_pan]"
     names = "[shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper]"
     skill = changed(folder, (f"action: {names}", f"action: {order}"))
-    adapter = Adapter(skill, so101, 1)
+    adapter = Adapter.of(skill, so101, 1)
     joints = np.radians([10, 20, 30, 40, 50])
     assert adapter.state(RobotState(0, joints, 0.25)) == pytest.approx([10, 20, 30, 40, 50, 25])
     way = list(adapter.way([(75, 51, 41, 31, 21, 11)], JointTargets(joints, 0.25)))
@@ -78,13 +78,13 @@ def test_a_policy_has_its_own_order_and_units(folder: Path, so101: Robot) -> Non
     assert way[-1].gripper == pytest.approx(0.75)
     assert adapter.too_fast == 0
 
-    radians = Adapter(changed(folder, ("degrees", "radians")), so101, 1)
+    radians = Adapter.of(changed(folder, ("degrees", "radians")), so101, 1)
     assert radians.state(RobotState(0, joints, 1)) == pytest.approx([*joints, 100])
 
 
 def test_no_step_is_faster_than_the_arm_and_that_is_counted(folder: Path, so101: Robot) -> None:
     for speed in (1, 0.25):
-        adapter = Adapter(changed(folder), so101, speed)
+        adapter = Adapter.of(changed(folder), so101, speed)
         start = JointTargets(so101.home, 0)
         way = list(adapter.way([(1e6, 0, 0, 0, 0, 1e6)] * 3, start))
         assert len(way) == 15 / speed  # slower, not fewer
@@ -95,7 +95,7 @@ def test_no_step_is_faster_than_the_arm_and_that_is_counted(folder: Path, so101:
 
 
 def test_a_rate_that_does_not_fit_the_ticks_keeps_its_time(folder: Path, so101: Robot) -> None:
-    adapter = Adapter(changed(folder, ("rate_hz: 10", "rate_hz: 30")), so101, 1)
+    adapter = Adapter.of(changed(folder, ("rate_hz: 10", "rate_hz: 30")), so101, 1)
     assert len(list(adapter.way([(0.0,) * 6] * 30, JointTargets(so101.home, 0)))) == 50
 
 
@@ -107,7 +107,7 @@ def test_numbers_that_cannot_be_meant_for_it(
     folder: Path, so101: Robot, actions: list[tuple[float, ...]], why: str
 ) -> None:
     with pytest.raises(ValueError, match=why):
-        list(Adapter(changed(folder), so101, 1).way(actions, JointTargets(so101.home, 0)))
+        list(Adapter.of(changed(folder), so101, 1).way(actions, JointTargets(so101.home, 0)))
 
 
 # --- Whole runs, in simulation ---

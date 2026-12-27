@@ -1,9 +1,7 @@
 """One run of a skill. It answers what the skill asks for, and judges how the run went."""
 
 import contextlib
-import itertools
 import math
-from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
@@ -11,7 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ropaca import checks, frames, objects, perception, protocol
-from ropaca.adapter import Adapter
+from ropaca.adapter import Adapter, NotForThisArm
 from ropaca.kinematics import Motion, plan
 from ropaca.objects import Thing
 from ropaca.protocol import ParamValue, Pose, Refused, Result, Target
@@ -22,7 +20,7 @@ from ropaca.runtime.worker import WorkerFailed
 from ropaca.schemas import LearnedSkill, Skill
 from ropaca.schemas.skill import Completed, FailureCode, ObjectLifted
 from ropaca.sim import Simulation
-from ropaca.types import TICK, Array, Camera, JointTargets, View
+from ropaca.types import TICK, Array, Camera, View
 
 # A picture older than this says nothing about where things are now.
 STALE = 0.5
@@ -93,11 +91,10 @@ class Session:
         self._held: Held | None = None
         self._has_held = False
         self._verdict: Result | None = None
-        # For a learned skill: where its policy wants the arm now, and when its time is up.
+        # For a learned skill: what its policy's numbers mean, and when its time is up.
         self._adapter = (
-            Adapter(skill, self._robot, speed) if isinstance(skill, LearnedSkill) else None
+            Adapter.of(skill, self._robot, speed) if isinstance(skill, LearnedSkill) else None
         )
-        self._aim: JointTargets | None = None
         self._until: float | None = None
 
     def handle(self, request: protocol.Request[Any]) -> Any:
@@ -169,22 +166,11 @@ class Session:
         controller, now = self._controller, self._controller.state.time
         if self._until is None:
             self._until = now + self._skill.action.seconds / self._speed
-        # Where the last actions ended. The arm itself may still be on its way there.
-        start = self._aim = self._aim or controller.sent
         most = max(1, round((self._until - now) / TICK))
         try:
-            way = deque(itertools.islice(self._adapter.way(act.actions, start), most))
-        except ValueError as error:
+            self._adapter.steer(controller, act.actions, most=most)
+        except NotForThisArm as error:
             raise WorkerFailed(str(error)) from None
-        way = way or deque([start])
-
-        def step(sent: JointTargets) -> JointTargets:
-            # The control thread goes on calling this while the policy thinks. Then the arm holds.
-            if way:
-                self._aim = way.popleft()
-            return self._aim or sent
-
-        controller.steer(step, lambda: bool(way))
         if controller.state.time >= self._until - TICK / 2:
             return None
         views = {role: self._look(role).image for role in self._skill.model.inputs.images}
@@ -198,9 +184,9 @@ class Session:
     def _rest(self) -> None:
         """A policy leaves the arm in the middle of a movement, and all else begins with one that
         stands still."""
-        if self._aim is None:
+        if self._adapter is None or self._adapter.aim is None:
             return
-        self._aim, hold, before = None, self._controller.sent, None
+        self._adapter.aim, hold, before = None, self._controller.sent, None
 
         def moving() -> bool:
             nonlocal before

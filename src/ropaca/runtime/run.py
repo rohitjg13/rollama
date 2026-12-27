@@ -222,12 +222,8 @@ def perform(
             switch_on(safety, stop, tell)
             # Not written down, so that a replay can begin where the skill does.
             with moving(HOMING, lambda state, sent: None) as controller:
-                if limp and controller.state.estimated:
-                    tell(f"{STANDS_BY_ITSELF} It moves in {PULLING_OUT} seconds.")
-                    controller.wait(PULLING_OUT)
-                elif limp:
-                    tell(f"{HOLDS_ITSELF} It moves in {LETTING_GO} seconds.")
-                    controller.wait(LETTING_GO)
+                if limp:
+                    step_back(controller, tell)
                 session(controller).go_home(HOMEWARD)
             tell("Went home, to begin from there.")
             # Its author measured the time at full speed.
@@ -272,6 +268,16 @@ def let_go(
             safety, live=True, limit=HOMING, stop=stop, on_tick=lambda state, sent: None
         ) as controller:
             controller.grip(1, robot.profile.gripper.seconds_to_close / HOMEWARD)
+
+
+def step_back(controller: Controller, say: Callable[[str], None]) -> None:
+    """Give someone time to let go of an arm that was limp."""
+    if controller.state.estimated:
+        what, seconds = STANDS_BY_ITSELF, PULLING_OUT
+    else:
+        what, seconds = HOLDS_ITSELF, LETTING_GO
+    say(f"{what} It moves in {seconds} seconds.")
+    controller.wait(seconds)
 
 
 def switch_on(safety: SafetyLayer, stop: Flag, say: Callable[[str], None]) -> None:
