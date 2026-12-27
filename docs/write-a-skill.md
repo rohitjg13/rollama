@@ -1,6 +1,9 @@
 # Write a robot skill
 
-A robot skill is a folder with three files, and it can be anywhere. This one points at something on the
+New here? [Your first robot skill in 10 minutes](first-skill.md) is the quick way in. This page explains the rest.
+
+A robot skill is a folder with three files, and it can be anywhere. `ropaca skill new my-skill` makes one that already
+runs, and with `--from pick-cube` it begins as a copy of that one. The one on this page points at something on the
 table. You can copy it as it is, and it needs no robot.
 
 `point-at/skill.yaml` says what the robot skill needs and which options it takes:
@@ -82,7 +85,7 @@ work on a copy of our repository, write `uv run --no-dev ropaca` in its folder i
 
 `run` prints the seed of its scene. `--seed` with that number gives the same scene again, which helps
 when something goes wrong in only one scene out of twenty. `ropaca logs 7` says what happened in run 7 and where
-everything ended up.
+everything ended up, and `ropaca replay 7 --headless --picture end.png` makes a picture of the end.
 
 ## What a robot skill can do
 

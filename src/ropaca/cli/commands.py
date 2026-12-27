@@ -32,6 +32,7 @@ from ropaca.cli import (
     approving,
     keys,
     real,
+    starting,
     steering,
     wizard,
     words,
@@ -39,6 +40,7 @@ from ropaca.cli import (
 from ropaca.cli import trials as by_hand
 from ropaca.library import NotFound
 from ropaca.matcher import Level, Trials
+from ropaca.perception import pictures
 from ropaca.protocol import ParamValue
 from ropaca.recorder import Run, Unreadable
 from ropaca.robot import Robot
@@ -52,6 +54,7 @@ type Params = Mapping[str, ParamValue]
 type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
 
 USUAL = "so101"
+GUIDE = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/docs/first-skill.md"
 ARM_VARIABLE = f"{APP_NAME.upper()}_ARM"
 
 # Seconds that a stop gets before a second Ctrl+C may end the whole program.
@@ -270,6 +273,17 @@ def scene(
     approving.show(name, folder, skill, params, _arm(_which(arm)), out, approve=approve)
 
 
+def new_skill(name: str, source: str | None) -> None:
+    try:
+        folder, skill = starting.new(name, source or str(starting.STARTER))
+    except (ValueError, OSError, NotFound, FileError) as error:
+        raise words.stop(str(error), words.WRONG_USAGE) from None
+    typer.echo(f"Made the folder {folder}. This skill already runs:\n")
+    typer.echo(f"  {starting.how_to_run(name, skill)}\n")
+    typer.echo("What the robot does is in skill.py, what lies on the table is in scene.py, and how")
+    typer.echo(f"to tell whether it worked is in skill.yaml. {GUIDE}")
+
+
 def demo(arm: str | None, *, headless: bool) -> None:
     arm = _which(arm)
     robot = _arm(arm)
@@ -352,7 +366,7 @@ def logs(number: int | None, count: int, invalid: str | None, *, json: bool) -> 
     typer.echo(ended.model_dump_json(indent=1) if json else _explain(ended))
 
 
-def replay(number: int, *, headless: bool) -> None:
+def replay(number: int, *, headless: bool, out: Path | None) -> None:
     with _readable():
         ended = recorder.load(number)
         targets = recorder.targets(ended)
@@ -364,8 +378,20 @@ def replay(number: int, *, headless: bool) -> None:
             words.WRONG_USAGE,
         )
     typer.echo(f"Run {number}: {ended.skill} on {ended.arm_name}, in simulation.")
-    with _stoppable() as stop, _live(not headless, typer.echo) as show:
-        runtime.replay(ended, robot, targets, show=show, stop=stop)
+
+    with _stoppable() as stop, _live(not headless, typer.echo) as watch:
+
+        @contextlib.contextmanager
+        def show(simulation: Simulation) -> Iterator[None]:
+            with watch(simulation):
+                yield
+            if out and not stop.is_set():
+                out.write_bytes(pictures.png(simulation.picture()))
+
+        try:
+            runtime.replay(ended, robot, targets, show=show, stop=stop)
+        except OSError as error:
+            raise words.stop(f"The picture can't be written. {error}", words.WRONG_USAGE) from None
     if stop.is_set():
         raise words.stop("You stopped it.", words.STOPPED)
     typer.echo(words.ending(ended))

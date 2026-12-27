@@ -30,7 +30,8 @@ assert REAL
 
 @pytest.mark.rendering
 def test_its_commands_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ROPACA_HOME", str(tmp_path))
+    monkeypatch.setenv("ROPACA_HOME", str(tmp_path / "home"))
+    monkeypatch.chdir(tmp_path)
     assert REAL
     tried = commands(README.replace(REAL[0], ""))
     assert len(tried) >= 3

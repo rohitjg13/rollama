@@ -1,5 +1,6 @@
 """The command line. Nothing heavy is imported at the top, so that `--help` stays quick."""
 
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import typer
@@ -78,6 +79,20 @@ def _print_version(value: bool) -> None:
         raise typer.Exit
 
 
+@making.command("new")
+def new_skill(
+    name: Annotated[str, typer.Argument(help="What to call it, such as draw-a-star.")],
+    source: Annotated[
+        str | None,
+        typer.Option("--from", metavar="SKILL", help="Start with a copy of this skill."),
+    ] = None,
+) -> None:
+    """Make a skill of your own here. It already runs, and you change it from there."""
+    from ropaca.cli import commands
+
+    commands.new_skill(name, source)
+
+
 @app.callback()
 def root(
     version: Annotated[
@@ -140,11 +155,14 @@ def replay(
         int, typer.Argument(help=f"The number of the run. `{APP_NAME} logs` lists them.")
     ],
     headless: Headless = False,
+    picture: Annotated[
+        Path | None, typer.Option(help="Write a picture of the end of it to this PNG file.")
+    ] = None,
 ) -> None:
     """Watch a run again, in simulation."""
     from ropaca.cli import commands
 
-    commands.replay(run, headless=headless)
+    commands.replay(run, headless=headless, out=picture)
 
 
 @app.command()

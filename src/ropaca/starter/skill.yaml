@@ -1,0 +1,22 @@
+# What this skill needs, and how to tell whether it worked.
+schema_version: 1
+name: hello
+version: 0.1.0
+description: "Nod, and go home"
+license: Apache-2.0   # what other people may do with it, if you ever share it
+kind: coded
+sdk: ">=0.1.1,<0.2"
+
+requires:
+  min_joints: 3
+
+setup:
+  text: "Clear everything away that the arm could hit."
+
+simulation:
+  supported: true
+  scene: scene.py
+
+success:
+  check: completed    # it only has to run to its end
+  timeout_s: 60

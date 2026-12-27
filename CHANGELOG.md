@@ -4,12 +4,15 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 ## Not released yet
 
+- `ropaca skill new my-skill` makes a folder with a robot skill that already runs, for you to change. With `--from
+  pick-cube` it begins as a copy of that one.
+- [Your first robot skill in 10 minutes](docs/first-skill.md), a guide in which an arm draws a house.
 - Four new steps for robot skills: `ctx.arm.put_down`, `push`, `press` and `draw`. ropaca plans them for each arm.
 - Buttons to press and a pen to draw with, in simulation. Two more ways to tell whether a robot skill worked go with
   them: `buttons_pressed` and `lines_drawn`.
 - In a scene, `world.place` can put something at an exact place, `world.keep_free` keeps a place empty, and
   `world.give_pen` gives the hand a pen.
-- `ropaca logs` says where everything ended up in a simulated run.
+- `ropaca logs` says where everything ended up in a simulated run, and `ropaca replay --picture` makes a picture of it.
 - `object_lifted` now needs `object:`, so that it is clear what has to be in the hand. **If your robot skill uses this
   check, add that line to its `skill.yaml`.**
 - What a simulated hand holds no longer slides through its fingers. All success rates were measured again.

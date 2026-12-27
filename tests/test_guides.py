@@ -38,6 +38,45 @@ def test_the_skill_in_the_guide_works(tmp_path: Path, monkeypatch: pytest.Monkey
         assert done.exit_code == 0, done.output
 
 
+@pytest.mark.rendering
+@pytest.mark.parametrize("arm", ["so101", "panda"])
+def test_the_first_ten_minutes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: str) -> None:
+    """Everything that the guide says to do, in its order."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ROPACA_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("ROPACA_ARM", arm)
+    folder = tmp_path / "draw-a-house"
+
+    def ropaca(command: str) -> str:
+        words = ["2" if word == "20" else word for word in command.split()]
+        return CliRunner().invoke(app, words).output
+
+    done = []
+    for kind, block in re.findall(
+        r"```(\w+)\n(.*?)```", (DOCS / "first-skill.md").read_text(), re.S
+    ):
+        if kind == "bash":
+            done += [ropaca(line[7:]) for line in block.splitlines() if line.startswith("ropaca ")]
+        elif kind == "python":
+            name = "scene.py" if "@scene" in block else "skill.py"
+            assert (
+                f"def {'table' if name == 'scene.py' else 'draw_a_house'}("
+                in (folder / name).read_text()
+            )
+            (folder / name).write_text(block)
+        else:
+            text = (folder / "skill.yaml").read_text()
+            (folder / "skill.yaml").write_text(text[: text.index("success:")] + block)
+    assert len(done) == 6
+    assert "already runs" in done[0]
+    assert all("It worked" in output for output in done[1:5]), done
+    assert "2 of 2" in done[5]
+
+    code = folder / "skill.py"
+    code.write_text(code.read_text().replace("ROOF, D", "D"))
+    assert "A part of the house is missing." in ropaca("run ./draw-a-house --sim")
+
+
 def test_the_guide_explains_every_check() -> None:
     guide = (DOCS / "write-a-skill.md").read_text()
     checks: TypeAdapter[Success] = TypeAdapter(Success)

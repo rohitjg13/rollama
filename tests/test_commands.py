@@ -288,6 +288,19 @@ def test_ctrl_c_right_after_the_space_bar_lets_the_run_end() -> None:
     signal.signal(signal.SIGINT, before)
 
 
+@pytest.mark.rendering
+def test_a_picture_of_how_it_ended(tmp_path: Path) -> None:
+    run = ("run", "pick-cube", "--object", "red cube", "--seed", "1", "--arm", "so101")
+    assert ropaca(*run).exit_code == 0
+    assert "The red cube went from x " in ropaca("logs", "1").output
+    out = tmp_path / "end.png"
+    done = ropaca("replay", "1", "--picture", str(out))
+    assert done.exit_code == 0, done.output
+    assert out.read_bytes().startswith(b"\x89PNG")
+    done = ropaca("replay", "1", "--picture", str(tmp_path / "nowhere/end.png"))
+    assert (done.exit_code, "can't be written" in done.output) == (2, True)
+
+
 def test_a_replay_that_was_stopped_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ropaca("run", "wave", "--times", "1").exit_code == 0
     monkeypatch.setattr("ropaca.runtime.run.replay", lambda *_, stop, **__: stop.set())

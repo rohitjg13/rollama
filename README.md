@@ -104,7 +104,14 @@ simulation, this same file works on five arms with five, six and seven joints. W
 without a change to ropaca. One worked at the first attempt, and the other
 [showed a fault in our simulation](docs/decisions.md).
 
-[Write your first one](docs/write-a-skill.md).
+Robot skills can also put things down, stack, push, press buttons and draw. To make your own, start with one that
+already runs:
+
+```bash
+ropaca skill new my-skill
+```
+
+[Your first one in 10 minutes](docs/first-skill.md) · [All that a robot skill can do](docs/write-a-skill.md)
 
 ## Does it work?
 
@@ -152,7 +159,7 @@ will run what you train with LeRobot too.
 
 ## Join in
 
-- [Write a robot skill](docs/write-a-skill.md) and try it in simulation.
+- [Write a robot skill](docs/first-skill.md) and try it in simulation.
 - Describe your own arm in a folder with two files, a [profile](tests/arms/sketch/profile.yaml) and a
   [model of its geometry](tests/arms/sketch/arm.xml), and simulate it with `--arm ./my-arm`.
 - Tell us what goes wrong, or what you miss, in an [issue](https://github.com/rohitjg13/ropaca/issues).
