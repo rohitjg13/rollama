@@ -27,6 +27,10 @@ jobs:
       - run: uv run ruff check --output-format=github .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      - name: The agent skill follows https://agentskills.io/specification
+        run: >-
+          uvx --from "git+https://github.com/agentskills/agentskills@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref"
+          skills-ref validate agent-skills/ropaca-skill-maker
       - run: shellcheck deploy/*.sh website/*.sh
 
   test:
@@ -52,7 +56,15 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libegl1 libgl1-mesa-dri
       - run: uv sync --locked
-      - run: uv run pytest -ra
+      - name: Tests, three files at a time
+        env:
+          LP_NUM_THREADS: 1 # so that each drawing keeps to one core
+        run: |
+          mkdir logs
+          ls -S tests/test_*.py | xargs -P 3 -I{} sh -c '
+            log=logs/$(basename {}).txt
+            uv run pytest -ra {} > $log 2>&1 || { cat $log; exit 1; }'
+          tail -qn 1 logs/*.txt
       - name: The built package runs on its own, and takes less than 300 MB
         run: |
           uv build --wheel
