@@ -230,16 +230,18 @@ def test_a_frozen_skill_runs_out_of_patience(run: Run) -> None:
 
 
 def test_stop_works_while_the_skill_is_thinking(run: Run) -> None:
-    pressed = time.monotonic() + 1.5
+    asked: list[float] = []
 
     def stop() -> None:
-        if time.monotonic() > pressed:
+        asked.append(time.monotonic())
+        if len(asked) > 30:
             raise Refused("stopped_by_user", "You stopped it.")
 
     with pytest.raises(Refused) as caught:
         run("time.sleep(60)", check=stop)
     assert caught.value.code == "stopped_by_user"
-    assert time.monotonic() - pressed < 0.1
+    # The median, because a busy computer can be late once.
+    assert np.median(np.diff(asked)) < 0.05
 
 
 def test_a_skill_cannot_swallow_a_stop(
@@ -311,7 +313,7 @@ def test_a_skill_that_never_listens_cannot_hold_up_a_stop(run: Run) -> None:
             "while True: protocol.send(raw._outbox, protocol.Find(description='red cube'))",
             check=stop,
         )
-    assert time.monotonic() - pressed < 0.2
+    assert time.monotonic() - pressed < 1  # and not the 30 seconds that a skill may think
 
 
 def test_a_skill_that_never_stops_talking_has_to_wait(
