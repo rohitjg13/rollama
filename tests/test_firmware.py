@@ -21,6 +21,7 @@ from ropaca.firmware.messages import (
     Status,
     Why,
 )
+from servos import Clock
 
 EXAMPLES = {e["name"]: e for e in json.loads((FIRMWARE / "messages.json").read_text())}
 SHOULDER = Output(False, 13, 500, 2500, 1000)
@@ -139,6 +140,22 @@ def test_silence_stops_it() -> None:
     assert status(board.ask(Kind.ENABLE, messages.enable(GO_ON))).phase == Phase.MOVING
     wait(board, 0.1)
     assert board.pulse(0) == held  # and it doesn't finish the old movement
+
+
+def test_a_computer_that_does_something_else_between_two_looks_at_the_clock() -> None:
+    """If the simulated board looked twice for one message, time could run backwards for it. Then it
+    would believe that it had heard nothing for more than an hour."""
+
+    class Busy(Clock):
+        def __call__(self) -> float:
+            self.sleep(0.003)
+            return self.now
+
+    board = moving()
+    board.clock = Busy()
+    for _ in range(10):
+        state = status(board.ask(Kind.GET_STATE))
+        assert (state.phase, state.why) == (Phase.MOVING, Why.NONE)
 
 
 @pytest.mark.parametrize("noise", [b"\x07\x07\x07\0", b"\0", b"\x01" * 300 + b"\0"])

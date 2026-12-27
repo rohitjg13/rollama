@@ -6,6 +6,7 @@ import math
 import shutil
 import subprocess
 import tempfile
+import threading
 import weakref
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -57,10 +58,11 @@ def _library() -> ctypes.CDLL:
 
 
 class FakeBoard:
-    """The board, and the cable to it."""
+    """The board, and the cable to it. A test may ask it things while a program talks to it."""
 
     def __init__(self, clock: Clock | None = None) -> None:
         self.clock = clock or Clock()
+        self._lock = threading.RLock()
         self._library = _library()
         self._board = self._library.board_new()
         self._ticked = self.clock() - TICK
@@ -72,11 +74,15 @@ class FakeBoard:
     def _microseconds(self, seconds: float) -> int:
         return round(seconds * 1e6) & 0xFFFFFFFF
 
-    def catch_up(self) -> None:
-        """Do what the board did since the last time."""
-        while self._ticked + TICK <= self.clock() + 1e-9:
-            self._ticked += TICK
-            self._library.board_tick(self._board, self._microseconds(self._ticked))
+    def catch_up(self) -> int:
+        """Do what the board did since the last time. Returns its time now, in microseconds. Whoever
+        needs that must not look at the clock again, or time could run backwards for the board."""
+        with self._lock:
+            now = self.clock()
+            while self._ticked + TICK <= now + 1e-9:
+                self._ticked += TICK
+                self._library.board_tick(self._board, self._microseconds(self._ticked))
+            return self._microseconds(now)
 
     def restart(self) -> None:
         """As after a dip in its power."""
@@ -90,15 +96,16 @@ class FakeBoard:
         self._library.board_connect_servo_board(self._board, there)
 
     def hear(self, data: bytes) -> None:
-        self.catch_up()
-        now = self._microseconds(self.clock())
-        self._library.board_receive(self._board, data, len(data), now)
+        with self._lock:
+            now = self.catch_up()
+            self._library.board_receive(self._board, data, len(data), now)
 
     def say(self) -> bytes:
         """What it sent since the last time."""
-        self.catch_up()
         buffer = ctypes.create_string_buffer(4096)
-        size = self._library.board_sent(self._board, buffer, len(buffer))
+        with self._lock:
+            self.catch_up()
+            size = self._library.board_sent(self._board, buffer, len(buffer))
         return buffer.raw[:size]
 
     def ask(self, kind: int, content: bytes = b"", number: int = 0) -> Message:
@@ -110,8 +117,9 @@ class FakeBoard:
         return message
 
     def pulse(self, output: int) -> int:
-        self.catch_up()
-        return int(self._library.board_pulse(self._board, output))
+        with self._lock:
+            self.catch_up()
+            return int(self._library.board_pulse(self._board, output))
 
 
 class Cable:
