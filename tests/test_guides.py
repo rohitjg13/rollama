@@ -14,14 +14,32 @@ from ropaca.schemas.skill import Success
 DOCS = Path(__file__).parents[1] / "docs"
 
 
+def _write_down(name: str, folder: Path) -> str:
+    """Make a robot skill out of the guide, and return the guide."""
+    guide = (DOCS / "write-a-skill.md").read_text()
+    files = re.findall(rf"^`({name}/[\w.]+)`.*?\n\n```\w+\n(.*?)^```", guide, re.S | re.M)
+    assert len(files) == 3
+    (folder / name).mkdir()
+    for file, content in files:
+        (folder / file).write_text(content)
+    return guide
+
+
+@pytest.mark.rendering
+@pytest.mark.parametrize("arm", ["so101", "gen3lite"])
+def test_the_longer_example_works(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: str
+) -> None:
+    _write_down("sort-two", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ROPACA_HOME", str(tmp_path / "home"))
+    done = CliRunner().invoke(app, ["run", "./sort-two", "--sim", "--arm", arm, "--seed", "2"])
+    assert "It worked" in done.output, done.output
+
+
 @pytest.mark.rendering
 def test_the_skill_in_the_guide_works(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    guide = (DOCS / "write-a-skill.md").read_text()
-    files = re.findall(r"^`(point-at/[\w.]+)`.*?\n\n```\w+\n(.*?)^```", guide, re.S | re.M)
-    assert len(files) == 3
-    (tmp_path / "point-at").mkdir()
-    for name, content in files:
-        (tmp_path / name).write_text(content)
+    guide = _write_down("point-at", tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("ROPACA_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ROPACA_ARM", str(Path(__file__).parent / "arms/sketch"))

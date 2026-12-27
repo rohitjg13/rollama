@@ -3,7 +3,7 @@
 import functools
 import itertools
 import math
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import NamedTuple
 
 import numpy as np
@@ -34,6 +34,9 @@ GENTLE = 10
 
 # Radians. How far any joint turns between two looks at whether something is in the way.
 LOOK = 0.03
+
+# How many postures to try for a detour, and how far they may be from both ends, in radians.
+DETOURS, ASIDE = 200, 0.5
 
 # Millimetres. From here the hand goes down until it touches something, to see how low it can get.
 DESCENT = 50
@@ -132,16 +135,27 @@ class Planner:
         """Straight to a posture, or with a detour if something is in the way."""
         return [[start, there], [start, self.robot.home, there]]
 
+    def detours(self, start: Array, there: Array, gripper: float) -> Iterator[list[Array]]:
+        """Ways around whatever is in the way, through postures picked at random near both ends."""
+        chance = np.random.default_rng(0)  # so that the same run takes the same way again
+        low, high = np.minimum(start, there) - ASIDE, np.maximum(start, there) + ASIDE
+        for _ in range(DETOURS):
+            way = [start, np.clip(chance.uniform(low, high), *self.robot.limits.T), there]
+            if self._is_free([way], gripper):
+                yield way
+
     def _gets_there(self, start: Array, there: Array, gripper: float) -> bool:
+        return self._is_free(self.ways(start, there), gripper)
+
+    def _is_free(self, ways: Iterable[Sequence[Array]], gripper: float) -> bool:
+        """Whether the arm hits nothing on one of these ways."""
         clear = self._clear(gripper)
 
         def free(before: Array, after: Array) -> bool:
             count = math.ceil(np.abs(after - before).max() / LOOK) + 1
             return all(clear(joints) for joints in np.linspace(before, after, count))
 
-        return any(
-            all(free(*pair) for pair in itertools.pairwise(way)) for way in self.ways(start, there)
-        )
+        return any(all(free(*pair) for pair in itertools.pairwise(way)) for way in ways)
 
     def line(
         self,
@@ -181,7 +195,7 @@ class Planner:
         The pose comes first and the way up from it second, because the angle matters where the hand
         closes and not on the way there. An arm with many joints can hold its hand in the same place
         in many ways. From some of them there is no way up, or only one that turns a joint a lot.
-        To others the arm can't get from `start` without hitting something.
+        To others the arm can't get from `start` without hitting something, or not home from them.
         """
         ways: dict[bytes, list[Array]] = {}
         far: set[bytes] = set()  # those that the arm can't get to
@@ -208,7 +222,8 @@ class Planner:
                 stuck.append(error)
                 return False
             ways[there.tobytes()] = way
-            if not self._gets_there(start, way[-1], gripper):
+            home = [way[-1], self.robot.home]
+            if not (self._gets_there(start, way[-1], gripper) and self._is_free([home], gripper)):
                 far.add(there.tobytes())
                 return False
             return _turning(way) <= GENTLE * above

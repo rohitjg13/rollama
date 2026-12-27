@@ -163,12 +163,43 @@ hand far enough above the table yourself. Drawing with a real pen is untested on
 never seen.
 
 **Say what you need.** If the hand has to work straight down between 17 and 30 cm away, write that
-under `requires`, as [pick-cube](../skills/pick-cube/skill.yaml) does. Then ropaca can refuse an arm
-that can't do it, before it moves.
+[under `requires`](#what-an-arm-must-be-able-to-do). Then ropaca can refuse an arm that can't do it, before it moves.
 
 **Don't judge yourself.** End with `ctx.check_success()`. ropaca does its own check anyway, the one that
 `skill.yaml` names. Only the first answer counts, so asking again after another try doesn't help. To find out
 on the way whether something is in the hand, use `ctx.gripper.is_holding()`.
+
+## What an arm must be able to do
+
+`requires` in `skill.yaml` lists it. Only `min_joints` has to be there.
+
+```yaml
+requires:
+  min_joints: 5            # 5 can hold something from above. 3 are enough to wave
+  gripper: {type: two_finger, min_opening_mm: 35}
+  payload_g: 30            # how heavy the heaviest thing is
+  region:                  # where the hand has to work
+    shape: table_arc
+    radius_mm: [170, 300]  # from the middle of the base
+    angle_deg: [-45, 45]   # from the arm's right to its left
+    height_mm: [0, 60]
+    approach: down         # or any
+  cameras:
+    - {role: front}
+```
+
+`world.place` puts things only where this region is, or anywhere within the arm's reach if there is none. That can be
+80 cm away for a large arm. So a robot skill for many arms should name one.
+
+In simulation, all five arms that can point their hand straight down manage this:
+
+| | Forward | To each side |
+|---|---|---|
+| Pick up a 25 mm cube, and put it down | 16 to 28 cm | up to 16 cm |
+| Draw | 18 to 28 cm | up to 12 cm |
+
+To move a cube, the arms need 10 to 30 seconds, and large ones aren't the fastest. Think of that when you choose
+`timeout_s`.
 
 ## How ropaca tells whether it worked
 
@@ -242,6 +273,92 @@ ropaca replay 7 --headless --clip ./point-at/clip.png
 ```
 
 This helps honest people not to fool themselves. It can't stop anyone who wants to cheat on their own computer.
+
+## A longer example
+
+This one puts two cubes in their places. It works like most robot skills that carry something: look, act, and look
+again. If something went wrong, it tries once more.
+
+`sort-two/skill.yaml`:
+
+```yaml
+schema_version: 1
+name: sort-two
+version: 0.1.0
+description: "Put the red cube on the left and the blue one on the right"
+license: Apache-2.0
+kind: coded
+sdk: ">=0.1.1,<0.2"
+
+requires:
+  min_joints: 5
+  gripper: {type: two_finger, min_opening_mm: 35}
+  payload_g: 30
+  region: {shape: table_arc, radius_mm: [170, 300], height_mm: [0, 60], approach: down}
+  cameras:
+    - {role: front}
+
+setup:
+  text: "Put a red and a blue cube on the table, 17 to 30 cm in front of the arm. Leave their places free."
+
+simulation:
+  supported: true
+  scene: scene.py
+
+success:
+  check: object_in_area
+  areas:
+    red cube: {x_mm: [180, 260], y_mm: [80, 160]}
+    blue cube: {x_mm: [180, 260], y_mm: [-160, -80]}
+  timeout_s: 120
+```
+
+`sort-two/scene.py` keeps both places free. Without that, a cube sometimes lies where the other one should go:
+
+```python
+from ropaca.sdk import World, scene
+
+
+@scene
+def two_cubes(world: World) -> None:
+    world.keep_free((0.22, 0.12))
+    world.keep_free((0.22, -0.12))
+    world.place("red cube")
+    world.place("blue cube")
+```
+
+`sort-two/skill.py`:
+
+```python
+import math
+
+from ropaca.sdk import Context, Result, skill
+
+PLACES = {"red cube": (0.22, 0.12), "blue cube": (0.22, -0.12)}
+
+
+@skill
+def sort_two(ctx: Context) -> Result:
+    for thing, place in PLACES.items():
+        for _ in range(3):
+            target = ctx.vision.find(thing)
+            if target is None:
+                return ctx.fail("object_not_found", f"I can't see a {thing}.")
+            if math.dist(target.position[:2], place) < 0.02:
+                break
+            grasp = ctx.grasp.top_down(target)
+            ctx.gripper.open()
+            ctx.arm.move_above(grasp)
+            ctx.arm.move_to(grasp)
+            ctx.gripper.close()
+            if ctx.gripper.is_holding() is not False:  # None means that this arm can't tell
+                ctx.arm.put_down(place)
+            ctx.arm.home()  # out of the camera's way, before it looks again
+    return ctx.check_success()
+```
+
+In 100 simulated scenes on each arm, it worked 99 times on a Franka Panda and every time on the four others. Nobody has
+tried it on a real arm.
 
 ## Good to know
 

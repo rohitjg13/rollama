@@ -2,7 +2,7 @@
 
 import contextlib
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -31,6 +31,8 @@ HELD = 0.003
 
 # Two postures count as the same if no joint differs by more than this.
 SAME_PLACE = math.radians(1)
+# Metres. Two places are above each other if they are at most this far apart sideways.
+STRAIGHT = 0.002
 
 # A thing is in the hand if the skill has asked how to hold it, and the fingers closed this near.
 IN_HAND = 0.04
@@ -121,7 +123,7 @@ class Session:
             case protocol.Draw():
                 return self._draw(request)
             case protocol.GoHome():
-                return self._go([[self._joints, self._robot.home]], request.speed)
+                return self.go_home(request.speed)
             case protocol.WhereIsTool():
                 return self._planner.kinematics.tool(self._controller.state.joints)
             case protocol.SetGripper():
@@ -196,8 +198,10 @@ class Session:
             return False
         return True
 
-    def _ways(self, there: Array) -> list[list[Array]]:
-        return self._planner.ways(self._joints, there)
+    def _ways(self, there: Array) -> Iterator[list[Array]]:
+        """The simple ones first. Only if something is in the way there, the arm tries detours."""
+        yield from self._planner.ways(self._joints, there)
+        yield from self._planner.detours(self._joints, there, self._controller.sent.gripper)
 
     def _move(self, move: protocol.Move) -> None:
         gripper, start = self._controller.sent.gripper, self._joints
@@ -212,14 +216,24 @@ class Session:
             self._go(self._ways(self._planner.reach(move.pose, start, gripper)), move.speed)
 
     def _straight_to(self, pose: Pose) -> list[Array]:
-        start = self._joints
-        if self._way_down and self._way_down[0] == pose:
-            way = self._way_down[1]
-            if np.abs(way[0] - start).max() < SAME_PLACE:
-                return [start, *way[1:]]
-        return self._planner.line(start, pose, self._controller.sent.gripper)
+        start, gripper = self._joints, self._controller.sent.gripper
+        aim, way = self._way_down or (None, [])
+        if aim == pose and np.abs(way[0] - start).max() < SAME_PLACE:
+            return [start, *way[1:]]
+        try:
+            return self._planner.line(start, pose, gripper)
+        except Refused:
+            if not way or np.abs(way[-1] - start).max() > SAME_PLACE:
+                raise
+            # It has just come down here, so it can also go back up that way.
+            x, y, z = pose.position
+            tops = [self._planner.kinematics.tool(joints).position for joints in way]
+            if math.dist(tops[0][:2], (x, y)) > STRAIGHT or z < tops[-1][2]:
+                raise
+            back = [joints for joints, top in zip(way, tops, strict=True) if top[2] < z][::-1]
+            return [*back, *self._planner.line(back[-1], pose, gripper)[1:]]
 
-    def _go(self, ways: Sequence[Sequence[Array]], speed: float) -> None:
+    def _go(self, ways: Iterable[Sequence[Array]], speed: float) -> None:
         motion = self._motion(ways, speed)
         if motion.duration > self._controller.left:
             raise Refused(
@@ -229,7 +243,7 @@ class Session:
             )
         self._controller.follow(motion)
 
-    def _motion(self, ways: Sequence[Sequence[Array]], speed: float) -> Motion:
+    def _motion(self, ways: Iterable[Sequence[Array]], speed: float) -> Motion:
         """The first of these ways on which the arm hits nothing."""
         why: str | None = None
         for way in ways:
@@ -244,7 +258,7 @@ class Session:
         raise Refused("collision_risk", f"The arm can't go there safely, because {why}.")
 
     def go_home(self, speed: float) -> None:
-        self._go([[self._joints, self._robot.home]], speed)
+        self._go(self._ways(self._robot.home), speed)
 
     # --- Longer steps ---
 
@@ -261,9 +275,7 @@ class Session:
         x, y, z = self._planner.kinematics.tool(self._joints).position
         high = held.tool.position[2] + wanted.height + protocol.HOVER
         if z < high - LOW:
-            up = Pose(position=(x, y, high))
-            gripper = self._controller.sent.gripper
-            self._go([self._planner.line(self._joints, up, gripper)], wanted.speed)
+            self._go([self._straight_to(Pose(position=(x, y, high)))], wanted.speed)
         place, others = (wanted.x, wanted.y, wanted.height), self._others((wanted.x, wanted.y))
         gripper = self._controller.sent.gripper
         way, opening = self._planner.put_down(

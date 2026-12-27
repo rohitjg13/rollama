@@ -4,6 +4,7 @@ import math
 from collections.abc import Callable, Iterator
 from typing import Any
 
+import numpy as np
 import pytest
 
 from ropaca import library, protocol
@@ -148,3 +149,34 @@ def test_the_log_says_where_things_ended_up() -> None:
         "The blue cube is still at x 201, y -100 mm."
     )
     assert where_things_are([PEN], {}) == ""
+
+
+def test_it_can_always_go_back_up_where_it_came_down() -> None:
+    """This near to its base, a Panda finds no way up from there, except the one that it took."""
+    robot = library.arm("panda")
+    planner = planner_for(robot, library.skill("pick-cube")[1])
+    bench = Bench(robot, [thing("cube", "red", 0.14, -0.13)], planner)
+    target = Target(
+        colour="red", shape="cube", position=(0.14, -0.13, 0.0125), size=(0.025, 0.025, 0.025)
+    )
+    bench.ask(protocol.SetGripper(opening=1))
+    pose = bench.ask(protocol.PlanGrasp(target=target)).pose
+    bench.ask(protocol.Move(pose=pose, above=protocol.HOVER, speed=0.5))
+    bench.ask(protocol.Move(pose=pose, straight=True, speed=0.5))
+    bench.ask(protocol.SetGripper(opening=0))
+    x, y, z = bench.ask(protocol.WhereIsTool()).position
+    bench.ask(protocol.Move(pose=Pose(position=(x, y, z + 0.06)), straight=True, speed=0.5))
+    now = bench.ask(protocol.WhereIsTool()).position
+    assert math.dist(now, (x, y, z + 0.06)) < 0.003
+    bench.safety.disconnect()
+
+
+def test_it_takes_a_detour_if_it_has_to() -> None:
+    """Folded over backwards like this, a Gen3 lite can't go straight home."""
+    robot = library.arm("gen3lite")
+    planner = planner_for(robot, library.skill("pick-cube")[1])
+    here, home = np.array([2.37, 0.26, -2.12, -1.57, 0.76, -1.13]), np.array(robot.home)
+    assert any(planner.obstacle(joints, 1) for joints in np.linspace(here, home, 200))
+    _, around, _ = next(planner.detours(here, home, 1))
+    for before, after in ((here, around), (around, home)):
+        assert not any(planner.obstacle(joints, 1) for joints in np.linspace(before, after, 200))

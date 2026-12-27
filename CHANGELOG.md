@@ -19,8 +19,10 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `object_lifted` now needs `object:`, so that it is clear what has to be in the hand. **If your robot skill uses this
   check, add that line to its `skill.yaml`.**
 - What a simulated hand holds no longer slides through its fingers. All success rates were measured again.
-- The arm picks a posture that it can get to without hitting anything. Before, it sometimes chose one that it
-  couldn't, and gave up.
+- The arm picks a posture that it can get to, and home from, without hitting anything. If something is in the way, it
+  tries detours. Before, it sometimes gave up.
+- The [guide](docs/write-a-skill.md) says what a robot skill can ask of an arm and where all arms can reach, and has a
+  longer example.
 
 ## 0.3.0, 27 December 2026
 

@@ -198,6 +198,11 @@ What we want next is pouring. It needs cups and something to pour in the simulat
 and the cube lies against both fingers. While pushing and drawing, the wrist may not make a full turn, even if it gets to
 its limit. If there is no way without that, ropaca says so before the arm moves.
 
+**The arm takes simple ways first, and then detours.** It goes straight to a posture, or by way of its home pose. If
+something is in the way both times, it tries up to 200 postures in between, picked at random but always the same ones, so that a run
+can be repeated. That takes a second at most. A real path planner would find more ways. In 500 scenes with two cubes
+each, one was left that needed it. And after its hand has come down somewhere, the arm can always go back up the same way.
+
 **A pen's tip is what gets steered.** Far out, a small arm has to lean its hand. At 14 degrees, the tip of a pen that
 sticks out 4 cm is a centimetre away from where the hand points. The arm stops at every corner of more than 30 degrees
 and draws through all others. One clock for the whole line was tried first. Then every sharp corner slowed down all of
