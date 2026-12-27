@@ -4,14 +4,16 @@ import contextlib
 import sys
 import threading
 from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
 import typer
 
-from ropaca import APP_NAME, library, own, recorder
+from ropaca import APP_NAME, cameras, library, own, recorder
 from ropaca.cli import keys, words
 from ropaca.matcher import Level, Trials
+from ropaca.protocol import SceneObject
 from ropaca.recorder import Run
 from ropaca.robot import Robot
 from ropaca.runtime import remote
@@ -30,8 +32,17 @@ LET_GO = f"If the arm still holds its position, `{APP_NAME} stop --release` lets
 STAY = "Keep your hands away from it, and a switch for its power in reach."
 
 
-def ready(robot: Robot, config: own.Config) -> tuple[SerialBus, str]:
-    """The arm that is set up, and a fingerprint of its calibration."""
+@dataclass(frozen=True)
+class Mine:
+    """The arm that is set up on this computer."""
+
+    robot: Robot  # with its own limits
+    backend: SerialBus
+    calibration: str  # a fingerprint
+    cameras: Mapping[str, own.CameraPlace]
+
+
+def mine(robot: Robot, config: own.Config) -> Mine:
     try:
         calibration = own.calibration()
         if calibration is None:
@@ -39,16 +50,18 @@ def ready(robot: Robot, config: own.Config) -> tuple[SerialBus, str]:
                 f"This arm isn't calibrated yet, so nothing may move it. Run `{APP_NAME} setup`.",
                 words.HARDWARE,
             )
-        encoders = calibration.encoders(robot.profile)
+        robot, encoders = calibration.fit(robot)
     except FileError as error:
         raise words.stop(str(error), words.WRONG_USAGE) from None
     text = calibration.model_dump_json().encode()
-    return SerialBus(robot, config.port, encoders), sha256(text).hexdigest()[:12]
+    fingerprint = sha256(text).hexdigest()[:12]
+    backend = SerialBus(robot, config.port, encoders)
+    return Mine(robot, backend, fingerprint, calibration.cameras)
 
 
 def run(
     arm: str,
-    robot: Robot,
+    mine: Mine,
     folder: Path,
     skill: Skill,
     params: Params,
@@ -58,23 +71,39 @@ def run(
     stop: threading.Event,
 ) -> Run:
     """Say what is about to happen, ask, and do it."""
-    backend, calibration = ready(robot, config)
-    cameras = _cameras(skill)
-    speed = 1.0 if _ran_before(skill, folder, robot) else FIRST_SPEED
-    say(_about_to(skill, robot, config, speed, level))
-    if level is not Level.VERIFIED or speed < 1:
-        ask_to_begin()
-    say("")
+    with looking(skill, config, mine) as eyes:
+        speed = speed_for(skill, folder, mine.robot)
+        say(about_to(skill, mine.robot, config, speed, level))
+        if level is not Level.VERIFIED or speed < 1:
+            ask_to_begin()
+        say("")
+        options = Options(speed=speed, calibration=mine.calibration)
+        return perform(arm, mine, folder, skill, params, options, eyes, say, stop)
+
+
+def perform(
+    arm: str,
+    mine: Mine,
+    folder: Path,
+    skill: Skill,
+    params: Params,
+    options: Options,
+    eyes: Mapping[str, Camera],
+    say: Callable[[str], None],
+    stop: threading.Event,
+    objects: tuple[SceneObject, ...] = (),
+) -> Run:
     with keys.pressed(lambda key: stop.set() if key == " " else None):
         ended = runtime.perform(
             arm,
-            robot,
+            mine.robot,
             folder,
             skill,
             params,
-            Options(speed=speed, calibration=calibration),
-            backend,
-            cameras,
+            options,
+            mine.backend,
+            eyes,
+            objects=objects,
             say=lambda text: say(f"  {text}"),
             stop=stop,
             reachable=lambda safety: reachable(skill.name, safety, stop),
@@ -82,6 +111,10 @@ def run(
     if ended.result and ended.result.success is None:
         ended = _ask_how_it_went(ended)
     return ended
+
+
+def speed_for(skill: Skill, folder: Path, robot: Robot) -> float:
+    return 1.0 if _ran_before(skill, folder, robot) else FIRST_SPEED
 
 
 def ask_to_begin() -> None:
@@ -92,8 +125,11 @@ def ask_to_begin() -> None:
             "in a terminal, and stay beside the arm.",
             words.SAFETY,
         )
-    keys.forget()
-    if input(f'Type "{GO}" and press Enter to begin: ').strip().lower() != GO:
+    try:
+        said = keys.ask(f'Type "{GO}" and press Enter to begin:').strip().lower()
+    except KeyboardInterrupt:
+        said = ""
+    if said != GO:
         raise words.stop("Nothing has moved.", words.STOPPED)
 
 
@@ -101,7 +137,7 @@ def stop(*, release: bool, yes: bool, config: own.Config | None, robot: Robot | 
     if release and not yes:
         typer.echo("The arm goes limp and drops what it holds. Hold on to it.")
         if sys.stdin.isatty():
-            input("Press Enter to let go of it: ")
+            keys.ask("Press Enter to let go of it.")
     try:
         what = remote.order("release" if release else "stop")
     except remote.NoReaction:
@@ -117,8 +153,8 @@ def stop(*, release: bool, yes: bool, config: own.Config | None, robot: Robot | 
         if config:
             typer.echo(LET_GO)
         return
-    backend, _ = ready(robot, config)
-    safety = SafetyLayer(backend, robot, on_event=typer.echo)
+    arm = mine(robot, config)
+    safety = SafetyLayer(arm.backend, arm.robot, on_event=typer.echo)
     try:
         safety.connect()
         safety.stop("release")
@@ -158,17 +194,30 @@ def _ran_before(skill: Skill, folder: Path, robot: Robot) -> bool:
     )
 
 
-def _cameras(skill: Skill) -> Mapping[str, Camera]:
-    if skill.requires.cameras:
-        role = skill.requires.cameras[0].role
-        raise words.stop(
-            f"{skill.name} needs the {role} camera. Real cameras aren't available yet.",
-            words.NOT_COMPATIBLE,
-        )
-    return {}
+@contextlib.contextmanager
+def looking(skill: Skill, config: own.Config, mine: Mine) -> Iterator[Mapping[str, cameras.Webcam]]:
+    """The cameras that a skill needs. Call this on the main thread."""
+    opened: dict[str, cameras.Webcam] = {}
+    try:
+        for role in (camera.role for camera in skill.requires.cameras):
+            if role not in config.cameras or role not in mine.cameras:
+                raise words.stop(
+                    f"{skill.name} needs the {role} camera, and it isn't calibrated yet. Run "
+                    f"`{APP_NAME} calibrate {role}`.",
+                    words.HARDWARE,
+                )
+            place = mine.cameras[role]
+            number = cameras.number_of(place, config.cameras[role])
+            opened[role] = cameras.Webcam(number, place)
+        yield opened
+    except (OSError, ImportError) as error:
+        raise words.stop(str(error), words.HARDWARE) from None
+    finally:
+        for webcam in opened.values():
+            webcam.close()
 
 
-def _about_to(skill: Skill, robot: Robot, config: own.Config, speed: float, level: Level) -> str:
+def about_to(skill: Skill, robot: Robot, config: own.Config, speed: float, level: Level) -> str:
     name = robot.profile.display_name
     slow = "" if speed == 1 else ", because this version of the skill has never run on it"
     lines = [
@@ -209,8 +258,7 @@ def reachable(what: str, safety: SafetyLayer, stop: threading.Event) -> Iterator
 def _ask_how_it_went(ended: Run) -> Run:
     if not sys.stdin.isatty():
         return ended
-    keys.forget()
     answer = ""
     while answer not in ("y", "n"):
-        answer = input("Did it work? [y/n] ").strip().lower()[:1]
+        answer = keys.ask("Did it work? [y/n]").strip().lower()[:1]
     return recorder.judge(ended.id, answer == "y")

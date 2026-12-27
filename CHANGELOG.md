@@ -9,10 +9,16 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - A fifth arm for `pick-cube` in simulation: the ReactorX-200.
 - `ropaca doctor` checks your computer, and once an arm is set up also its cable, servos, voltage and
   calibration. Nothing moves. With `--config` it shows each setting and where it comes from.
-- The part that runs robot skills on a real arm is built, but **untested on hardware**, and it can't be used
-  before `ropaca setup` exists. A person at the terminal has to agree to the first run of every robot skill,
+- Real arms with smart servos, such as the SO-101. All of it is **untested on hardware**, so begin with the
+  [checklist](docs/hardware-checklist-so101.md). A person at the terminal has to agree to the first run of every robot skill,
   and it gets at most a quarter of the arm's speed. The space bar, Ctrl+C, Ctrl+Z, closing the terminal and
   `ropaca stop` in another one all stop it. `ropaca stop --release` lets go of the arm.
+- `ropaca setup` learns an arm while you move it by hand: which servo is which, how far each joint turns and
+  where it is at zero. The motors stay off.
+- `ropaca calibrate` finds out how a camera sees and where it stands, with a printed sheet that the arm
+  touches. Real cameras need `ropaca[camera]`.
+- `ropaca test` works on a real arm too. The computer chooses where each thing goes and shows the outlines
+  in the camera's picture.
 - `ropaca control` moves an arm with the keyboard. A joint only turns while its key is held. It works with
   simulated arms, and is untested on hardware.
 - Closing the terminal while a robot skill runs counts as stopping it, and no longer as a mistake.

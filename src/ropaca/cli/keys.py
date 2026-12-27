@@ -90,6 +90,20 @@ def _split(keys: str) -> Iterator[str]:
         keys = keys[size:]
 
 
+# Whether someone is being asked. Then Ctrl+C has to end the question, and not only be remembered.
+asking = threading.Event()
+
+
+def ask(question: str) -> str:
+    """Without what was typed before anyone was asked. Ctrl+C raises KeyboardInterrupt."""
+    forget()
+    asking.set()
+    try:
+        return input(f"{question} ")
+    finally:
+        asking.clear()
+
+
 def forget() -> None:
     """Throw away what was typed before anyone was asked."""
     if sys.platform != "win32" and sys.stdin.isatty():

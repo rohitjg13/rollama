@@ -47,6 +47,21 @@ def found() -> dict[int, str]:
     return {device.cam_idx: device.cam_name for device in devices}
 
 
+def number_of(place: CameraPlace, before: int) -> int:
+    """The number of a camera that was calibrated as `before`. The numbers change when others are
+    plugged in. Raises OSError if it isn't there, or if nobody can tell which one it is."""
+    there = found()
+    if there.get(before) == place.name or not place.name:
+        return before
+    same = [number for number, name in there.items() if name == place.name]
+    if len(same) != 1:
+        raise OSError(
+            f"This computer has {len(same) or 'no'} cameras called {place.name}. "
+            + ("Calibrate the right one again." if same else "Is it plugged in?")
+        )
+    return same[0]
+
+
 def view(image: Image, taken: float, place: CameraPlace) -> View:
     (fx, fy), (cx, cy) = place.focal_px, place.centre_px
     lens = Lens(place.width, place.height, fx, fy, cx, cy, tuple(place.distortion))

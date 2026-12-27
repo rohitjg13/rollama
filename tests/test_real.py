@@ -1,8 +1,6 @@
 """Runs on a real arm: a program in its own terminal, and a fake SO-101 on a serial port."""
 
-import contextlib
 import json
-import os
 import re
 import signal
 import socket
@@ -10,130 +8,18 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from conftest import set_up
 from ropaca import recorder
 from ropaca.runtime import remote
-from servos import TARGET, TORQUE, Servo, ServoArm, steps
+from servos import TARGET, TORQUE, ServoArm, comes_to_rest, moves, servos, steps
+from terminal import PROGRAM, Terminal
 
-# What the installed command does, with three differences:
-# - It takes over the terminal, so that Ctrl+C reaches it there.
-# - macOS refuses the usual speed for a port that isn't real.
-# - A busy computer may be late. How late is too late has tests of its own.
-PROGRAM = """
-import fcntl, sys, termios
-if sys.stdin.isatty():
-    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
-from ropaca.serial_bus import bus
-bus.BAUD, bus.PATIENCE = 115200, 0.2
-from ropaca.runtime import controller
-controller.LATEST, controller.PATIENCE = 2, 10
-from ropaca.cli import main
-main()
-"""
-
-
-@pytest.fixture(autouse=True)
-def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("ROPACA_HOME", str(tmp_path))
-    monkeypatch.delenv("ROPACA_ARM", raising=False)
-    monkeypatch.setenv("NO_COLOR", "1")
-    return tmp_path
-
-
-class Terminal:
-    """A program in a terminal of its own."""
-
-    def __init__(self, *words: str) -> None:
-        import pty
-
-        self.ours, theirs = pty.openpty()
-        self.program = subprocess.Popen(
-            [sys.executable, "-c", PROGRAM, *words],
-            stdin=theirs,
-            stdout=theirs,
-            stderr=theirs,
-            start_new_session=True,
-        )
-        os.close(theirs)
-        self.shown = ""
-
-    def until(self, text: str, seconds: float = 30) -> None:
-        end = time.monotonic() + seconds
-        while text not in self.shown:
-            assert time.monotonic() < end, self.shown
-            self._read()
-
-    def type(self, keys: str) -> None:
-        os.write(self.ours, keys.encode())
-
-    def ends(self, seconds: float = 30) -> int:
-        end = time.monotonic() + seconds
-        while self.program.poll() is None:
-            assert time.monotonic() < end, self.shown
-            self._read()
-        self._read()
-        return self.program.returncode
-
-    def close(self) -> None:
-        with contextlib.suppress(OSError):
-            os.close(self.ours)
-
-    def _read(self) -> None:
-        import select
-
-        with contextlib.suppress(OSError):
-            while select.select([self.ours], [], [], 0.05)[0]:
-                said = os.read(self.ours, 10_000)
-                if not said:  # the program has ended
-                    return
-                self.shown += said.decode().replace("\r\n", "\n")
-
-
-@pytest.fixture
-def arm(plugged_in: tuple[str, ServoArm]) -> ServoArm:
-    set_up(*plugged_in)
-    return plugged_in[1]
-
-
-@pytest.fixture
-def start() -> Iterator[Callable[..., Terminal]]:
-    started: list[Terminal] = []
-
-    def start(*words: str) -> Terminal:
-        started.append(Terminal(*words))
-        return started[-1]
-
-    yield start
-    for each in started:
-        each.program.kill()
-        each.program.wait()
-        each.close()
-
-
-def servos(arm: ServoArm) -> list[Servo]:
-    return list(arm.servos.servos.values())
-
-
-def places(arm: ServoArm) -> list[float]:
-    arm.servos.pass_time()
-    return [servo.place for servo in servos(arm)]
-
-
-def moves(arm: ServoArm, seconds: float = 0.5) -> bool:
-    before = places(arm)
-    time.sleep(seconds)
-    return places(arm) != pytest.approx(before, abs=15)
-
-
-def comes_to_rest(arm: ServoArm) -> bool:
-    """Soon, and for good. How soon exactly, a busy computer can't tell."""
-    return any(not moves(arm) for _ in range(4)) and not moves(arm, 1)
+pytestmark = pytest.mark.usefixtures("home")
 
 
 def test_a_run_from_beginning_to_end(
@@ -306,66 +192,6 @@ def test_an_arm_that_lies_on_the_table(arm: ServoArm, start: Callable[..., Termi
     assert "The arm can't start here, because" in program.shown
     assert "Move it by hand, close to its home pose" in program.shown
     assert not any(servo[TORQUE, 1] for servo in servos(arm))
-
-
-def test_moving_it_with_the_keyboard(arm: ServoArm, start: Callable[..., Terminal]) -> None:
-    def hold(key: str, seconds: float = 1) -> list[float]:
-        before = places(arm)
-        end = time.monotonic() + seconds
-        while time.monotonic() < end:
-            program.type(key)
-            time.sleep(0.03)
-        assert comes_to_rest(arm)
-        return [after - was for after, was in zip(places(arm), before, strict=True)]
-
-    program = start("control")
-    program.until('Type "go"')
-    assert "This one is real." in program.shown
-    assert not any(servo[TORQUE, 1] for servo in servos(arm))
-    program.type("go\n")
-    program.until("% open")
-    turned = hold("\x1b[C")
-    assert abs(turned[0]) > 100
-    assert turned[1:] == pytest.approx([0] * 5, abs=15)
-    program.type("5")
-    turned = hold("\x1b[D")
-    assert abs(turned[4]) > 100
-    assert turned[:4] == pytest.approx([0] * 4, abs=15)
-    assert abs(hold("\x1b[A")[5]) > 100
-    program.type("h")
-    program.until("It is home.")
-    home = ServoArm.of(arm.robot).servos
-    assert places(arm)[:5] == pytest.approx([home[i].place for i in range(1, 6)], abs=15)
-    program.type("q")
-    assert program.ends() == 0, program.shown
-    assert "`ropaca stop --release` lets go of it" in program.shown
-    assert all(servo[TORQUE, 1] == 1 for servo in servos(arm))
-
-
-def test_the_space_bar_ends_the_keyboard_too(arm: ServoArm, start: Callable[..., Terminal]) -> None:
-    program = start("control")
-    program.until('Type "go"')
-    program.type("go\n")
-    program.until("% open")
-    program.type("h")
-    program.type(" ")
-    assert program.ends() == 130, program.shown
-    assert "You stopped it." in program.shown
-    assert comes_to_rest(arm)
-
-
-def test_moving_a_simulated_arm(start: Callable[..., Terminal]) -> None:
-    program = start("control", "--headless")
-    program.until("% open")
-    assert "simulated. Choose a joint" in program.shown
-    before = program.shown
-    for _ in range(20):
-        program.type("\x1b[C")
-        time.sleep(0.03)
-    program.type("q")
-    assert program.ends() == 0, program.shown
-    assert "stop --release" not in program.shown
-    assert len(set(re.findall(r"shoulder pan +(-?\d+)°", program.shown[len(before) - 80 :]))) > 3
 
 
 # --- The socket behind `ropaca stop` ----------------------------------------------------------

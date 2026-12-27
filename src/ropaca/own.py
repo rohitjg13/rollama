@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import AwareDatetime, Field, TypeAdapter
+from pydantic import AwareDatetime, Field, TypeAdapter, ValidationError
 
 from ropaca import APP_NAME, folders
-from ropaca.schemas import files
-from ropaca.schemas.base import Model, Pair, Positive, Slug, Text, Triple
+from ropaca.robot import Robot
+from ropaca.schemas import FileError, files
+from ropaca.schemas.base import Model, Pair, Positive, Range, Slug, Text, Triple
 from ropaca.schemas.profile import Profile
 from ropaca.serial_bus import Encoders
 
@@ -37,6 +38,7 @@ class CameraPlace(Model):
     """How one camera sees, and where it stands in the arm's base frame."""
 
     made: AwareDatetime
+    name: Annotated[str, Field(description="What the computer calls the camera.")] = ""
     width: Pixels
     height: Pixels
     focal_px: Pair
@@ -59,21 +61,43 @@ class Calibration(Model):
     ]
     gripper_closed: Steps
     gripper_open: Steps
+    ends_deg: Annotated[
+        dict[str, Range],
+        Field(description="How far each joint of this one arm can turn."),
+    ]
     cameras: dict[Slug, CameraPlace] = {}  # noqa: RUF012 - as above
 
-    def encoders(self, profile: Profile) -> Encoders:
-        """Raises FileError if this belongs to another arm."""
+    def fit(self, robot: Robot) -> tuple[Robot, Encoders]:
+        """This one arm, which may turn a little less far than others of its type.
+
+        Raises FileError if this belongs to another arm.
+        """
+        profile = robot.profile
         names = [joint.name for joint in profile.joints]
-        if self.arm_model != profile.model or set(names) != set(self.zeros):
-            raise files.mistake_at(
-                calibration_file(),
-                ("arm_model",),
-                f"This is the calibration of another arm, and yours is a {profile.display_name}.",
-                f"Run `{APP_NAME} setup` for this one.",
+        if self.arm_model != profile.model or not (
+            set(names) == set(self.zeros) == set(self.ends_deg)
+        ):
+            name = profile.display_name
+            raise self._does_not_fit(
+                f"This is the calibration of another arm, and yours is a {name}."
             )
-        return Encoders(
-            [self.zeros[name] for name in names], self.gripper_closed, self.gripper_open
-        )
+        data = profile.model_dump()
+        for joint in data["joints"]:
+            low, high = joint["limits_deg"]
+            least, most = self.ends_deg[joint["name"]]
+            joint["limits_deg"] = max(low, least), min(high, most)
+        try:
+            fitted = Robot(Profile.model_validate(data), robot.file)
+        except ValidationError:
+            raise self._does_not_fit(
+                "With these ends, the arm can't get to its home pose."
+            ) from None
+        zeros = [self.zeros[name] for name in names]
+        return fitted, Encoders(zeros, self.gripper_closed, self.gripper_open)
+
+    def _does_not_fit(self, why: str) -> FileError:
+        fix = f"Run `{APP_NAME} setup` for this arm."
+        return files.mistake_at(calibration_file(), ("arm_model",), why, fix)
 
 
 CONFIG, CALIBRATION = TypeAdapter(Config), TypeAdapter(Calibration)

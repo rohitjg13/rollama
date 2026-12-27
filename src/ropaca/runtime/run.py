@@ -142,6 +142,7 @@ def perform(
     backend: Backend,
     cameras: Mapping[str, Camera],
     *,
+    objects: tuple[SceneObject, ...] = (),
     say: Callable[[str], None] = lambda text: None,
     stop: Flag,
     reachable: Callable[
@@ -150,7 +151,8 @@ def perform(
 ) -> Run:
     """Run the skill in `folder` on a real arm. It goes home first, wherever it stands.
 
-    `reachable` is for others who may want to stop the arm while this runs.
+    `objects` is what someone has put on the table. `reachable` is for others who may want to stop
+    the arm while this runs.
     """
     planner = planner_for(robot, skill)
 
@@ -169,6 +171,7 @@ def perform(
                 say=tell,
             )
 
+        ending.objects = objects
         with Worker(folder) as worker:
             worker.hello()
             with held(backend, robot, options.speed, tell) as safety, reachable(safety):
@@ -185,6 +188,31 @@ def perform(
 
     run = _new_run(arm, robot, folder, skill, params, options, simulated=False)
     return _write_down(Recording(run, robot.joints, start=now()), say, attempt)
+
+
+def lay_out(
+    robot: Robot, folder: Path, skill: Skill, params: Params, seed: int, stop: Flag
+) -> tuple[SceneObject, ...]:
+    """Where a person should put things for a trial, chosen in the same way as in simulation.
+
+    Raises Refused or WorkerFailed.
+    """
+    if not skill.simulation.scene:
+        return ()
+    with Worker(folder) as worker:
+        worker.hello()
+        return _set_the_table(worker, planner_for(robot, skill), skill, params, seed, stop)
+
+
+def let_go(backend: Backend, robot: Robot, *, say: Callable[[str], None], stop: Flag) -> None:
+    """Open the gripper, wherever the arm is. Raises Refused or SafetyStop."""
+    with (
+        held(backend, robot, HOMEWARD, say) as safety,
+        Controller(
+            safety, live=True, limit=HOMING, stop=stop, on_tick=lambda state, sent: None
+        ) as controller,
+    ):
+        controller.grip(1, robot.profile.gripper.seconds_to_close)
 
 
 @contextlib.contextmanager

@@ -22,7 +22,8 @@ import typer
 
 from ropaca import APP_NAME, folders, library, matcher, own, recorder
 from ropaca import doctor as ropaca_doctor
-from ropaca.cli import Arm, Headless, Json, Sim, real, steering, words
+from ropaca.cli import ROADMAP, Arm, Headless, Json, Paper, Sim, keys, real, steering, wizard, words
+from ropaca.cli import trials as by_hand
 from ropaca.library import NotFound
 from ropaca.matcher import Level, Trials
 from ropaca.protocol import ParamValue
@@ -74,15 +75,19 @@ def run(
     arm = _which(arm)
     robot = _arm(arm)
     config = _config()
-    level = _refuse_unless_it_fits(skill, robot, say)
     if config and config.arm == arm and not sim:
         if seed is not None:
             raise words.stop("Only a simulation has a seed. Add --sim.", words.WRONG_USAGE)
+        mine = real.mine(robot, config)
+        # Whoever starts a real arm has to see what happens, whatever the output is for.
+        loud = functools.partial(typer.echo, err=say is _nothing)
+        level = _refuse_unless_it_fits(skill, mine.robot, loud)
         with _stoppable(real=True) as stop:
-            ended = real.run(arm, robot, folder, skill, params, config, level, say, stop)
+            ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop)
         after = real.LET_GO
     else:
         _refuse_unless_it_can_be_simulated(skill)
+        _refuse_unless_it_fits(skill, robot, say)
         seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         missing = robot.profile.display_name if config else "arm"
         why = "." if sim else f", because no real {missing} is set up."
@@ -123,6 +128,7 @@ def test(
     params: Params,
     *,
     arm: Arm = None,
+    sim: Sim = False,
     trials: Annotated[int, typer.Option(min=1, help="How often to try.")] = 20,
     seed: Seed = None,
     true_positions: Annotated[
@@ -138,6 +144,25 @@ def test(
     say: Callable[[str], None] = _nothing if json else typer.echo
     arm = _which(arm)
     robot = _arm(arm)
+    config = _config()
+    if config and config.arm == arm and not sim:
+        if true_positions:
+            raise words.stop("Only a simulation knows the true positions.", words.WRONG_USAGE)
+        mine = real.mine(robot, config)
+        # Whoever starts a real arm has to see what happens, whatever the output is for.
+        loud = functools.partial(typer.echo, err=say is _nothing)
+        level = _refuse_unless_it_fits(skill, mine.robot, loud)
+        first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
+        with _stoppable(real=True) as stop:
+            runs = by_hand.test(
+                arm, mine, folder, skill, params, config, level, trials, first, loud, stop
+            )
+        recorder.tidy()
+        if json:
+            typer.echo("[" + ",\n".join(ended.model_dump_json() for ended in runs) + "]")
+        say(f"\n{skill.name} on a real {robot.profile.display_name}: {words.count(runs)}")
+        say(real.LET_GO)
+        raise typer.Exit(words.STOPPED if stop.is_set() else words.WORKED)
     _refuse_unless_it_can_be_simulated(skill)
     _refuse_unless_it_fits(skill, robot, say)
     first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
@@ -297,13 +322,63 @@ def doctor(*, json: bool) -> None:
     raise typer.Exit(words.WORKED if all(each.ok for each in checks) else words.HARDWARE)
 
 
+def setup(arm: str | None, *, port: str | None) -> None:
+    robot = _arm(name := _which(arm))
+    _needs_a_keyboard()
+    if robot.profile.controller is None or robot.profile.controller.backend != "serial_bus":
+        raise words.stop(
+            f"{APP_NAME} can only simulate {robot.profile.display_name} so far. {ROADMAP}",
+            words.NOT_COMPATIBLE,
+        )
+    with _hardware_problems("Nothing was saved."):
+        wizard.setup(wizard.arm_name(name), robot, port)
+
+
+def calibrate(role: str, *, sheet: Paper | None) -> None:
+    from ropaca.cli import calibrating
+
+    if sheet:
+        with _hardware_problems("There is no sheet now."):
+            calibrating.print_sheet(sheet)
+        return
+    config = _config()
+    try:
+        before = own.calibration()
+    except FileError as error:
+        raise words.stop(str(error), words.WRONG_USAGE) from None
+    if config is None or before is None:
+        raise words.stop(f"First comes the arm itself: `{APP_NAME} setup`.", words.HARDWARE)
+    robot = _arm(config.arm)
+    roles = [camera.role for camera in robot.profile.cameras]
+    if role not in roles:
+        known = f"Those it can have: {', '.join(roles)}." if roles else "It has none."
+        raise words.stop(f"This arm has no camera called {role}. {known}", words.WRONG_USAGE)
+    _needs_a_keyboard()
+    with _hardware_problems("Nothing was saved."):
+        calibrating.calibrate(role, robot, config, before, open_browser=True)
+
+
+def _needs_a_keyboard() -> None:
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise words.stop("This needs a keyboard. Run it in a terminal.", words.WRONG_USAGE)
+
+
+@contextlib.contextmanager
+def _hardware_problems(after: str) -> Iterator[None]:
+    try:
+        yield
+    except (OSError, ValueError, ImportError) as error:
+        raise words.stop(f"{error} {after}", words.HARDWARE) from None
+    except KeyboardInterrupt:
+        raise words.stop(f"\n{after}", words.STOPPED) from None
+
+
 def control(arm: str | None, *, sim: bool, headless: bool) -> None:
     arm = _which(arm)
     robot, config = _arm(arm), _config()
     if sim or not config or config.arm != arm:
         config = None
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        raise words.stop("This needs a keyboard. Run it in a terminal.", words.WRONG_USAGE)
+    _needs_a_keyboard()
     with _stoppable(real=bool(config)) as stop, _live(not (headless or config), typer.echo) as show:
         steering.control(robot, config, stop, show)
     typer.echo("")
@@ -486,6 +561,8 @@ def _stoppable(
         if stop.is_set():
             end()
         stop.set()
+        if keys.asking.is_set():
+            _interrupt()
 
     wanted = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"]  # Windows doesn't have the last two
     if real:  # it would put the program to sleep, and the arm would be left to itself

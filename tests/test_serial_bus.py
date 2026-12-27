@@ -127,7 +127,7 @@ def test_any_encoder_with_any_offset(sketch: Robot, zero: int, offset: int, part
     backend = backend_for(arm)
     first, last = (zero + low - offset) // TURN, (zero + high - offset) // TURN
     if first != last:
-        with pytest.raises(ValueError, match="Calibrate the arm again"):
+        with pytest.raises(ValueError, match=r"ropaca setup. again"):
             backend.connect()
         return
     backend.connect()

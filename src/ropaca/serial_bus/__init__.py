@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ropaca import APP_NAME
 from ropaca.robot import Robot
 from ropaca.schemas.profile import BusServo
 from ropaca.serial_bus.bus import Bus, NoAnswer, Port, open_port
@@ -21,9 +22,10 @@ MODELS = {"sts3215": 777}
 
 # Registers, as in the maker's memory table. Numbers of two bytes have the lower one first.
 SETTINGS = 0, 40  # the first, and how many: what a servo remembers without power
-MODEL, PHASE, OFFSET, MODE = 3, 18, 31, 33
+MODEL, ID, LOWEST, HIGHEST, PHASE, OFFSET, MODE = 3, 5, 9, 11, 18, 31, 33
 STATE = 40, 31  # everything that changes while it runs
-TORQUE, ACCELERATION, TARGET, PLACE, LOAD, VOLTAGE, HEAT, STATUS = 40, 41, 42, 56, 60, 62, 63, 65
+TORQUE, ACCELERATION, TARGET, LOCK, PLACE = 40, 41, 42, 55, 56
+LOAD, VOLTAGE, HEAT, STATUS = 60, 62, 63, 65
 
 # Bits of PHASE. Speeds are in steps a second, or else in 50 of them. It counts whole turns.
 FINE_SPEEDS, COUNTS_TURNS = 0b100, 0b10000
@@ -44,7 +46,7 @@ OVERLOAD = 0b100000
 
 NOBODY = "None of the arm's servos answers. Is its power on? A USB cable alone doesn't move an arm."
 UNPLUGGED = "The connection to the arm broke off. Its USB cable may be loose."
-CALIBRATE = "Calibrate the arm again."
+CALIBRATE = f"Run `{APP_NAME} setup` again."
 
 
 @dataclass(frozen=True)
@@ -205,9 +207,13 @@ class SerialBus:
         for name, actuator, zero, (least, most), scale, fastest in parts:
             assert isinstance(actuator, BusServo)  # noqa: S101 - the profile makes sure
             has = settings[actuator.id]
-            _check(name, actuator, has)
-            offset = int.from_bytes(has[OFFSET : OFFSET + 2], "little")
-            offset = -(offset & 0x7FF) if offset & 0x800 else offset
+            check_model(name, actuator, has)
+            if has[MODE] != 0 or has[PHASE] & COUNTS_TURNS:
+                raise ValueError(
+                    f"The {name} servo (ID {actuator.id}) is set up to turn round and round. "
+                    f"{CALIBRATE}"
+                )
+            offset = offset_in(has)
             middle = (least + most) / 2
             half = abs(scale) * (most - least) / 2
             # Where the middle is for the servo, which counts from 0 to 4095 and never past that.
@@ -237,17 +243,19 @@ class SerialBus:
             raise OSError(UNPLUGGED) from error
 
 
-def _check(name: str, actuator: BusServo, settings: bytes) -> None:
+def check_model(name: str, actuator: BusServo, settings: bytes) -> None:
     model = int.from_bytes(settings[MODEL : MODEL + 2], "little")
     if model != MODELS[actuator.model]:
         raise ValueError(
             f"The {name} servo (ID {actuator.id}) isn't a {actuator.model.upper()}. It says that "
             f"it is model {model}. Is this the right arm?"
         )
-    if settings[MODE] != 0 or settings[PHASE] & COUNTS_TURNS:
-        raise ValueError(
-            f"The {name} servo (ID {actuator.id}) is set up to turn round and round. {CALIBRATE}"
-        )
+
+
+def offset_in(settings: bytes) -> int:
+    """What a servo takes away from where its encoder is, before it says so. Bit 11 is the sign."""
+    offset = int.from_bytes(settings[OFFSET : OFFSET + 2], "little")
+    return -(offset & 0x7FF) if offset & 0x800 else offset
 
 
 def _silence(missing: Collection[int], names: dict[int, str]) -> str:

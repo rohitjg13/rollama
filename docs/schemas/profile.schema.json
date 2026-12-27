@@ -433,6 +433,23 @@
           ],
           "title": "Feedback",
           "type": "string"
+        },
+        "zero_by_eye": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For a joint without ends to feel for: how it looks at 0, as something to do by hand.",
+          "examples": [
+            "Turn the hand until one finger is straight above the other."
+          ],
+          "title": "Zero By Eye"
         }
       },
       "required": [

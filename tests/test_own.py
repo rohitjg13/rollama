@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from ropaca import own
@@ -37,6 +38,7 @@ def calibration(robot: Robot) -> own.Calibration:
         zeros={joint.name: 100 * i for i, joint in enumerate(robot.profile.joints)},
         gripper_closed=2000,
         gripper_open=3000,
+        ends_deg={joint.name: joint.limits_deg for joint in robot.profile.joints},
         cameras={"front": CAMERA},
     )
 
@@ -52,7 +54,7 @@ def test_what_is_saved_comes_back(sketch: Robot) -> None:
     assert own.config() == CONFIG
     saved = own.calibration()
     assert saved == calibration(sketch)
-    encoders = saved.encoders(sketch.profile)
+    _, encoders = saved.fit(sketch)
     assert (list(encoders.zeros), encoders.closed, encoders.open) == (
         [0, 100, 200, 300, 400],
         2000,
@@ -60,11 +62,26 @@ def test_what_is_saved_comes_back(sketch: Robot) -> None:
     )
 
 
+def test_an_arm_that_turns_less_far_than_others(sketch: Robot) -> None:
+    ends = {joint.name: joint.limits_deg for joint in sketch.profile.joints}
+    low, high = ends["waist"]
+    ends["waist"] = (low - 5, high - 10)
+    fitted, _ = calibration(sketch).model_copy(update={"ends_deg": ends}).fit(sketch)
+    assert np.degrees(fitted.limits[0]) == pytest.approx((low, high - 10))
+    assert fitted.limits[1:] == pytest.approx(sketch.limits[1:])
+    assert np.degrees(sketch.limits[0]) == pytest.approx((low, high))
+
+    own.save(calibration(sketch))
+    ends["waist"] = (-100, -90)
+    with pytest.raises(FileError, match=r"can't get to its home pose(.|\n)*setup"):
+        calibration(sketch).model_copy(update={"ends_deg": ends}).fit(sketch)
+
+
 def test_the_calibration_of_another_arm(sketch: Robot) -> None:
     other = calibration(sketch).model_copy(update={"arm_model": "so101"})
     own.save(other)
     with pytest.raises(FileError, match=r"another arm, and yours is a Sketch test arm(.|\n)*setup"):
-        other.encoders(sketch.profile)
+        other.fit(sketch)
 
 
 @pytest.mark.parametrize("damage", [("waist: 0", "waist: 5000"), ("waist: 0", "waist: x")])
@@ -85,4 +102,4 @@ def test_a_calibration_without_one_of_the_joints(sketch: Robot, home: Path) -> N
     saved = own.calibration()
     assert saved
     with pytest.raises(FileError, match="another arm"):
-        saved.encoders(sketch.profile)
+        saved.fit(sketch)

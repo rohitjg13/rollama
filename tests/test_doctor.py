@@ -7,17 +7,11 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import set_up
-from ropaca import doctor, own
+from ropaca import cameras, doctor, own
 from ropaca.cli import app
 from servos import STATUS, TARGET, TORQUE, ServoArm
 
-
-@pytest.fixture(autouse=True)
-def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("ROPACA_HOME", str(tmp_path))
-    monkeypatch.delenv("ROPACA_ARM", raising=False)
-    monkeypatch.setenv("NO_COLOR", "1")
-    return tmp_path
+pytestmark = pytest.mark.usefixtures("home")
 
 
 def test_a_computer_without_an_arm(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -54,6 +48,36 @@ def test_an_arm_with_problems(plugged_in: tuple[str, ServoArm]) -> None:
     assert last["name"] == "servos"
     assert not last["ok"]
     assert "The wrist flex servo (ID 4) doesn't answer" in last["text"]
+
+
+def test_its_cameras(plugged_in: tuple[str, ServoArm], monkeypatch: pytest.MonkeyPatch) -> None:
+    set_up(*plugged_in)
+    config, calibration = own.config(), own.calibration()
+    assert config
+    assert calibration
+    place = own.CameraPlace(
+        made=calibration.made,
+        name="C270",
+        width=640,
+        height=480,
+        focal_px=(600, 600),
+        centre_px=(320, 240),
+        distortion=[],
+        position_mm=(500, 0, 500),
+        rotation=(1, 0, 0, 0),
+        error_mm=2.9,
+    )
+    own.save(config.model_copy(update={"cameras": {"front": 0}}))
+    own.save(calibration.model_copy(update={"cameras": {"front": place}}))
+    for there, code, text in (
+        ({0: "C270"}, 0, "C270, calibrated on 27 December 2026. It was 3 mm off."),
+        ({0: "FaceTime", 1: "C270"}, 0, "C270, calibrated on"),  # it got another number
+        ({0: "FaceTime"}, 4, "This computer has no cameras called C270. Is it plugged in?"),
+        ({1: "C270", 2: "C270"}, 4, "This computer has 2 cameras called C270. Calibrate"),
+    ):
+        monkeypatch.setattr(cameras, "found", lambda there=there: there)
+        done = CliRunner().invoke(app, ["doctor"])
+        assert (done.exit_code, text in " ".join(done.output.split())) == (code, True), done.output
 
 
 def test_an_arm_that_is_not_plugged_in(home: Path) -> None:

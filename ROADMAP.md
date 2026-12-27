@@ -7,8 +7,10 @@ starts. The [README](README.md) says what works today.
    published.
 2. **Done: very different arms, in simulation.** The robot skill that picks up a cube works on five of them
    without a single change. This decided whether the main idea holds.
-3. **The SO-101 as a real arm.** This is next. Setup, calibration, manual control and a way to stop it from anywhere.
-4. **Homemade arms.** Ordinary hobby servos, a small ESP32 board, and a setup that asks you which part
+3. **The SO-101 as a real arm.** Setup, calibration, manual control and a way to stop it from anywhere are
+   written, and **untested on hardware**. What is missing is someone who goes through the
+   [checklist](docs/hardware-checklist-so101.md) with a real one.
+4. **Homemade arms.** This is next. Ordinary hobby servos, a small ESP32 board, and a setup that asks you which part
    just moved. You describe your arm in one file and write no driver.
 5. **A bridge to ROS 2,** for those who want it. An arm that already runs in ROS can run ropaca's robot
    skills, and MoveIt can drive an arm that you built with ropaca. It will be a separate package. ropaca

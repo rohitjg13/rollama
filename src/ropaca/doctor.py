@@ -4,9 +4,10 @@ import os
 import platform
 import shutil
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 
-from ropaca import APP_NAME, __version__, folders, library, own
+from ropaca import APP_NAME, __version__, cameras, folders, library, own
 from ropaca.matcher import Check
 from ropaca.robot import Robot
 from ropaca.schemas import FileError
@@ -60,16 +61,17 @@ def _storage(folder: Path) -> Check:
 def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
     try:
         calibration = own.calibration()
-        encoders = calibration.encoders(robot.profile) if calibration else None
+        mine = calibration.fit(robot) if calibration else None
     except FileError as error:
         yield Check("calibration", False, str(error))
         return
-    if calibration is None or encoders is None:
+    if calibration is None or mine is None:
         yield Check("calibration", False, f"there is none, so nothing may move the arm. {SETUP}")
         return
-    made = calibration.made.astimezone()
-    yield Check("calibration", True, f"made on {made.day} {made:%B %Y}")
-    backend = SerialBus(robot, config.port, encoders)
+    yield Check("calibration", True, f"made on {_day(calibration.made)}")
+    for role, place in calibration.cameras.items():
+        yield _camera(role, place, config)
+    backend = SerialBus(mine[0], config.port, mine[1])
     try:
         backend.connect()
         volts, degrees = backend.vitals()
@@ -83,3 +85,17 @@ def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
     yield Check("servos", True, f"all {count} answer, with {volts:.1f} V and at most {degrees} °C")
     for problem in problems:
         yield Check("servos", False, f"{problem}.")
+
+
+def _camera(role: str, place: own.CameraPlace, config: own.Config) -> Check:
+    try:
+        cameras.number_of(place, config.cameras.get(role, -1))
+    except (OSError, ImportError) as error:
+        return Check(f"{role} camera", False, str(error))
+    known = f"{place.name or 'there'}, calibrated on {_day(place.made)}"
+    return Check(f"{role} camera", True, f"{known}. It was {place.error_mm:.0f} mm off.")
+
+
+def _day(when: datetime) -> str:
+    here = when.astimezone()
+    return f"{here.day} {here:%B %Y}"

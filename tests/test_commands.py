@@ -243,19 +243,26 @@ def test_a_second_ctrl_c_ends_a_test_whose_helpers_do_not_react() -> None:
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        start_new_session=True,
     )
     assert process.stdout
-    for line in process.stdout:
-        if re.match(r" +1  run", line):
-            break
-    find = ["pgrep", "-f", "-P", str(process.pid), "spawn_main"]
-    for helper in subprocess.check_output(find, text=True).split():
-        os.kill(int(helper), signal.SIGSTOP)
-    process.send_signal(signal.SIGINT)
-    time.sleep(AGAIN + 1)  # a busy computer may notice the first one late
-    assert process.poll() is None
-    process.send_signal(signal.SIGINT)
-    rest, _ = process.communicate(timeout=10)
+    try:
+        for line in process.stdout:
+            if re.match(r" +1  run", line):
+                break
+        find = ["pgrep", "-f", "-P", str(process.pid), "spawn_main"]
+        for helper in subprocess.check_output(find, text=True).split():
+            os.kill(int(helper), signal.SIGSTOP)
+        process.send_signal(signal.SIGINT)
+        time.sleep(AGAIN + 1)  # a busy computer may notice the first one late
+        assert process.poll() is None
+        process.send_signal(signal.SIGINT)
+        rest, _ = process.communicate(timeout=10)
+    finally:
+        with contextlib.suppress(ProcessLookupError):  # usually none of them is left
+            os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+        process.stdout.close()
     assert process.returncode == 130
     assert "Traceback" not in rest
     done, tried = map(int, re.findall(r"simulated: (\d+) of (\d+)", rest)[0])

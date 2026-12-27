@@ -119,5 +119,29 @@ each has its own idea of it. ropaca adds that offset back before it calculates, 
 arm is after another program changed it. If an offset puts the end of the servo's count inside a joint's
 range, the servo would turn the long way round, and ropaca refuses to connect.
 
+**Setup writes into the servos.** Each servo gets an offset, so that the end of its count lies outside the
+joint's range, and limits that it keeps by itself, even if ropaca crashes. LeRobot does the same with its
+own values. After ropaca's setup it will notice that they differ, and offer to restore its own. Both can
+take turns with the same arm that way.
+
+**A blank sheet of paper checks the setup.** We wanted to find a joint that counts backwards before a motor is
+ever switched on. Putting the fingertips on the table was the first idea, but in simulation it missed 15 to
+24% of such mistakes. Touching the four corners of a sheet of A4 or Letter paper found all of them, in 200
+simulated setups for each of the first four joints. The wrist's roll is the exception, because it hardly
+moves the fingertips: the sheet let 89 of 200 through. The checklist therefore asks for a look at it.
+
+**Where a camera stands is learned by touching a printed sheet.** The arm touches five points of it, and
+the camera sees the same sheet. That gives the camera's place and also corrects the joints' zero points. In
+60 simulated setups the arm then missed a point by 0.9 mm in half of the cases, by less than 2.3 mm in 95%,
+and by 5 mm in the worst one. Untested on hardware. A sheet that was printed too small can't be noticed that
+way, so ropaca asks for the length of a line on it. To repeat it: `uv run python tests/test_calibration.py 60 1000`.
+
+**Real cameras need OpenCV, as an extra.** Webcams, the lens and the printed sheet are what it is good at. The
+simulator and all robot skills still work without it. On a Mac, its packages need macOS 15.
+
+**Nobody notices yet if a camera was moved.** It was planned to look for a printed marker before every run.
+It would have to lie on the table all the time, where the arm works, so we wait until someone has tried a
+real arm. Until then: after moving the camera or the arm, run `ropaca calibrate` again.
+
 **The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
 The page will be replaced before that is worth solving.

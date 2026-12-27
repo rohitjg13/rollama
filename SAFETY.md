@@ -2,8 +2,9 @@
 
 **ropaca is not a certified safety system. It can't replace a power switch.**
 
-So far it only moves simulated arms. Real arms will come later, and this page is for them. Read it
-before you switch one on.
+It can move a real SO-101, but nobody has tried that yet: **all of it is untested on hardware.** Read this
+page before you switch an arm on. The first time, go through the
+[checklist](docs/hardware-checklist-so101.md) step by step.
 
 ## Before the arm moves
 
@@ -26,8 +27,19 @@ before you switch one on.
 - It limits how far each joint turns, how fast the joints and the hand move, and where the hand may go.
 - It refuses movements that would hit the table or the arm itself, as far as the model of the arm
   shows it.
-- It stops the arm when a robot skill crashes, hangs or takes too long, and when you press Ctrl+C. If the
-  arm hasn't stopped after two seconds, pressing it again ends the program.
+- A real arm only starts after a person at the keyboard has typed `go`. The first run of every version of a
+  robot skill gets at most a quarter of the arm's speed.
+- It stops the arm when a robot skill crashes, hangs or takes too long.
+
+## How to stop it
+
+- **The power switch** always works. In doubt, use that.
+- The space bar, Ctrl+C, Ctrl+Z, or closing the terminal.
+- `ropaca stop` in another terminal.
+
+After all of these but the first, the arm still has power and holds its position. `ropaca stop --release`
+makes it limp, so hold it before you do that. If the arm hasn't stopped after two seconds, press Ctrl+C
+again.
 
 ## What it can't do
 

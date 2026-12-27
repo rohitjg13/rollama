@@ -14,21 +14,39 @@ ROOT = Path(__file__).parents[1]
 README = (ROOT / "README.md").read_text()
 
 
-def blocks(language: str) -> list[str]:
-    found = re.findall(r"^```(\w*)\n(.*?)^```$", README, re.S | re.M)
+def blocks(language: str, text: str = README) -> list[str]:
+    found = re.findall(r"^```(\w*)\n(.*?)^```$", text, re.S | re.M)
     return [text for name, text in found if name == language]
+
+
+def commands(text: str) -> list[list[str]]:
+    found = re.findall(r"(?:^| )ropaca (\w.*?)(?: +#.*)?$", "\n".join(blocks("bash", text)), re.M)
+    return [[word.strip('"') for word in re.findall(r'"[^"]*"|\S+', each)] for each in found]
+
+
+REAL = re.search(r"^## A real SO-101$.*?(?=^## )", README, re.S | re.M)
+assert REAL
 
 
 @pytest.mark.rendering
 def test_its_commands_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ROPACA_HOME", str(tmp_path))
-    commands = re.findall(r"(?:^| )ropaca (\w.*)$", "\n".join(blocks("bash")), re.M)
-    assert len(commands) >= 3
-    for command in commands:
-        words = [word.strip('"') for word in re.findall(r'"[^"]*"|\S+', command)]
+    assert REAL
+    tried = commands(README.replace(REAL[0], ""))
+    assert len(tried) >= 3
+    for words in tried:
         words = ["2" if word == "20" else word for word in words]  # enough trials for here
         done = CliRunner().invoke(app, words)
         assert done.exit_code == 0, done.output
+
+
+def test_its_commands_for_a_real_arm_exist() -> None:
+    """Nobody runs these here, so all that this can say is that they are spelled right."""
+    assert REAL
+    named = commands(REAL[0])
+    assert [words[0] for words in named] == ["setup", "control", "calibrate", "run", "stop"]
+    for words in named:
+        assert CliRunner().invoke(app, [*words, "--help"]).exit_code == 0
 
 
 def test_its_code_is_the_skill() -> None:

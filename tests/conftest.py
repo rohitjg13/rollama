@@ -3,7 +3,7 @@ import os
 import shutil
 import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,6 +14,7 @@ from ropaca import library, own
 from ropaca.robot import Robot
 from ropaca.serial_bus import bus
 from servos import RealClock, ServoArm
+from terminal import Terminal
 
 # Typer looks for this when it is imported, and then writes in colour even if nobody is looking.
 os.environ.pop("GITHUB_ACTIONS", None)
@@ -59,6 +60,7 @@ def set_up(port: str, arm: ServoArm) -> None:
             zeros=dict(zip(names, arm.encoders.zeros, strict=True)),
             gripper_closed=arm.encoders.closed,
             gripper_open=arm.encoders.open,
+            ends_deg={joint.name: joint.limits_deg for joint in arm.robot.profile.joints},
         )
     )
 
@@ -91,6 +93,37 @@ def plugged_in(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, ServoArm]
     thread.join()
     os.close(ours)
     os.close(theirs)
+
+
+@pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A folder that belongs to this test alone, instead of the user's own."""
+    monkeypatch.setenv("ROPACA_HOME", str(tmp_path))
+    monkeypatch.delenv("ROPACA_ARM", raising=False)
+    monkeypatch.setenv("NO_COLOR", "1")
+    return tmp_path
+
+
+@pytest.fixture
+def arm(plugged_in: tuple[str, ServoArm]) -> ServoArm:
+    """A fake SO-101 that is set up already."""
+    set_up(*plugged_in)
+    return plugged_in[1]
+
+
+@pytest.fixture
+def start() -> Iterator[Callable[..., Terminal]]:
+    started: list[Terminal] = []
+
+    def start(*words: str) -> Terminal:
+        started.append(Terminal(*words))
+        return started[-1]
+
+    yield start
+    for each in started:
+        each.program.kill()
+        each.program.wait()
+        each.close()
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

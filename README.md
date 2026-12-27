@@ -13,8 +13,8 @@ uvx --from git+https://github.com/rohitjg13/ropaca ropaca demo
 No robot, no GPU, no account. A simulated arm starts moving on your laptop. You need
 [uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon. Nobody has tried it on Windows.
 
-**So far, "no arm at all" is the only one of the three that works.** Everything here runs in simulation.
-[Real arms come next](ROADMAP.md).
+**So far, "no arm at all" is the only one of the three that has been tried.** What ropaca needs for a real
+SO-101 is written, but [untested on hardware](#a-real-so-101). [Homemade arms come next](ROADMAP.md).
 
 ## Run a robot skill
 
@@ -59,6 +59,24 @@ pick-cube on Koch low-cost arm: NOT COMPATIBLE
   ok payload   carries 50 g, estimated (needs 30 g)
   ok camera    front, 640x480 (needs 640x480)
 ```
+
+## A real SO-101
+
+**Untested on hardware.** All of this passes its tests on a fake arm that we wrote from the maker's documents,
+and nobody has tried it on a real one. If you want to be the first, begin with the
+[checklist](docs/hardware-checklist-so101.md), which goes in small steps, and with [SAFETY.md](SAFETY.md).
+
+```bash
+uv tool install "ropaca[camera] @ git+https://github.com/rohitjg13/ropaca"
+ropaca setup       # you move the arm by hand, and ropaca learns its joints
+ropaca control     # move it with the keyboard
+ropaca calibrate   # find out where the camera stands, with a printed sheet
+ropaca run pick-cube --object "red cube"
+ropaca stop        # from any other terminal
+```
+
+Once an arm is set up, `run` and `test` use it, and `--sim` goes back to the simulation. Nothing moves before
+you have typed `go`.
 
 ## Write a robot skill once
 
@@ -110,7 +128,8 @@ lies in. Every night, the same trials run again. To repeat them yourself: `uv ru
 
 ## What it can't do
 
-- **Move a real arm.** That comes next. Success in simulation says little about a real arm.
+- **Promise anything about a real arm.** Nobody has tried it on one yet, and success in simulation says little
+  about that.
 - **Make every robot skill work on every arm.** Those that use a neural network often need fine-tuning on a
   new arm.
 - **Replace a power switch.** ropaca limits what an arm does, but it isn't a safety system.

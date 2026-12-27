@@ -116,6 +116,14 @@ class Joint(Model):
     max_speed_dps: Annotated[Positive, Field(le=720, examples=[60])]
     max_accel_dps2: Annotated[Positive | None, Field(examples=[240])] = None
     feedback: Feedback = "none"
+    zero_by_eye: Annotated[
+        Text | None,
+        Field(
+            description="For a joint without ends to feel for: how it looks at 0, as something to "
+            "do by hand.",
+            examples=["Turn the hand until one finger is straight above the other."],
+        ),
+    ] = None
 
     @property
     def limits(self) -> tuple[float, float]:

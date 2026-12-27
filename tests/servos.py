@@ -145,6 +145,8 @@ class Servos:
 
     def __init__(self, ids: Iterable[int] = range(1, 7), clock: Clock | None = None) -> None:
         self.servos = {number: Servo() for number in ids}
+        for number, servo in self.servos.items():
+            servo.save(ID, bytes([number]))
         self.clock = clock or Clock()
         self.log: list[bytes] = []  # every message that got here
         self.closed = False
@@ -171,6 +173,7 @@ class Servos:
             if not self.lose(message):
                 self.pass_time()
                 self._obey(message)
+                self.servos = {servo[ID, 1]: servo for servo in self.servos.values()}
                 self.pass_time()
         return len(data)
 
@@ -300,3 +303,23 @@ def steps(radians: float) -> float:
 def _signed(offset: int) -> bytes:
     offset = (offset + 2048) % TURN - 2048
     return (min(abs(offset), 2047) | (0x800 if offset < 0 else 0)).to_bytes(2, "little")
+
+
+def servos(arm: ServoArm) -> list[Servo]:
+    return list(arm.servos.servos.values())
+
+
+def places(arm: ServoArm) -> list[float]:
+    arm.servos.pass_time()
+    return [servo.place for servo in servos(arm)]
+
+
+def moves(arm: ServoArm, seconds: float = 0.5) -> bool:
+    before = places(arm)
+    time.sleep(seconds)
+    return any(abs(new - old) > 15 for new, old in zip(places(arm), before, strict=True))
+
+
+def comes_to_rest(arm: ServoArm) -> bool:
+    """Soon, and for good. How soon exactly, a busy computer can't tell."""
+    return any(not moves(arm) for _ in range(4)) and not moves(arm, 1)

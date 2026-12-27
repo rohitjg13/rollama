@@ -14,8 +14,8 @@ It describes the whole design, and only part of that exists:
 | Safety layer | Built |
 | Runtime, which runs a robot skill and records what happens | Built |
 | `run`, `check`, `list`, `test`, `logs`, `replay`, `demo` | Built |
-| The messages and safety checks for arms with smart servos | Built, untested on hardware |
-| Setup and calibration of real arms, firmware, learned robot skills, registry | Planned |
+| `setup`, `calibrate`, `control`, `stop`, `doctor`, and runs on arms with smart servos | Built, untested on hardware |
+| Homemade arms and their firmware, learned robot skills, registry | Planned |
 
 ## The core rule
 

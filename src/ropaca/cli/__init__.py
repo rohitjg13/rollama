@@ -1,6 +1,6 @@
 """The command line. Nothing heavy is imported at the top, so that `--help` stays quick."""
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import typer
 from typer.core import TyperGroup
@@ -9,8 +9,8 @@ from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "calibrate", "finetune", "flash", "profile", "publish", "pull", "record",
-    "report", "rm", "search", "setup", "show", "skill", "submit", "update",
+    "finetune", "flash", "profile", "publish", "pull", "record",
+    "report", "rm", "search", "show", "skill", "submit", "update",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
@@ -58,6 +58,7 @@ Arm = Annotated[
     ),
 ]
 Json = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
+Paper = Literal["a4", "letter"]
 Sim = Annotated[bool, typer.Option("--sim", help="Use a simulated arm.")]
 Headless = Annotated[bool, typer.Option("--headless", help="Don't open the live view.")]
 
@@ -135,6 +136,32 @@ def replay(
     from ropaca.cli import commands
 
     commands.replay(run, headless=headless)
+
+
+@app.command()
+def setup(
+    arm: Arm = None,
+    port: Annotated[
+        str | None, typer.Option(help="Where the arm is plugged in, if that isn't found.")
+    ] = None,
+) -> None:
+    """Set up a real arm, step by step. Its motors stay off."""
+    from ropaca.cli import commands
+
+    commands.setup(arm, port=port)
+
+
+@app.command()
+def calibrate(
+    camera: Annotated[str, typer.Argument(help="Its role.")] = "front",
+    sheet: Annotated[
+        Paper | None, typer.Option("--print", help="Only make the sheet to print, for this paper.")
+    ] = None,
+) -> None:
+    """Show a real arm's camera where it stands. The motors stay off."""
+    from ropaca.cli import commands
+
+    commands.calibrate(camera, sheet=sheet)
 
 
 @app.command()
