@@ -55,7 +55,8 @@ def _unix(handle: Callable[[str], None], over: threading.Event) -> Iterator[None
         yield
     finally:
         over.set()
-        thread.join(1)
+        if thread.is_alive():  # Ctrl+C can come before it starts
+            thread.join(1)
         with contextlib.suppress(termios.error):
             termios.tcsetattr(terminal, termios.TCSAFLUSH, before)
 
