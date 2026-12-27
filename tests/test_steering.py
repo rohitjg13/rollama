@@ -113,6 +113,16 @@ def test_the_gripper(hand: Hand) -> None:
     assert hand.controller.sent.gripper == 1
 
 
+@pytest.mark.parametrize("arm", ["so101", "panda"])  # their first joints count in opposite ways
+def test_the_right_arrow_key_turns_the_arm_to_the_right(arm: str) -> None:
+    robot = library.arm(arm)
+    steering = Steering(robot, clock=lambda: 0)
+    steering.press(RIGHT)
+    there = steering.step(JointTargets(robot.home, 0)).joints
+    kinematics = Kinematics(robot)
+    assert kinematics.tool(there).position[1] < kinematics.tool(robot.home).position[1]
+
+
 def test_choosing_a_joint() -> None:
     steering = Steering(library.arm("so101"))
     chosen = []

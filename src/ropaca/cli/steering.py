@@ -37,7 +37,7 @@ class Steering:
         self.joint = 0
         self.over = self.home = self.resting = False
         self._count, self._clock = len(robot.joints), clock
-        self._fastest = robot.max_speed * SPEED * TICK
+        self._fastest = robot.max_speed * SPEED * TICK * _ways(robot)
         self._brakes = robot.max_accel * TICK**2 / 2
         self._grip = TICK / robot.profile.gripper.seconds_to_close / 2
         self._pressed = ("", -math.inf)
@@ -75,6 +75,16 @@ class Steering:
         return JointTargets(sent.joints + step, min(max(gripper, 0.0), 1.0))
 
 
+def _ways(robot: Robot) -> Array:
+    """1 for each joint, or -1 if the right arrow key would swing the hand to the left."""
+    kinematics, home = Kinematics(robot), robot.home
+    here = np.array(kinematics.tool(home).position)
+    nudges = 0.01 * np.eye(len(home))
+    moves = np.array([kinematics.tool(home + nudge).position - here for nudge in nudges])
+    swings = np.argmax(np.abs(moves), axis=1) == 1
+    return np.where(swings & (moves[:, 1] > 0), -1.0, 1.0)
+
+
 def control(
     robot: Robot,
     config: own.Config | None,
@@ -83,14 +93,15 @@ def control(
 ) -> None:
     """`config` is None for a simulated arm, and `show` is for people who want to watch that."""
     names = [joint.name.replace("_", " ") for joint in robot.profile.joints]
-    steering, line = Steering(robot), _Line()
     backend: Backend
     watching: contextlib.AbstractContextManager[object] = contextlib.nullcontext()
     if config:
-        backend, _ = real.ready(robot, config)
+        mine = real.mine(robot, config)
+        robot, backend = mine.robot, mine.backend
     else:
         backend = simulation = Simulation(robot, ())
         watching = show(simulation)
+    steering, line = Steering(robot), _Line()
     typer.echo(_help(names, robot, config))
     if config:
         real.ask_to_begin()
