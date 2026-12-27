@@ -126,6 +126,20 @@ switched on outside its limits jumps back inside, and no stop can prevent that. 
 limits still have room for what it knows about the arm, and are narrower than those of a new servo. Whoever uses
 both programs with one arm has to run `ropaca setup` again after LeRobot has calibrated it.
 
+**The board of a homemade arm has its own rules, and they are tested on a computer.** A hobby servo does whatever the last pulse
+says. So the board has to stop by itself when the computer crashes or the cable breaks. All of that is in one C++ class without
+any of the chip's functions. The tests load it into Python and do things to it that nobody should try with a real arm.
+In the first version, a pause on the board would have made a servo jump, and these tests found it. The finished program also
+runs in CI in an emulated ESP32. It is untested on hardware.
+
+**ropaca comes with the finished firmware.** Building it needs 3 GB of tools, and nobody who just wants to move an arm should
+have to install those. The file has 214 kB. CI builds it again from the source and compares every byte, so nobody has to
+take our word for what is in it.
+
+**The flash tool stays outside.** Espressif's `esptool` puts programs on their chips, and it has the GPL as its licence. ropaca
+is under Apache-2.0. So ropaca doesn't contain or import it. It is an extra that you install on purpose, `ropaca[flash]`, and
+ropaca starts it as a program of its own.
+
 **Setup goes through in one piece.** We had planned that it could be interrupted and continued. But each of its
 steps needs the ones before it, somebody may have moved the arm meanwhile, and all of it takes ten minutes. The
 camera and the first movement are commands of their own, because many people have no camera, and because each of

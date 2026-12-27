@@ -424,6 +424,14 @@ def setup(arm: str | None, *, port: str | None) -> None:
         wizard.setup(name, robot, port)
 
 
+def flash(port: str | None, *, yes: bool) -> None:
+    from ropaca.cli import flashing
+
+    if not yes:
+        _needs_a_keyboard()
+    flashing.flash(port, yes=yes)
+
+
 def calibrate(role: str, *, sheet: Paper | None) -> None:
     from ropaca.cli import calibrating
 

@@ -82,6 +82,23 @@ The computer checks every movement. The board also checks, in case the computer 
 | 10 | It has stopped. Send `ENABLE` with 255 to go on |
 | 11 | The PCA9685 doesn't answer, so a servo on it can't be switched on or off |
 
+## Building it
+
+`ropaca flash` needs no compiler, because ropaca comes with the finished file, `src/ropaca/firmware/esp32.bin`. After a change
+to the firmware, build it again:
+
+```
+uv run scripts/build_firmware.py
+```
+
+The first time, this fetches Espressif's compiler and libraries through PlatformIO, about 3 GB. CI builds it too and fails
+if it gets another file.
+
+The part that decides anything, [lib/board](../firmware/lib/board), is plain C++ without any of Espressif's functions. So the
+tests can run it on your computer, and don't have to wait for a chip. Two more tests start the finished file in
+[Espressif's emulator](https://github.com/espressif/qemu/releases), if `ROPACA_EMULATOR` says where that is. No test can say
+whether a real board, a real PCA9685 or a real servo behaves the same way.
+
 ## Examples
 
 [messages.json](../firmware/messages.json) has one of each kind, with its bytes. The tests of both sides, the Python and

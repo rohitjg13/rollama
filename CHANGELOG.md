@@ -16,6 +16,11 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ropaca replay --clip` makes a clip of a run, as a PNG that moves in browsers and on GitHub.
 - If a robot skill has options, you can now agree to several choices with `ropaca skill scene --approve`, and each of
   them gets final tests of its own. Adding results to the README no longer counts as a change to the robot skill.
+- The first part of homemade arms: a program for an ESP32 board that moves hobby servos, and `ropaca flash` to put it on the
+  board. It stops the arm by itself if the computer goes silent. You can't set up such an arm yet. All of this is **untested on
+  hardware**.
+- `ropaca stop` now also works in the very first instant of a run. Before, it could say that nothing reacted, and the arm
+  moved all the same.
 - `object_lifted` now needs `object:`, so that it is clear what has to be in the hand. **If your robot skill uses this
   check, add that line to its `skill.yaml`.**
 - What a simulated hand holds no longer slides through its fingers. All success rates were measured again.

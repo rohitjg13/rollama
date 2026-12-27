@@ -23,6 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 camera = ["opencv-python-headless>=5.1"] # for real ones: the simulator draws its own pictures
+flash = ["esptool>=5.4,<6"] # GPL, so ropaca starts it as a program of its own and never imports it
 
 [project.scripts]
 ropaca = "ropaca.cli:main"

@@ -1,7 +1,7 @@
 # Third-party material
 
-ropaca is licensed under [Apache-2.0](LICENSE). This page lists every robot model, mesh, font, dataset
-and set of weights in this repository that comes from someone else, with its source, exact revision,
+ropaca is licensed under [Apache-2.0](LICENSE). This page lists every robot model, mesh, font, dataset,
+program and set of weights in this repository that comes from someone else, with its source, exact revision,
 licence and what we changed.
 
 None of these projects endorses ropaca.
@@ -91,6 +91,23 @@ None of these projects endorses ropaca.
 - **Our changes:** We made one URDF file from the maker's templates and added where the meshes are. The small
   propeller on the gripper's motor doesn't turn, the arm is plain grey, and settings that only ROS reads are
   left out. Links, limits, masses and the other joints are the same.
+
+## Parts of the firmware
+
+- **Files:** [`src/ropaca/firmware/esp32.bin`](src/ropaca/firmware/esp32.bin), the program that `ropaca flash` puts on
+  an ESP32. Our own part of it is in [`firmware`](firmware).
+- **Source:** [ESP-IDF](https://github.com/espressif/esp-idf/tree/v6.1.1) 6.1.1 with the FreeRTOS kernel, Mbed TLS and the
+  TLSF memory allocator, and [Picolibc](https://github.com/picolibc/picolibc) from Espressif's compiler, version
+  15.2.0_20251204
+- **Credit:** Espressif Systems, Amazon.com, Cadence Design Systems, Keith Packard and the authors of Newlib, and everybody
+  named in the file below
+- **Licence:** Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause and similar short ones. All notices are in
+  [`LICENSE-esp32.txt`](src/ropaca/firmware/LICENSE-esp32.txt). The compiler added small parts of libgcc and libstdc++, under
+  the GCC Runtime Library Exception.
+- **Our changes:** None. We only chose [settings](firmware/sdkconfig.defaults).
+
+The tool that puts it on a board, Espressif's [esptool](https://github.com/espressif/esptool), is under GPL-2.0-or-later. It
+isn't in this repository. If you ask for `ropaca[flash]`, your installer gets it, and ropaca starts it as a program of its own.
 
 Python packages that ropaca depends on aren't listed. They aren't part of ropaca, and your installer
 downloads them from their own publishers.

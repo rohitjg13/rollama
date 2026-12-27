@@ -63,7 +63,7 @@ hand first.
 def setup(name: str, robot: Robot, port: str | None) -> None:
     typer.echo(BEFORE.format(name=f"an arm of the type {robot.profile.display_name}"))
     keys.ask("Press Enter once all of that is done.")
-    port = port or _port()
+    port = port or choose_port("arm")
     fitting = Fitting(robot, port)
     try:
         _find_servos(fitting)
@@ -110,17 +110,17 @@ def save(fitting: Fitting, encoders: Encoders, ends: Mapping[str, tuple[float, f
 # --- The steps --------------------------------------------------------------------------------
 
 
-def _port() -> str:
+def choose_port(what: str) -> str:
     while not (found := ports()):
         keys.ask(
-            "\nNo arm is plugged in. Connect its USB cable, and press Enter. Some cables only "
+            f"\nNo {what} is plugged in. Connect its USB cable, and press Enter. Some cables only "
             "charge, so\ntry another one if nothing changes. Ctrl+C ends this."
         )
     names = list(found)
     if len(names) == 1:
         typer.echo(f"\nSomething is plugged in at {names[0]}.")
         return names[0]
-    typer.echo("\nSeveral things are plugged in. Which one is the arm?\n")
+    typer.echo(f"\nSeveral things are plugged in. Which one is the {what}?\n")
     for i, name in enumerate(names, 1):
         typer.echo(f"  {i}  {name}  {found[name]}")
     typer.echo("\nIf you don't know, unplug it, and see which one is missing next time.")

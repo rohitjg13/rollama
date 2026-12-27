@@ -10,7 +10,7 @@ from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "finetune", "flash", "profile", "publish", "pull", "record",
+    "finetune", "profile", "publish", "pull", "record",
     "report", "rm", "search", "show", "submit", "update",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
@@ -180,6 +180,21 @@ def setup(
     from ropaca.cli import commands
 
     commands.setup(arm, port=port)
+
+
+@app.command()
+def flash(
+    port: Annotated[
+        str | None, typer.Option(help="Where the board is plugged in, if that isn't found.")
+    ] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Don't ask before replacing its program.")] = (
+        False
+    ),
+) -> None:
+    """Put our program on the board of a homemade arm. Nothing moves."""
+    from ropaca.cli import commands
+
+    commands.flash(port, yes=yes)
 
 
 @app.command()

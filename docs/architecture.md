@@ -15,7 +15,7 @@ It describes the whole design, and only part of that exists:
 | Runtime, which runs a robot skill and records what happens | Built |
 | `run`, `check`, `list`, `test`, `logs`, `replay`, `demo` | Built |
 | `setup`, `calibrate`, `control`, `stop`, `doctor`, and runs on arms with smart servos | Built, untested on hardware |
-| The driver for homemade arms and what runs on their board | Built, untested on hardware |
+| `flash`, the firmware for homemade arms, and the driver for it | Built, untested on hardware |
 | Setting up a homemade arm, learned robot skills, registry | Planned |
 
 ## The core rule

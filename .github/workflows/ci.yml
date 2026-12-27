@@ -74,3 +74,34 @@ jobs:
           size=$(du -sm clean | cut -f1)
           echo "$size MB"
           [ "$size" -lt 300 ]
+
+  firmware:
+    name: Firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EMULATOR: qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-linux-gnu.tar.xz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/platformio.ini', 'scripts/build_firmware.py') }}
+      - run: uv sync --locked
+      - name: It builds, and ropaca has exactly this file
+        run: uv run scripts/build_firmware.py --check
+      - name: Fetch Espressif's emulator
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends libgcrypt20 libglib2.0-0 libpixman-1-0 libsdl2-2.0-0 libslirp0
+          curl -fsSLO "https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/$EMULATOR"
+          echo "fbc3bffa9fa71192847969a627a584aabe2e86d85bed4902a096ff06c2b8a815  $EMULATOR" | sha256sum --check
+          mkdir emulator
+          tar -xf "$EMULATOR" -C emulator
+      - name: The file keeps its promises in an emulated ESP32
+        env:
+          ROPACA_EMULATOR: emulator/qemu/bin/qemu-system-xtensa
+        run: uv run pytest -ra tests/test_emulator.py
