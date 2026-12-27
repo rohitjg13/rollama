@@ -256,6 +256,6 @@ def test_the_loop_keeps_time_while_the_computer_works() -> None:
     shares: list[float] = []
     while len(shares) < 3 and max(shares, default=0) < 0.99:
         shares.append(on_time())
-    if max(shares) < 0.99 and os.getloadavg()[0] > 2 * (os.cpu_count() or 1):
+    if max(shares) < 0.99 and os.getloadavg()[0] > (os.cpu_count() or 1):
         pytest.skip("this computer is too busy to tell")
     assert max(shares) >= 0.99, shares

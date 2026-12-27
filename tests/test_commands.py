@@ -252,7 +252,7 @@ def test_a_second_ctrl_c_ends_a_test_whose_helpers_do_not_react() -> None:
     for helper in subprocess.check_output(find, text=True).split():
         os.kill(int(helper), signal.SIGSTOP)
     process.send_signal(signal.SIGINT)
-    time.sleep(AGAIN + 0.1)
+    time.sleep(AGAIN + 1)  # a busy computer may notice the first one late
     assert process.poll() is None
     process.send_signal(signal.SIGINT)
     rest, _ = process.communicate(timeout=10)

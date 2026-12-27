@@ -72,6 +72,7 @@ def plugged_in(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, ServoArm]
     import tty
 
     monkeypatch.setattr(bus, "BAUD", 115200)  # macOS refuses more for a port that isn't real
+    monkeypatch.setattr(bus, "PATIENCE", 0.2)  # this fake arm shares a busy computer with others
     ours, theirs = pty.openpty()
     tty.setraw(theirs)
     arm = ServoArm.of(library.arm("so101"), RealClock())
