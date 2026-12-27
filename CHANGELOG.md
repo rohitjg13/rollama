@@ -5,6 +5,7 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 ## Not released yet
 
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
+- With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
 
 ## 0.4.5, 28 December 2026
 

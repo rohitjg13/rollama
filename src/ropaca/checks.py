@@ -97,7 +97,8 @@ def judge(
         case ObjectLifted():
             return _lifted(known, thing(success.object))
         case ObjectInArea():
-            why = _in_area(known, {thing(name): area for name, area in success.areas.items()})
+            areas = {thing(name): area for name, area in success.areas.items()}
+            why = _in_area(known, areas, success.some_may_be_missing)
         case ObjectsStacked():
             why = _stacked(known, [thing(name) for name in success.order])
         case ObjectsInRow():
@@ -121,10 +122,13 @@ def _lifted(known: Sequence[Known], wanted: Thing) -> Result:
     return Result(success=False, message=f"The {wanted} is still on the table.")
 
 
-def _in_area(known: Sequence[Known], areas: Mapping[Thing, Area]) -> str:
+def _in_area(known: Sequence[Known], areas: Mapping[Thing, Area], some_may_be_missing: bool) -> str:
+    # `known` has everything that was there at the start, so nothing can go missing on the way.
+    if some_may_be_missing and not any(each.thing in areas for each in known):
+        return "None of the things to look for was there."
     for thing, area in areas.items():
         mine = [each for each in known if each.thing == thing]
-        if not mine:
+        if not mine and not some_may_be_missing:
             return f"There is no {thing} on the table."
         for each in mine:
             if each.touched:
@@ -231,10 +235,13 @@ def meaning(success: Success, params: Mapping[str, ParamValue]) -> str:
         case ObjectLifted():
             return f"the arm holds {the(success.object)} up"
         case ObjectInArea():
-            return " and ".join(
+            every = " and ".join(
                 f"every {meant(name, params)} lies completely in the area {_measured(area)}"
                 for name, area in success.areas.items()
             )
+            if success.some_may_be_missing:
+                every += ". Some of these may be missing from the start, but not all"
+            return every
         case ObjectsStacked():
             return f"there is a stack of {listed(success.order, 'and then')}, from the bottom up"
         case ObjectsInRow():

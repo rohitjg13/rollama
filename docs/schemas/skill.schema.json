@@ -827,6 +827,12 @@
           },
           "title": "Areas",
           "type": "object"
+        },
+        "some_may_be_missing": {
+          "default": false,
+          "description": "Whether it is fine if some of them, but not all, aren't there when the run begins.",
+          "title": "Some May Be Missing",
+          "type": "boolean"
         }
       },
       "required": [

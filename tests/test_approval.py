@@ -100,6 +100,12 @@ def test_new_files_and_other_options_are_changes_too(mine: Path) -> None:
             {"within_mm": 2},
             "90aeec8e9062300586c5052729706ea5f92d639da185c55e05fbad45b7050fab",
         ),
+        (
+            "{check: object_in_area, areas: {red cube: {x_mm: [150, 250], y_mm: [50, 150]}}, "
+            "timeout_s: 9}",
+            {"some_may_be_missing": True},
+            "1eb323283dd48d94f0ecc89afbfaffb8c812d31c17185f6700cbf54fcbcec419",
+        ),
     ],
 )
 def test_what_someone_agreed_to_before_a_check_could_do_more_still_holds(

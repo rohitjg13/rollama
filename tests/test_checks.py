@@ -39,6 +39,7 @@ areas:
   blue cube: {x_mm: [0, 600], y_mm: [-600, 0]}
 timeout_s: 90
 """
+WHATEVER_IS_THERE = ON_ITS_SIDE + "some_may_be_missing: true"
 STACK = "{check: objects_stacked, order: [blue cube, red cube], timeout_s: 90}"
 TOWER = "{check: objects_stacked, order: [red cube, red cube, red cube], timeout_s: 90}"
 ROW = "{check: objects_in_row, objects: [red cube, green cube, blue cube], timeout_s: 90}"
@@ -93,6 +94,13 @@ THREE = [cube("red", 0.2, 0), cube("green", 0.2, 0.05), cube("blue", 0.2, -0.06)
         (ON_ITS_SIDE, [RED, cube("red", 0.2, 0.01), BLUE], False),  # on the line
         (ON_ITS_SIDE, [RED, BLUE, cube("blue", 0.25, 0.1)], False),
         (ON_ITS_SIDE, [RED, cube("blue", 0.2, -0.1, UP), BLUE], False),
+        (ON_ITS_SIDE, [BLUE], False),
+        (WHATEVER_IS_THERE, [RED, BLUE], True),
+        (WHATEVER_IS_THERE, [BLUE], True),
+        (WHATEVER_IS_THERE, [cube("blue", 0.2, 0.1)], False),
+        (WHATEVER_IS_THERE, [cube("red", 0.2, 0.1, -0.5), BLUE], False),  # it fell off the table
+        (WHATEVER_IS_THERE, [cube("green", 0.2, 0.1)], False),
+        (WHATEVER_IS_THERE, [], False),
         (STACK, [cube("red", 0.2, 0.1, UP), cube("blue", 0.205, 0.1)], True),
         (STACK, [cube("blue", 0.2, 0.1, UP), cube("red", 0.205, 0.1)], False),
         (STACK, [cube("red", 0.2, 0.1, UP), cube("blue", 0.215, 0.1)], False),
@@ -250,6 +258,12 @@ def test_the_user_names_the_thing() -> None:
             IN_THE_SQUARE.replace("[50, 150]", "[-50, 100]"),
             "every red cube lies completely in the area 15 to 25 cm in front of the middle of the "
             "arm's base, and from 5 cm to its right to 10 cm to its left",
+        ),
+        (
+            IN_THE_SQUARE + "some_may_be_missing: true",
+            "every red cube lies completely in the area 15 to 25 cm in front of the middle of the "
+            "arm's base, and 5 to 15 cm to its left. Some of these may be missing from the start, "
+            "but not all",
         ),
         (STACK, "there is a stack of the blue cube, and then the red cube, from the bottom up"),
         (

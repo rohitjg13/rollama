@@ -305,6 +305,13 @@ class ObjectInArea(_Success):
 
     check: Literal["object_in_area"]
     areas: Annotated[dict[Described, Area], Field(min_length=1)]
+    some_may_be_missing: Annotated[
+        bool,
+        Field(
+            description="Whether it is fine if some of them, but not all, aren't there when the "
+            "run begins."
+        ),
+    ] = False
 
 
 class ObjectsStacked(_Success):

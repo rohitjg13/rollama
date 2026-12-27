@@ -22,7 +22,7 @@ from ropaca.schemas import Skill
 FREE = ("skill.py", "skill.yaml", *library.ABOUT)
 # These are newer than the first approvals. They count only if they are in the manifest, so that
 # what someone agreed to before still holds.
-NEWER = {"within_mm"}
+NEWER = {"some_may_be_missing", "within_mm"}
 
 
 class Approval(Message):

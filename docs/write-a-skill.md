@@ -228,6 +228,10 @@ success:
   timeout_s: 60
 ```
 
+If one of these things isn't there, the run failed. For a robot skill that sorts whatever it finds, add
+`some_may_be_missing: true` beside `areas`. Then only what was there at the start counts, and there has to be at least
+one of them. Something that falls off the table on the way is still a failure.
+
 A drawing is a list of lines, and each line goes through points in the same millimetres. If there are several drawings,
 `drawing` says which one is right, for example the one that the user asked for:
 
