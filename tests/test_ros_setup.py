@@ -2,6 +2,7 @@
 bridge's server and the connection to it are real."""
 
 import runpy
+import shutil
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -118,6 +119,13 @@ def test_an_arm_that_ros_only_simulates_never_counts_as_real(
     program.type("go\n")
     assert program.ends(60) == 0, program.shown
     assert recorder.load(1).simulated
+
+    again = start("setup")
+    again.until("Setting up an arm that runs in ROS 2")
+    again.type("\x03")
+    assert again.ends() != 0
+    shutil.rmtree(library.own_arms() / "lab-arm")
+    start("setup").until("Which arm do you have?")
 
 
 def test_nobody_agrees_to_what_came_out(ros: FakeRos, start: Callable[..., Terminal]) -> None:

@@ -423,7 +423,8 @@ def doctor(*, json: bool) -> None:
 
 
 def setup(arm: str | None, *, port: str | None) -> None:
-    if arm is None and _config() is None:
+    config = _config()
+    if arm is None and (config is None or _is_gone(config.arm)):
         _needs_a_keyboard()
         typer.echo(WHICH_ARM)
         arm = {"1": USUAL, "2": HOMEMADE, "3": IN_ROS}[wizard.choose("Which one?", ["1", "2", "3"])]
@@ -431,7 +432,7 @@ def setup(arm: str | None, *, port: str | None) -> None:
     if name == HOMEMADE:
         _setup_homemade(None, None, port)
         return
-    if name == IN_ROS:
+    if name == IN_ROS or _arm(name).profile.controller.backend == "ros2":
         from ropaca.cli import ros_setup
 
         _needs_a_keyboard()
@@ -659,6 +660,16 @@ def _which(arm: str | None) -> str:
         return library.arm_name(arm)
     config = _config()
     return config.arm if config else USUAL
+
+
+def _is_gone(name: str) -> bool:
+    try:
+        library.arm(name)
+    except NotFound:
+        return True
+    except FileError:  # it is there, and whoever reads it next explains what is wrong
+        return False
+    return False
 
 
 def _arm(name: str) -> Robot:
