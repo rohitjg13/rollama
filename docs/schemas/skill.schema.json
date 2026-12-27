@@ -62,12 +62,23 @@
           "maximum": 50,
           "title": "Rate Hz",
           "type": "number"
+        },
+        "seconds": {
+          "description": "How long the policy moves the arm. It can't say itself that it is done.",
+          "examples": [
+            15
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Seconds",
+          "type": "number"
         }
       },
       "required": [
         "space",
         "mode",
-        "rate_hz"
+        "rate_hz",
+        "seconds"
       ],
       "title": "Action",
       "type": "object"
@@ -758,7 +769,7 @@
           "type": "object"
         },
         "state": {
-          "description": "The joints in the policy's input, in order.",
+          "description": "The joints and `gripper` in the policy's input, in order.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -779,7 +790,7 @@
       "additionalProperties": false,
       "properties": {
         "action": {
-          "description": "The joints in the policy's output, in order.",
+          "description": "The joints and `gripper` in the policy's output, in order.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -1113,12 +1124,12 @@
           "type": "string"
         },
         "weights": {
-          "description": "`owner/repository@` and a full commit hash on Hugging Face.",
+          "description": "`owner/repository@` and a full commit hash on Hugging Face, or a folder inside the skill, such as `./weights`.",
           "title": "Weights",
           "type": "string"
         },
         "joint_units": {
-          "description": "`percent` is -100 to 100 over each joint's range, as in older datasets.",
+          "description": "`percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it.",
           "enum": [
             "degrees",
             "radians",
@@ -1408,6 +1419,11 @@
           "title": "Episodes",
           "type": "integer"
         },
+        "simulated": {
+          "description": "Whether all its pictures came from a simulation.",
+          "title": "Simulated",
+          "type": "boolean"
+        },
         "reference_images": {
           "default": {},
           "patternProperties": {
@@ -1425,7 +1441,8 @@
       },
       "required": [
         "arms",
-        "episodes"
+        "episodes",
+        "simulated"
       ],
       "title": "TrainedOn",
       "type": "object"

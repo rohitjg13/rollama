@@ -97,10 +97,18 @@ success:
   timeout_s: 30
 """
 
+PARAMS = """\
+params:
+  object: {type: string, required: true, help: "What to pick up"}
+  speed: {type: number, default: 0.5, min: 0.1, max: 1.0, help: "How fast to move"}
+"""
+
 LEARNED = (
     SKILL_FILE.replace("kind: coded", "kind: learned")
+    .replace(PARAMS, "")
+    .replace("{object}", "red cube")
     + f"""\
-action: {{space: joint, mode: absolute, rate_hz: 30}}
+action: {{space: joint, mode: absolute, rate_hz: 30, seconds: 15}}
 model:
   runtime: lerobot
   policy: act
@@ -114,6 +122,7 @@ model:
 trained_on:
   arms: [so101]
   episodes: 50
+  simulated: true
   reference_images: {{front: reference_front.jpg}}
 finetune: {{supported: true, suggested_demos: 50}}
 """
@@ -233,6 +242,12 @@ def test_skill_mistakes_are_explained(
         ("space: joint,", "space: ee,", "needs a frame"),
         ("  joint_units: degrees\n", "", "`joint_units` is missing"),
         ("space: joint,", "space: joint, frame: base,", "no frame or rotation"),
+        ("someone/pick-cube@", "./../weights@", "points outside this folder"),
+        (", seconds: 15", "", "`seconds` is missing"),
+        ("  simulated: true\n", "", "`simulated` is missing"),
+        ("timeout_s: 30", "timeout_s: 15", "Make `timeout_s` at least 20."),
+        ("{front: observation", "{wrist: observation", "sees through the wrist camera"),
+        ("kind: learned\n", f"kind: learned\n{PARAMS}", "never hears of any options"),
     ],
 )
 def test_learned_skill_mistakes_are_explained(

@@ -114,9 +114,9 @@ def test_a_computer_that_is_too_small_is_refused(sketch: Robot) -> None:
     assert {check.name for check in checks if not check.ok} == {"memory", "gpu"}
 
 
-def test_a_learned_skill_is_refused_for_now(sketch: Robot, tmp_path: Path) -> None:
+def test_a_learned_skill_is_refused_on_an_arm_it_never_saw(sketch: Robot, tmp_path: Path) -> None:
     (tmp_path / "skill.yaml").write_text(LEARNED)
     (tmp_path / "scene.py").touch()
     _, wants = library.skill(str(tmp_path))
     missing = [check for check in compare(wants, planner_for(sketch, wants)) if not check.ok]
-    assert "those can't run yet" in {check.name: check.text for check in missing}["model"]
+    assert "learned on so101 only" in {check.name: check.text for check in missing}["model"]

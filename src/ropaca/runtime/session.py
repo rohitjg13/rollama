@@ -1,7 +1,9 @@
 """One run of a skill. It answers what the skill asks for, and judges how the run went."""
 
 import contextlib
+import itertools
 import math
+from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
@@ -9,16 +11,18 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ropaca import checks, frames, objects, perception, protocol
+from ropaca.adapter import Adapter
 from ropaca.kinematics import Motion, plan
 from ropaca.objects import Thing
 from ropaca.protocol import ParamValue, Pose, Refused, Result, Target
 from ropaca.runtime.controller import Controller
 from ropaca.runtime.planner import Held, Planner
 from ropaca.runtime.story import tell
-from ropaca.schemas import Skill
+from ropaca.runtime.worker import WorkerFailed
+from ropaca.schemas import LearnedSkill, Skill
 from ropaca.schemas.skill import Completed, FailureCode, ObjectLifted
 from ropaca.sim import Simulation
-from ropaca.types import TICK, Array, Camera, View
+from ropaca.types import TICK, Array, Camera, JointTargets, View
 
 # A picture older than this says nothing about where things are now.
 STALE = 0.5
@@ -45,6 +49,9 @@ CLOSE_ENOUGH = 0.004
 
 # How long the fingers stay down on something that they press.
 PRESSING = 0.2
+
+# Radians. An arm that is told to go less far than this in a tick is told to stand still.
+NOTHING = 1e-6
 
 
 class Session:
@@ -86,9 +93,19 @@ class Session:
         self._held: Held | None = None
         self._has_held = False
         self._verdict: Result | None = None
+        # For a learned skill: where its policy wants the arm now, and when its time is up.
+        self._adapter = (
+            Adapter(skill, self._robot, speed) if isinstance(skill, LearnedSkill) else None
+        )
+        self._aim: JointTargets | None = None
+        self._until: float | None = None
 
     def handle(self, request: protocol.Request[Any]) -> Any:
-        """The answer to a request. Raises Refused if it can't be done."""
+        """The answer to a request. Raises Refused if it can't be done, and WorkerFailed if the run
+        makes no sense any more."""
+        if isinstance(request, protocol.Act):
+            return self._act(request)
+        self._rest()
         before = self._planner.kinematics.tool(self._controller.state.joints).position
         try:
             self._controller.wait(TICK)  # so that a skill that asks for ever runs out of time
@@ -142,6 +159,63 @@ class Session:
     def _joints(self) -> Array:
         """Where the arm was last told to be. Movements start here, so that they never jump."""
         return self._controller.sent.joints
+
+    # --- What a policy asks for ---
+
+    def _act(self, act: protocol.Act) -> protocol.Observation | None:
+        """Only here, a worker says what single joints should do. It gets no names for them."""
+        if self._adapter is None or not isinstance(self._skill, LearnedSkill):
+            raise Refused("hardware_fault", "Only a learned skill can say what each joint does.")
+        controller, now = self._controller, self._controller.state.time
+        if self._until is None:
+            self._until = now + self._skill.action.seconds / self._speed
+        # Where the last actions ended. The arm itself may still be on its way there.
+        start = self._aim = self._aim or controller.sent
+        most = max(1, round((self._until - now) / TICK))
+        try:
+            way = deque(itertools.islice(self._adapter.way(act.actions, start), most))
+        except ValueError as error:
+            raise WorkerFailed(str(error)) from None
+        way = way or deque([start])
+
+        def step(sent: JointTargets) -> JointTargets:
+            # The control thread goes on calling this while the policy thinks. Then the arm holds.
+            if way:
+                self._aim = way.popleft()
+            return self._aim or sent
+
+        controller.steer(step, lambda: bool(way))
+        if controller.state.time >= self._until - TICK / 2:
+            return None
+        views = {role: self._look(role).image for role in self._skill.model.inputs.images}
+        if views:
+            self._share(np.concatenate([image.ravel() for image in views.values()]))
+        return protocol.Observation(
+            state=self._adapter.state(controller.state),
+            images={role: _shape(image) for role, image in views.items()},
+        )
+
+    def _rest(self) -> None:
+        """A policy leaves the arm in the middle of a movement, and all else begins with one that
+        stands still."""
+        if self._aim is None:
+            return
+        self._aim, hold, before = None, self._controller.sent, None
+
+        def moving() -> bool:
+            nonlocal before
+            before, last = self._controller.sent, before
+            return last is None or any(
+                np.abs(each.joints - hold.joints).max() > NOTHING for each in (last, before)
+            )
+
+        self._controller.steer(lambda sent: hold, moving)
+
+    def sum_up(self) -> None:
+        """What to know about a policy that would otherwise look better than it is."""
+        if self._adapter and (times := self._adapter.too_fast):
+            how_often = "once" if times == 1 else f"{times} times"
+            self._say(f"The model asked for a faster movement than this arm may do, {how_often}.")
 
     # --- Seeing ---
 
@@ -258,6 +332,7 @@ class Session:
         raise Refused("collision_risk", f"The arm can't go there safely, because {why}.")
 
     def go_home(self, speed: float) -> None:
+        self._rest()
         self._go(self._ways(self._robot.home), speed)
 
     # --- Longer steps ---
@@ -382,6 +457,7 @@ class Session:
         a skill must not be able to ask, try something else and ask again.
         """
         if self._verdict is None:
+            self._rest()
             self._verdict = self._judge()
         return self._verdict
 
@@ -422,6 +498,11 @@ class Session:
         return checks.judge(
             self._skill.success, self._params, known, touched, pressed, simulation.drawn
         )
+
+
+def _shape(image: NDArray[np.uint8]) -> tuple[int, int, int]:
+    height, width, channels = image.shape
+    return height, width, channels
 
 
 def _find_without_looking(simulation: Simulation, thing: Thing) -> tuple[Target, ...]:

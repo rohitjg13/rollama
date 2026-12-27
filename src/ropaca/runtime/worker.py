@@ -19,6 +19,7 @@ import numpy as np
 from numpy.typing import NDArray
 from pydantic import ValidationError
 
+import ropaca
 from ropaca import APP_NAME, protocol
 from ropaca.protocol import Refused
 
@@ -26,7 +27,12 @@ from ropaca.protocol import Refused
 LOOK_UP = 0.02
 
 type Handler = Callable[[protocol.Request[Any]], Any]
-type AnyEnding = protocol.SceneBuilt | protocol.SkillFinished | protocol.Crashed
+type AnyEnding = (
+    protocol.SceneBuilt | protocol.PolicyReady | protocol.SkillFinished | protocol.Crashed
+)
+
+# Jobs that end in their own way. Every job can also be given up, or crash.
+ENDS_WITH = {protocol.BuildScene: protocol.SceneBuilt, protocol.LoadPolicy: protocol.PolicyReady}
 
 
 class WorkerFailed(Exception):
@@ -44,12 +50,14 @@ class Worker:
         # smaller at the wrong moment would end this whole process.
         self._picture = self._images.open("wb")
         self.output = Path(self._folder.name, "output.txt")
+        env = None if python == sys.executable else self._lend_ropaca()
         with self.output.open("wb") as output:
             self._process = subprocess.Popen(  # noqa: S603 - running the skill is the point
                 [python, "-m", "ropaca.worker", str(self._skill), str(self._images)],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=output,
+                env=env,
                 # Ctrl+C in a terminal goes to every process there. This one mustn't get it, because
                 # only the runtime decides how a run ends.
                 start_new_session=True,
@@ -64,6 +72,18 @@ class Worker:
         self._speaker = threading.Thread(target=self._speak, daemon=True)
         self._listener.start()
         self._speaker.start()
+
+    def _lend_ropaca(self) -> dict[str, str]:
+        """For a Python without ropaca: this very one, so that the two can't be different versions.
+        That Python needs its own copies of what ropaca depends on."""
+        folder = Path(self._folder.name, "lent")
+        about = folder / f"{APP_NAME}.dist-info/METADATA"
+        about.parent.mkdir(parents=True)
+        about.write_text(
+            f"Metadata-Version: 2.1\nName: {APP_NAME}\nVersion: {ropaca.__version__}\n"
+        )
+        (folder / "ropaca").symlink_to(Path(ropaca.__file__).parent, target_is_directory=True)
+        return {**os.environ, "PYTHONPATH": str(folder)}
 
     def _listen(self) -> None:
         message: dict[str, Any] | Exception | None
@@ -131,9 +151,9 @@ class Worker:
                 if time.monotonic() > deadline:
                     raise self._too_slow(patience) from None
 
-    def hello(self, patience: float = 20) -> None:
+    def hello(self, patience: float = 20, check: Callable[[], None] = lambda: None) -> None:
         """Wait until the process is ready."""
-        message = self._next(patience, lambda: None)
+        message = self._next(patience, check)
         if message != protocol.Hello(protocol=protocol.VERSION).model_dump():
             raise WorkerFailed(
                 f"The skill was installed with a different version of {APP_NAME}. Install it again."
@@ -141,7 +161,7 @@ class Worker:
 
     def do(
         self,
-        job: protocol.BuildScene | protocol.RunSkill,
+        job: protocol.Job,
         handle: Handler,
         patience: float = 30,
         check: Callable[[], None] = lambda: None,
@@ -154,15 +174,13 @@ class Worker:
         Raises Refused if the patience runs out, and WorkerFailed if the process breaks.
         """
         self._send(job, patience, check)
-        building = isinstance(job, protocol.BuildScene)
+        its_own = ENDS_WITH.get(type(job), protocol.SkillFinished)
         while True:
             message = self._next(patience, check)
             try:
                 if "done" in message:
                     ending = protocol.ENDING.validate_python(message)
-                    if isinstance(ending, protocol.Hello) or (
-                        isinstance(ending, protocol.SceneBuilt) and not building
-                    ):
+                    if not isinstance(ending, (its_own, protocol.SkillFinished, protocol.Crashed)):
                         raise WorkerFailed("The skill's process ended something else than its job.")
                     return ending
                 request = protocol.REQUEST.validate_python(message)

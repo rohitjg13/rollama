@@ -1,0 +1,51 @@
+"""Asks before a learned skill's large downloads. Nothing moves here."""
+
+import sys
+from pathlib import Path
+
+import typer
+
+from ropaca import APP_NAME, learned
+from ropaca.cli import keys, words
+from ropaca.runtime.worker import WorkerFailed
+from ropaca.schemas import LearnedSkill, Skill
+
+
+def get(folder: Path, skill: Skill, *, yes: bool) -> None:
+    """All that this skill needs to run, unless it is here already."""
+    if not isinstance(skill, LearnedSkill):
+        return
+    where = skill.model.weights
+    try:
+        if not learned.installed():
+            _ask(
+                f"\n{skill.name} is a neural network. To run it, {APP_NAME} needs LeRobot and "
+                "PyTorch, once, in a folder\nof their own. That is a download of about "
+                f"{learned.size()}, and takes several times as much space on the disk.",
+                yes,
+            )
+            learned.install()
+        try:
+            learned.weights(folder, where)
+        except WorkerFailed as error:
+            if where.startswith("./"):
+                raise words.stop(str(error), words.WRONG_USAGE) from None
+            megabytes = learned.weights_size(where) / 1e6
+            _ask(
+                f"\nThe model itself comes from {where.partition('@')[0]} on Hugging Face. That is "
+                f"a download of {megabytes:.0f} MB.",
+                yes,
+            )
+            learned.fetch(where)
+    except OSError as error:
+        raise words.stop(str(error), words.NETWORK) from None
+
+
+def _ask(what: str, yes: bool) -> None:
+    typer.echo(what, err=True)
+    if yes:
+        return
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise words.stop("Add --yes to agree to that.", words.WRONG_USAGE)
+    if keys.ask("Go on? [y/N]").strip().lower()[:1] != "y":
+        raise words.stop("Nothing was downloaded.", words.STOPPED)

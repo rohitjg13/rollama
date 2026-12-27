@@ -43,7 +43,7 @@ def _without_codes(text: str) -> str:
     return text
 
 
-def _inside_folder(path: str) -> str:
+def inside_folder(path: str) -> str:
     parts = PurePosixPath(path)
     if not path or parts.is_absolute() or ".." in parts.parts or "\\" in path or ":" in path:
         raise mistake(
@@ -58,7 +58,7 @@ Pair = Annotated[tuple[float, float], Strict(False)]
 Range = Annotated[Pair, AfterValidator(_ascending)]
 Triple = Annotated[tuple[float, float, float], Strict(False)]
 
-RelativePath = Annotated[str, AfterValidator(_inside_folder)]
+RelativePath = Annotated[str, AfterValidator(inside_folder)]
 Positive = Annotated[float, Field(gt=0)]
 Text = Annotated[str, Field(min_length=1), AfterValidator(_without_codes)]
 Slug = Annotated[

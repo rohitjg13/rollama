@@ -83,7 +83,7 @@ plugins = ["pydantic.mypy"]
 files = ["src", "tests", "deploy", "scripts", "experiments/skill-maker/judge.py"]
 
 [[tool.mypy.overrides]]
-module = ["mujoco.*", "PIL", "ropaca_ros.*"]
+module = ["mujoco.*", "PIL", "ropaca_ros.*", "torch.*", "lerobot.*"]
 ignore_missing_imports = true
 
 [dependency-groups]

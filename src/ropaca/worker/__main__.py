@@ -17,6 +17,7 @@ from numpy.typing import NDArray
 from pydantic import ValidationError
 
 from ropaca import protocol, sdk
+from ropaca.worker import policy
 
 
 class Stopped(BaseException):
@@ -28,6 +29,7 @@ class Runtime:
 
     def __init__(self, inbox: BinaryIO, outbox: BinaryIO, images: Path) -> None:
         self._inbox, self._outbox, self._images = inbox, outbox, images
+        self.policy: policy.Policy | None = None
 
     def ask[Answer](self, request: protocol.Request[Answer]) -> Answer:
         protocol.send(self._outbox, request)
@@ -42,9 +44,9 @@ class Runtime:
         value: Answer = protocol.answer_type(request).validate_python(answer.value)
         return value
 
-    def image(self, shape: tuple[int, int, int]) -> NDArray[np.uint8]:
+    def image(self, shape: tuple[int, int, int], at: int = 0) -> NDArray[np.uint8]:
         # A copy, because the next image is written to the same place.
-        return np.array(np.memmap(self._images, dtype=np.uint8, mode="r", shape=shape))
+        return np.array(np.memmap(self._images, dtype=np.uint8, mode="r", offset=at, shape=shape))
 
 
 def _load(folder: Path, file: str, kind: str) -> Callable[..., Any]:
@@ -70,7 +72,17 @@ def _hide(module: str) -> None:
     sys.modules[module] = None  # type: ignore[assignment]
 
 
-def _do(job: protocol.BuildScene | protocol.RunSkill, runtime: Runtime, folder: Path) -> Any:
+def _do(job: protocol.Job, runtime: Runtime, folder: Path) -> Any:
+    if isinstance(job, protocol.LoadPolicy):
+        runtime.policy, ready = policy.load(job)
+        return ready
+    if isinstance(job, protocol.RunPolicy):
+        if runtime.policy is None:
+            raise RuntimeError("No policy was loaded.")
+        try:
+            return protocol.SkillFinished(result=policy.run(runtime, runtime.policy))
+        except sdk.Refused as refused:
+            return _failed(refused)
     if isinstance(job, protocol.BuildScene):
         _hide("skill")
         world = sdk.World(runtime, job.seed)

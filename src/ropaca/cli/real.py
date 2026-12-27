@@ -25,7 +25,7 @@ from ropaca.runtime import remote
 from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options, Params
 from ropaca.safety import SafetyLayer
-from ropaca.schemas import FileError, Skill
+from ropaca.schemas import FileError, LearnedSkill, Skill
 from ropaca.schemas.profile import PwmServo
 from ropaca.serial_bus.fitting import Fitting
 from ropaca.types import Backend, Camera
@@ -34,6 +34,9 @@ from ropaca.types import Backend, Camera
 FIRST_SPEED = 0.25
 
 GO = "go"
+ONLY_SIMULATED = (
+    "This model has only ever seen simulated pictures. Expect it to fail on a real arm."
+)
 LIMP = "The arm is limp now. Lower it to the table."
 LET_GO = f"If the arm still holds its position, `{APP_NAME} stop --release` lets go of it."
 # Its board can't notice that, and goes on asking for the old positions.
@@ -329,11 +332,14 @@ def trials(skill: Skill, robot: Robot) -> Trials:
 def known(skill: Skill, robot: Robot) -> str:
     """What real arms have shown so far about this version of the skill."""
     name, tested, runs = robot.profile.display_name, trials(skill, robot), _here(skill, robot)
+    only = isinstance(skill, LearnedSkill) and skill.trained_on.simulated
+    pictures = f" {ONLY_SIMULATED}" if only else ""
     if tested.total:
-        return f"On a real {name}, it worked in {tested} trials."
+        return f"On a real {name}, it worked in {tested} trials.{pictures}"
+    pictures += " Untested on hardware." if only else ""
     worked = sum(bool(run.result and run.result.success) for run in runs)
     once = f" You have run it here, and it worked {worked} of {len(runs)} times." if runs else ""
-    return f"Nobody has tested it on a real {name}.{once}"
+    return f"Nobody has tested it on a real {name}.{once}{pictures}"
 
 
 def _here(skill: Skill, robot: Robot) -> list[Run]:

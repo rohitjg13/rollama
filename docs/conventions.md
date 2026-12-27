@@ -69,6 +69,10 @@ one builds on the one before.
 These are LeRobot's meanings. Watch out when reading other code: OpenPI says "delta" for what is called
 `relative` here, and a gamepad's `delta_x` in LeRobot is a movement of the gripper, not either of these.
 
+Joint angles start at the zero point of the arm's profile. LeRobot's own calibration puts 0 in the middle of each
+joint's range. So a policy that was trained with LeRobot's own driver for an arm would move that arm to wrong
+places in ropaca, although all names and units match. Only use policies whose examples came from ropaca.
+
 ## Images
 
 RGB, 8 bits a channel, height x width x channel. Every image carries the time it was captured, from a

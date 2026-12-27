@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ropaca import APP_NAME, __version__, library, protocol
+from ropaca import APP_NAME, __version__, learned, library, protocol
 from ropaca.kinematics import Kinematics
 from ropaca.objects import COLOURS
 from ropaca.protocol import (
@@ -33,7 +33,7 @@ from ropaca.runtime.session import Session
 from ropaca.runtime.story import where_things_are
 from ropaca.runtime.worker import Worker, WorkerFailed
 from ropaca.safety import Obstacles, SafetyLayer, SafetyStop
-from ropaca.schemas import Skill
+from ropaca.schemas import LearnedSkill, Skill
 from ropaca.schemas.skill import Region
 from ropaca.sim import Simulation
 from ropaca.types import Array, Backend, Camera, JointTargets, RobotState, ignore, now
@@ -48,6 +48,12 @@ TRIES = 300
 
 # Seconds that a skill has to set the table. Usually it needs less than one.
 LAYING = 30.0
+
+# Seconds that a learned skill's model has to get ready. PyTorch alone can take a while on a
+# computer that hasn't used it for some time.
+LOADING = 180.0
+# As people know them.
+DEVICES = {"cuda": "the NVIDIA GPU", "mps": "the Apple GPU", "cpu": "the processor"}
 
 # How long things get to come to rest before the skill begins, and how far they may move meanwhile.
 SETTLING, STAYS = 0.3, 0.005
@@ -109,10 +115,10 @@ def simulate(
 
     def attempt(ending: _Ending, recording: Recording, tell: Callable[[str], None]) -> None:
         # A process of its own for the scene, so that nothing in the skill's knows where things are.
-        with Worker(folder) as worker, Worker(folder) as scene:
+        with _worker(folder, skill) as worker, Worker(folder) as scene:
             scene.hello()
             ending.objects = _set_the_table(scene, planner, skill, params, options.seed, stop)
-            worker.hello()
+            _get_ready(worker, folder, skill, tell, stop)
             simulation = Simulation(robot, ending.objects, seed=options.seed)
             safety = SafetyLayer(simulation, robot, speed=options.speed, on_event=tell)
             try:
@@ -122,7 +128,7 @@ def simulate(
                     with Controller(
                         safety,
                         live=False,
-                        limit=skill.success.timeout_s,
+                        limit=skill.success.timeout_s / options.speed,
                         stop=stop,
                         on_tick=recording.tick,
                     ) as controller:
@@ -148,7 +154,8 @@ def simulate(
                             if where := where_things_are(ending.objects, simulation.truth()):
                                 recording.say(where)
 
-                        _let_it_try(ending, worker, session, controller, params, facts, look)
+                        job = _job(skill, params, facts)
+                        _let_it_try(ending, worker, job, session, controller, look)
                         safety.stop()
             finally:
                 safety.disconnect()
@@ -203,9 +210,9 @@ def perform(
         with (
             connected(backend, robot, options.speed, tell) as safety,
             reachable(safety),
-            Worker(folder) as worker,
+            _worker(folder, skill) as worker,
         ):
-            worker.hello()
+            _get_ready(worker, folder, skill, tell, stop)
             switch_on(safety, stop, tell)
             # Not written down, so that a replay can begin where the skill does.
             with moving(HOMING, lambda state, sent: None) as controller:
@@ -221,7 +228,8 @@ def perform(
             limit = skill.success.timeout_s / options.speed
             with moving(limit, recording.tick) as controller:
                 facts = _facts(planner, cameras, simulated=options.simulated)
-                _let_it_try(ending, worker, session(controller), controller, params, facts)
+                job = _job(skill, params, facts)
+                _let_it_try(ending, worker, job, session(controller), controller)
             safety.stop()
 
     run = _new_run(arm, robot, folder, skill, params, options, simulated=options.simulated)
@@ -377,17 +385,16 @@ def _readable(text: str) -> str:
 def _let_it_try(
     ending: _Ending,
     worker: Worker,
+    job: protocol.RunSkill | protocol.RunPolicy,
     session: Session,
     controller: Controller,
-    params: Params,
-    facts: RobotFacts,
     look: Callable[[], None] = lambda: None,
 ) -> None:
     """`look` is called when the skill has ended, before the arm goes home."""
     began, ending.tried = controller.state.time, True
-    job = protocol.RunSkill(params=dict(params), robot=facts)
     ending.result, ending.trace = _perform(worker, job, session, controller)
     ending.seconds = controller.state.time - began
+    session.sum_up()
     look()
     # The gripper stays as the skill left it, so that nothing falls.
     with contextlib.suppress(Refused, SafetyStop):
@@ -420,7 +427,10 @@ def replay(
 
 
 def _perform(
-    worker: Worker, job: protocol.RunSkill, session: Session, controller: Controller
+    worker: Worker,
+    job: protocol.RunSkill | protocol.RunPolicy,
+    session: Session,
+    controller: Controller,
 ) -> tuple[Result, str]:
     """How it went, and where the skill's own code went wrong if it did."""
     try:
@@ -434,8 +444,53 @@ def _perform(
     except WorkerFailed as error:
         return Result(success=False, message=str(error)), ""
     assert isinstance(ending, protocol.Crashed)  # noqa: S101
+    if isinstance(job, protocol.RunPolicy):
+        return Result(success=False, message=f"The model failed. {ending.error}"), ending.trace
     message = f"The skill has a mistake in its own code. {ending.error}"
     return Result(success=False, message=message), ending.trace
+
+
+def _worker(folder: Path, skill: Skill) -> Worker:
+    learns = isinstance(skill, LearnedSkill)
+    return Worker(folder, learned.python()) if learns else Worker(folder)
+
+
+def _get_ready(
+    worker: Worker, folder: Path, skill: Skill, tell: Callable[[str], None], stop: Flag
+) -> None:
+    """Before anything moves. Raises Refused or WorkerFailed."""
+    if not isinstance(skill, LearnedSkill):
+        worker.hello()
+        return
+    tell("Loading the model.")
+
+    def check() -> None:
+        if stop.is_set():
+            raise Refused("stopped_by_user", "You stopped it.")
+
+    def refuse(request: protocol.Request[Any]) -> None:
+        raise Refused("hardware_fault", "While its model loads, a skill can't use the arm.")
+
+    worker.hello(LOADING, check)
+    policy = skill.model
+    job = protocol.LoadPolicy(
+        folder=str(learned.weights(folder, policy.weights)),
+        images=policy.inputs.images,
+        state=len(policy.inputs.state),
+        action=len(policy.outputs.action),
+    )
+    ending = worker.do(job, refuse, LOADING, check)
+    if not isinstance(ending, protocol.PolicyReady):
+        why = ending.error if isinstance(ending, protocol.Crashed) else "It gave up."
+        raise WorkerFailed(f"The model can't be loaded. {why}")
+    where = DEVICES.get(ending.device, ending.device)
+    tell(f"It runs on {where}, and thinks for up to {max(ending.seconds):.2f} seconds at a time.")
+
+
+def _job(skill: Skill, params: Params, facts: RobotFacts) -> protocol.RunSkill | protocol.RunPolicy:
+    if isinstance(skill, LearnedSkill):
+        return protocol.RunPolicy()
+    return protocol.RunSkill(params=dict(params), robot=facts)
 
 
 def _facts(planner: Planner, cameras: Iterable[str], *, simulated: bool) -> RobotFacts:
@@ -494,6 +549,7 @@ def _set_the_table(
         if ending.result.code is None:
             raise WorkerFailed("The skill's process ended something else than its job.")
         raise Refused(ending.result.code, ending.result.message)
+    assert isinstance(ending, protocol.SceneBuilt)  # noqa: S101
     return ending.objects
 
 

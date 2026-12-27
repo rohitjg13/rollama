@@ -19,6 +19,7 @@ from ropaca.schemas.base import (
     Slug,
     Text,
     Version,
+    inside_folder,
     mistake,
     radians,
 )
@@ -45,6 +46,9 @@ RESERVED_OPTIONS = frozenset(
     }
 )
 
+# Seconds that a learned skill's arm gets to come to rest before it is judged.
+AFTERWARDS = 5
+
 FailureCode = Literal[
     "object_not_found",
     "out_of_reach",
@@ -66,10 +70,13 @@ def _specifier(text: str) -> str:
 
 
 def _pinned(weights: str) -> str:
+    if weights.startswith("./"):
+        return inside_folder(weights)
     if not re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", weights):
         raise mistake(
             "The weights aren't pinned to an exact commit.",
-            "Write `owner/repository@` and then all 40 characters of the commit hash.",
+            "Write `owner/repository@` and then all 40 characters of the commit hash. If they are "
+            "in the skill's own folder, write `./weights`.",
         )
     return weights
 
@@ -166,6 +173,14 @@ class Action(Model):
     frame: Annotated[Literal["base", "tool"] | None, Field(examples=["base"])] = None
     rotation: Literal["rotvec"] | None = None
     rate_hz: Annotated[Positive, Field(le=50, examples=[10])]
+    seconds: Annotated[
+        Positive,
+        Field(
+            le=600,
+            description="How long the policy moves the arm. It can't say itself that it is done.",
+            examples=[15],
+        ),
+    ]
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -439,13 +454,19 @@ class ModelInputs(Model):
         Field(description="From a camera's role to the name the policy knows it by."),
     ]
     state: Annotated[
-        list[Text], Field(min_length=1, description="The joints in the policy's input, in order.")
+        list[Text],
+        Field(
+            min_length=1, description="The joints and `gripper` in the policy's input, in order."
+        ),
     ]
 
 
 class ModelOutputs(Model):
     action: Annotated[
-        list[Text], Field(min_length=1, description="The joints in the policy's output, in order.")
+        list[Text],
+        Field(
+            min_length=1, description="The joints and `gripper` in the policy's output, in order."
+        ),
     ]
 
 
@@ -455,14 +476,19 @@ class PolicyModel(Model):
     weights: Annotated[
         str,
         AfterValidator(_pinned),
-        Field(description="`owner/repository@` and a full commit hash on Hugging Face."),
+        Field(
+            description="`owner/repository@` and a full commit hash on Hugging Face, or a folder "
+            "inside the skill, such as `./weights`."
+        ),
     ]
     # A checkpoint stores sizes and normalisation, but not the order of its joints or their units.
     # Without these, a policy for one arm would load and run on another without any complaint.
     joint_units: Annotated[
         Literal["degrees", "radians", "percent"],
         Field(
-            description="`percent` is -100 to 100 over each joint's range, as in older datasets."
+            description="`percent` is -100 to 100 over each joint's range, as in older datasets. "
+            "The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the "
+            "arm's profile says, which isn't where LeRobot's own calibration puts it."
         ),
     ]
     inputs: ModelInputs
@@ -472,6 +498,9 @@ class PolicyModel(Model):
 class TrainedOn(Model):
     arms: Annotated[list[Slug], Field(min_length=1, examples=[["so101"]])]
     episodes: Annotated[int, Field(ge=1, examples=[50])]
+    simulated: Annotated[
+        bool, Field(description="Whether all its pictures came from a simulation.")
+    ]
     reference_images: dict[Slug, RelativePath] = {}
 
 
@@ -550,6 +579,27 @@ class LearnedSkill(_Skill):
     model: PolicyModel
     trained_on: TrainedOn
     finetune: Finetune | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.success.timeout_s < self.action.seconds + AFTERWARDS:
+            raise mistake(
+                "The time would be up before anyone could look at the result.",
+                f"Make `timeout_s` at least {self.action.seconds + AFTERWARDS:g}.",
+                "success",
+                "timeout_s",
+            )
+        if self.params:
+            raise mistake("The model never hears of any options.", "Leave this out.", "params")
+        needed = {camera.role for camera in self.requires.cameras}
+        for role in self.model.inputs.images:
+            if role not in needed:
+                raise mistake(
+                    f"The model sees through the {role} camera, and `requires` doesn't name it.",
+                    "Add it to `cameras` there.",
+                    "requires",
+                )
+        return self
 
 
 Skill = CodedSkill | LearnedSkill

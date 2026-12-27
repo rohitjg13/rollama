@@ -18,7 +18,7 @@ from ropaca.frames import Quaternion
 from ropaca.objects import SIDES, Colour, Shape
 from ropaca.schemas.skill import FailureCode
 
-VERSION = 1
+VERSION = 2
 
 # How far above a thing the hand stops before it comes straight down, unless the skill says so.
 HOVER = 0.06
@@ -126,6 +126,14 @@ def sized(shape: Shape, width: float) -> tuple[float, float, float]:
     """Length, width and height of a thing that is this wide."""
     length, _, height = SIDES[shape]
     return length * width, width, height * width
+
+
+class Observation(Message):
+    """What a policy gets to see: numbers without names or units, in the order it was trained with.
+    The pictures are in the shared memory map, one after another. These are their shapes."""
+
+    state: tuple[float, ...]
+    images: dict[str, tuple[int, int, int]]  # from the camera's role
 
 
 class Spot(Message):
@@ -263,6 +271,17 @@ class FindSpot(Request[Spot]):
     at: Spot | None = None
 
 
+class Act(Request[Observation | None]):
+    """Do these actions, and say what there is to see then, or None if the time is up.
+
+    Only for learned skills. No actions means to stand still for a moment, so asking for ever takes
+    time too.
+    """
+
+    ask: Literal["policy.act"] = "policy.act"
+    actions: Annotated[tuple[tuple[float, ...], ...], Field(max_length=1000)]
+
+
 AnyRequest = Annotated[
     Find
     | TakeImage
@@ -280,7 +299,8 @@ AnyRequest = Annotated[
     | Wait
     | CheckSuccess
     | Log
-    | FindSpot,
+    | FindSpot
+    | Act,
     Field(discriminator="ask"),
 ]
 
@@ -309,7 +329,24 @@ class RunSkill(Message):
     robot: RobotFacts
 
 
-Job = Annotated[BuildScene | RunSkill, Field(discriminator="job")]
+class LoadPolicy(Message):
+    """Get a learned skill's model ready, before anything moves."""
+
+    job: Literal["load"] = "load"
+    folder: str
+    images: dict[str, str]  # from a camera's role to the name the policy knows it by
+    state: int  # how many numbers go in, and how many come out
+    action: int
+    device: str | None = None  # the fastest one if left out
+
+
+class RunPolicy(Message):
+    """Run the loaded policy. It isn't told anything about the arm."""
+
+    job: Literal["policy"] = "policy"
+
+
+Job = Annotated[BuildScene | RunSkill | LoadPolicy | RunPolicy, Field(discriminator="job")]
 
 
 class Hello(Message):
@@ -329,6 +366,12 @@ class SceneBuilt(Message):
         return objects
 
 
+class PolicyReady(Message):
+    done: Literal["load"] = "load"
+    device: str
+    seconds: Annotated[tuple[float, ...], Field(min_length=1)]  # how long it thought, each time
+
+
 class SkillFinished(Message):
     done: Literal["run"] = "run"
     result: Result
@@ -342,11 +385,15 @@ class Crashed(Message):
     trace: str
 
 
-Ending = Annotated[Hello | SceneBuilt | SkillFinished | Crashed, Field(discriminator="done")]
+Ending = Annotated[
+    Hello | SceneBuilt | PolicyReady | SkillFinished | Crashed, Field(discriminator="done")
+]
 
 REQUEST: TypeAdapter[Any] = TypeAdapter(AnyRequest)
-JOB: TypeAdapter[BuildScene | RunSkill] = TypeAdapter(Job)
-ENDING: TypeAdapter[Hello | SceneBuilt | SkillFinished | Crashed] = TypeAdapter(Ending)
+JOB: TypeAdapter[BuildScene | RunSkill | LoadPolicy | RunPolicy] = TypeAdapter(Job)
+ENDING: TypeAdapter[Hello | SceneBuilt | PolicyReady | SkillFinished | Crashed] = TypeAdapter(
+    Ending
+)
 
 
 class ProtocolError(Exception):

@@ -17,7 +17,20 @@ socket file to leave behind, and both sides notice at once when the other one di
 **ROS 2 will stay outside.** The planned bridge is a program of its own, in ROS's Python, and talks to
 ropaca through a local socket. For that, our messages have to stay plain JSON with a version number, so that
 a program without any of ropaca's code can speak them. Joint names and angles will get messages of their own
-and never enter the ones that a robot skill can send.
+and never enter the ones that a coded robot skill can send.
+
+**Learned robot skills may see joint angles, as plain numbers.** A policy that was trained on joint angles needs
+them, so for learned robot skills, and only for those, two messages carry numbers without names or units. The SDK
+doesn't have them, and the runtime refuses them from a coded robot skill. The core rule still holds: pins,
+motors, boards, limits and the arm's name never reach the policy.
+
+**LeRobot gets an environment of its own.** It can't be an extra such as `ropaca[camera]`, because it needs OpenCV
+4 and our cameras need OpenCV 5. All its packages are pinned with their hashes, in `src/ropaca/learned.txt`.
+
+**A policy's jumps are slowed down before the safety layer sees them.** The safety layer takes a far jump for a
+mistake in ropaca and ends the run. A policy can predict one at any time. So the adapter makes a movement at the
+arm's full speed of it, and ropaca says in the end how often that happened, because otherwise a bad policy would
+look better than it is.
 
 **A robot skill asks for a `two_finger` gripper.** Some arms slide both fingers together. Others, such as
 the SO-101, swing one towards the other. Most robot skills work with either, so that is the default, and
@@ -104,7 +117,7 @@ same share of objects within one in 200, with the same accuracy, in 10 ms instea
 still compare the two. Real cameras may bring OpenCV back, as an extra.
 
 **Our own messages for smart servos.** The SO-101's servos have a simple protocol, and LeRobot already
-speaks it. But LeRobot 0.7.2 can't be installed without PyTorch, which is many times larger than ropaca.
+speaks it. But LeRobot 0.7.1 can't be installed without PyTorch, which is many times larger than ropaca.
 What it uses underneath, the package `feetech-servo-sdk` 1.0.0, takes any answer that has the right servo's
 number. One that comes late could pass for the answer to the next question, and so confirm a stop that never
 got through. Our part for the messages has 160 lines. No question waits longer than 30 ms for its answer,

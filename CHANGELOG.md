@@ -4,6 +4,14 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 ## Not released yet
 
+- ropaca can run learned robot skills: neural networks of the kind ACT that were trained with LeRobot 0.7.1. **No trained one exists yet**, and all
+  of this is **untested on hardware**. So far a model with random weights has moved a simulated SO-101, which shows that it runs and nothing more.
+- LeRobot and PyTorch get an environment of their own, the first time that you run a learned robot skill. ropaca says how large the download is and
+  asks first, or you agree with `--yes`. Everybody else still doesn't need PyTorch.
+- A learned robot skill only runs on the kind of arm that it was trained on. `ropaca check` says why it is refused on others.
+- If a model has only ever seen simulated pictures, ropaca says that you should expect it to fail on a real arm.
+- In `skill.yaml`, a learned robot skill needs two more fields: `action.seconds` and `trained_on.simulated`. Its weights can also be in its own
+  folder, as `./weights`.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
 - With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
 

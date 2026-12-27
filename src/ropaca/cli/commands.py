@@ -31,7 +31,9 @@ from ropaca.cli import (
     Json,
     Paper,
     Sim,
+    Yes,
     approving,
+    fetching,
     keys,
     real,
     starting,
@@ -49,7 +51,7 @@ from ropaca.robot import Robot
 from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options
 from ropaca.safety import NO_REACTION, SafetyStop
-from ropaca.schemas import FileError, Skill
+from ropaca.schemas import FileError, LearnedSkill, Skill
 from ropaca.sim import Simulation
 from ropaca.types import TICK
 
@@ -97,6 +99,7 @@ def run(
     seed: Seed = None,
     headless: Headless = False,
     quiet: Annotated[bool, typer.Option("--quiet", help="Only print how it ended.")] = False,
+    yes: Yes = False,
     json: Json = False,
 ) -> None:
     say: Callable[[str], None] = _nothing if quiet or json else typer.echo
@@ -110,6 +113,7 @@ def run(
         # Whoever starts a real arm has to see what happens, whatever the output is for.
         loud = functools.partial(typer.echo, err=say is _nothing)
         level = _refuse_unless_it_fits(skill, mine.robot, loud)
+        fetching.get(folder, skill, yes=yes)
         with _stoppable(real=True) as stop:
             ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop)
         lost = ended.result and NO_REACTION in ended.result.message
@@ -117,6 +121,7 @@ def run(
     else:
         _refuse_unless_it_can_be_simulated(skill)
         _refuse_unless_it_fits(skill, robot, say)
+        fetching.get(folder, skill, yes=yes)
         seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         missing = robot.profile.display_name if config else "arm"
         why = "." if sim else f", because no real {missing} is set up."
@@ -180,6 +185,7 @@ def test(
             "mistakes in moving from mistakes in seeing, and is no measure of the skill.",
         ),
     ] = False,
+    yes: Yes = False,
     json: Json = False,
 ) -> None:
     say: Callable[[str], None] = _nothing if json else typer.echo
@@ -194,6 +200,7 @@ def test(
         # Whoever starts a real arm has to see what happens, whatever the output is for.
         loud = functools.partial(typer.echo, err=say is _nothing)
         level = _refuse_unless_it_fits(skill, mine.robot, loud)
+        fetching.get(folder, skill, yes=yes)
         first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         with _stoppable(real=True) as stop:
             runs = by_hand.test(
@@ -211,6 +218,7 @@ def test(
         raise typer.Exit(words.WORKED)
     _refuse_unless_it_can_be_simulated(skill)
     _refuse_unless_it_fits(skill, robot, say)
+    fetching.get(folder, skill, yes=yes)
     first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
     goal = None
     if final:
@@ -226,6 +234,8 @@ def test(
     say(f"\n{trials} simulated trials, each with its own scene. The seeds start at {first}.")
     # Each trial is quick but needs one core, so do several at a time.
     at_once = min(trials, max(1, (os.cpu_count() or 1) // 2))
+    if isinstance(skill, LearnedSkill):
+        at_once = 1  # each would load the model once more, and nobody has measured the memory yet
     helpers = multiprocessing.get_context("spawn")
     over = helpers.Event()
     with (

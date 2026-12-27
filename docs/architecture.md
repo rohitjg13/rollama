@@ -17,7 +17,8 @@ It describes the whole design, and only part of that exists:
 | `setup`, `calibrate`, `control`, `stop`, `doctor`, and runs on arms with smart servos | Built, untested on hardware |
 | Homemade arms: `flash`, the firmware, the driver, and a `setup` that draws the arm | Built, untested on hardware |
 | `profile`, to share the description of an arm | Built |
-| Learned robot skills, registry | Planned |
+| Running learned robot skills | Built, but no trained one exists yet. Untested on hardware |
+| Recording examples, training, registry | Planned |
 
 ## The core rule
 
@@ -40,7 +41,8 @@ robot skill run on arms its author has never seen.
 ```
 
 The worker can only ask. `ctx.arm.move_to(...)` in a robot skill is a request, and the runtime decides what
-the arm does. This gives us three things:
+the arm does. A coded one asks for places of the hand, never for joint angles. Only a learned policy may do
+that, as described below. Two processes give us three things:
 
 - A robot skill that crashes or freezes can't take the safety layer with it.
 - Two robot skills can need conflicting versions of the same package.
@@ -56,10 +58,24 @@ unpickling a message runs whatever code its sender chose.
 A robot skill's simulated scene is described by the robot skill too, so `scene.py` runs in the worker. It
 returns a list of objects as data, and the runtime builds the scene.
 
+## Learned robot skills
+
+A policy gets pictures and a few numbers, and answers with numbers. They are joint angles, but the messages say
+neither which joints nor in which units. That is in the skill's manifest, and `adapter.py` in the runtime
+translates. The policy never hears of pins, motors, boards, limits or the arm's name, and the runtime refuses such
+numbers from a coded robot skill. They only mean something on the kind of arm that the policy was trained on, so
+the matcher refuses all others.
+
+LeRobot runs the policy, in an environment of its own that ropaca makes when it is first needed. The worker there
+uses the same files of ropaca as the runtime. It loads the model before the motors are switched on.
+A policy can't say that it is done, so the manifest says how long it runs. Then the arm comes to rest, and ropaca
+judges the result as it does for a coded robot skill.
+
 ## One path to a motor
 
 ```
- skill's request -> kinematics -> trajectory -> SAFETY LAYER -> backend -> arm
+ skill's request  -> kinematics -> trajectory -> SAFETY LAYER -> backend -> arm
+ policy's numbers -> adapter ------------------^
 ```
 
 Every command takes this path, including manual control, calibration, replay and tests. A backend is

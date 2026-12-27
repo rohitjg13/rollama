@@ -12,7 +12,7 @@ from enum import StrEnum
 import numpy as np
 from packaging.specifiers import SpecifierSet
 
-from ropaca import frames, sdk
+from ropaca import adapter, frames, sdk
 from ropaca.protocol import Pose, Refused
 from ropaca.runtime.planner import Planner
 from ropaca.schemas import Skill
@@ -87,7 +87,7 @@ def compare(skill: Skill, planner: Planner) -> list[Check]:
     """Everything the skill needs, with what is missing first."""
     checks = [_joints(skill, planner), *_computer(skill)]
     if isinstance(skill, LearnedSkill):
-        checks.append(Check("model", False, "is a neural network, and those can't run yet"))
+        checks += _model(skill, planner)
     if sdk.VERSION not in SpecifierSet(skill.sdk):
         checks.append(Check("sdk", False, f"is version {sdk.VERSION} (needs {skill.sdk})"))
     if skill.requires.gripper:
@@ -117,6 +117,41 @@ def _computer(skill: Skill) -> list[Check]:
         if has < needs.ram_gb:
             found.append(Check("memory", False, f"{has:.0f} GB (needs {needs.ram_gb:g} GB)"))
     return found
+
+
+def _model(skill: LearnedSkill, planner: Planner) -> list[Check]:
+    """A policy's numbers fit one kind of arm. On another it would run without any complaint."""
+    action, model, arms = skill.action, skill.model, skill.trained_on.arms
+    unknown = [
+        what
+        for what, known in (
+            (f"a {model.policy} policy", model.policy == "act"),
+            (f"actions in the space `{action.space}`", action.space == "joint"),
+            (f"{action.mode} actions", action.mode == "absolute"),
+            (f"joints in {model.joint_units}", model.joint_units != "percent"),
+        )
+        if not known
+    ]
+    if unknown:
+        return [Check("model", False, f"has {' and '.join(unknown)}, and that can't run yet")]
+    # The model of the arm, as two kinds of arm can give their joints the same names.
+    if planner.robot.profile.model not in arms:
+        text = (
+            f"learned on {', '.join(arms)} only. Its numbers are the joint angles of that arm, and "
+            "mean nothing on this one"
+        )
+        return [Check("model", False, text)]
+    has = adapter.names(planner.robot)
+    for numbers in (model.inputs.state, model.outputs.action):
+        if sorted(numbers) != sorted(has):
+            text = f"is for the joints {', '.join(numbers)}, and this arm has {', '.join(has)}"
+            return [Check("model", False, text)]
+    return [Check("model", True, f"learned on this kind of arm, from {_examples(skill)}")]
+
+
+def _examples(skill: LearnedSkill) -> str:
+    kind = "simulated " if skill.trained_on.simulated else ""
+    return f"{skill.trained_on.episodes} {kind}examples"
 
 
 def _gripper(skill: Skill, planner: Planner) -> Check:

@@ -106,6 +106,25 @@ jobs:
           ROPACA_EMULATOR: emulator/qemu/bin/qemu-system-xtensa
         run: uv run pytest -ra tests/test_emulator.py
 
+  # All other jobs run without PyTorch, and so they show that ropaca doesn't need it.
+  learned:
+    name: Learned skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install what simulated cameras draw with
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libegl1 libgl1-mesa-dri
+      - run: uv sync --locked
+      - name: LeRobot installs, and a small model with random weights moves a simulated arm
+        env:
+          ROPACA_HOME: /tmp/ropaca
+          ROPACA_LEARNED: "1"
+        run: uv run pytest -ra -s tests/test_learned_live.py
+
   # All other jobs run without ROS, and so they show that ropaca doesn't need it.
   ros:
     name: ROS 2 ${{ matrix.ros }}

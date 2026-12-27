@@ -72,6 +72,12 @@ Arm = Annotated[
 Json = Annotated[bool, typer.Option("--json", help="Print the result as JSON.")]
 Paper = Literal["a4", "letter"]
 Sim = Annotated[bool, typer.Option("--sim", help="Use a simulated arm.")]
+Yes = Annotated[
+    bool,
+    typer.Option(
+        "--yes", help="Download what a learned skill needs without asking. An arm still asks."
+    ),
+]
 Headless = Annotated[bool, typer.Option("--headless", help="Don't open the live view.")]
 
 
