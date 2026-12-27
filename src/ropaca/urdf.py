@@ -32,10 +32,10 @@ def write(robot: Robot, folder: Path, speed: float = 1) -> str:
     folder.mkdir(parents=True, exist_ok=True)
     model = robot.model
     root = ElementTree.Element("robot", name=robot.profile.model)
-    ElementTree.SubElement(root, "link", name=BASE)
-    for body in range(1, model.nbody):
+    for body in range(model.nbody):  # the first one is whatever never moves, such as a foot
         _add_link(root, model, body, folder)
-        _add_joint(root, robot, body, speed)
+        if body:
+            _add_joint(root, robot, body, speed)
     tool = model.site(TOOL)
     ElementTree.SubElement(root, "link", name=TIP)
     joint = ElementTree.SubElement(root, "joint", name=TIP, type="fixed")
