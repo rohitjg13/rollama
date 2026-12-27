@@ -74,26 +74,34 @@ class Person:
     def turn(self, output: int, to: float, off_by: float = 4) -> None:
         """Hold the key that brings the servo there, and tap it in the end."""
         time.sleep(0.2)  # it has to read first
-        until = time.monotonic() + 60
-        begun: float | None = time.monotonic()  # None once it is near
+        begun = time.monotonic()
         while abs(off := to - self.board.pulse(output)) > off_by:
-            assert self.terminal.program.poll() is None, self.terminal.shown
-            assert time.monotonic() < until, self.terminal.shown
-            if begun is not None:
-                part = min(1, (time.monotonic() - begun) / GAINING)  # of its full speed
-                if abs(off) < FULL_SPEED * part * (0.05 + part * GAINING / 2):
-                    begun = None
-                    self.wait(output)
-                    continue
-            self.terminal.type(RIGHT if off > 0 else LEFT)
-            time.sleep(0.1 if begun is None else 0.015)
+            part = min(1, (time.monotonic() - begun) / GAINING)  # of its full speed
+            if abs(off) < FULL_SPEED * part * (0.05 + part * GAINING / 2):
+                break
+            self.press(off, begun)
+            time.sleep(0.015)
         self.wait(output)
+        while abs(off := to - (before := self.board.pulse(output))) > off_by:
+            self.press(off, begun)
+            # A slow computer may take a moment, and another tap would come on top of this one.
+            late = time.monotonic() + 2
+            while self.board.pulse(output) == before and time.monotonic() < late:
+                time.sleep(0.01)
+            self.wait(output)
+
+    def press(self, off: float, begun: float) -> None:
+        assert self.terminal.program.poll() is None, self.terminal.shown
+        assert time.monotonic() < begun + 60, self.terminal.shown
+        self.terminal.type(RIGHT if off > 0 else LEFT)
 
     def wait(self, output: int) -> None:
         """Until the servo stands still."""
-        before = -1
-        while before != (before := self.board.pulse(output)):
-            time.sleep(0.1)
+        before, since = -1, time.monotonic()
+        while time.monotonic() < since + 0.2:
+            if before != (before := self.board.pulse(output)):
+                since = time.monotonic()
+            time.sleep(0.02)
 
     def joint(self, name: str, degrees: float, off_by: float = 4) -> None:
         channel, zero, per_deg = MOUNTED[name]
