@@ -1,0 +1,257 @@
+"""The checks that say whether a run worked. Each has to say no to nothing, and to almost."""
+
+import math
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from pydantic import TypeAdapter
+
+from ropaca import checks, library
+from ropaca.checks import Known
+from ropaca.objects import UnknownThing, parse
+from ropaca.protocol import Pose
+from ropaca.runtime.run import Options, simulate
+from ropaca.schemas import FileError, load_skill
+from ropaca.schemas.skill import Success
+
+TASKS = Path(__file__).parents[1] / "experiments/skill-maker"
+CHECK: TypeAdapter[Success] = TypeAdapter(Success)
+LOW = 0.0125
+
+IN_THE_SQUARE = """
+check: object_in_area
+areas:
+  red cube: {x_mm: [150, 250], y_mm: [50, 150]}
+timeout_s: 90
+"""
+ON_ITS_SIDE = """
+check: object_in_area
+areas:
+  red cube: {x_mm: [0, 600], y_mm: [0, 600]}
+  blue cube: {x_mm: [0, 600], y_mm: [-600, 0]}
+timeout_s: 90
+"""
+STACK = "{check: objects_stacked, order: [blue cube, red cube], timeout_s: 90}"
+TOWER = "{check: objects_stacked, order: [red cube, red cube, red cube], timeout_s: 90}"
+ROW = "{check: objects_in_row, objects: [red cube, green cube, blue cube], timeout_s: 90}"
+TOUCH = "{check: objects_touched, order: [red cube, green cube, blue cube], timeout_s: 90}"
+LIFT = "{check: object_lifted, object: red cube, timeout_s: 30}"
+
+
+def check(text: str) -> Success:
+    return CHECK.validate_python(yaml.safe_load(text))
+
+
+def cube(
+    words: str, x: float, y: float, z: float = LOW, turn: float = 0, touched: bool = False
+) -> Known:
+    now = Pose(position=(x, y, z), rotation=(math.cos(turn / 2), 0, 0, math.sin(turn / 2)))
+    return Known(parse(f"{words} cube"), (0.025,) * 3, (0.2, 0, LOW), now, touched)
+
+
+def tipped(known: Known) -> Known:
+    """Standing on one of its edges."""
+    x, y, _ = known.now.position
+    turn = math.radians(45) / 2
+    pose = Pose(position=(x, y, 0.0177), rotation=(math.cos(turn), math.sin(turn), 0, 0))
+    return known._replace(now=pose)
+
+
+RED, BLUE = cube("red", 0.2, 0.1), cube("blue", 0.2, -0.1)
+UP = 0.0375  # on another cube
+THREE = [cube("red", 0.2, 0), cube("green", 0.2, 0.05), cube("blue", 0.2, -0.06)]
+
+
+@pytest.mark.parametrize(
+    ("text", "known", "right"),
+    [
+        (LIFT, [cube("red", 0.2, 0, 0.07, touched=True)], True),
+        (LIFT, [cube("red", 0.2, 0)], False),
+        (LIFT, [cube("red", 0.2, 0, 0.04, touched=True)], False),  # not far enough
+        (LIFT, [cube("red", 0.2, 0, 0.07)], False),  # it flies, or lies on something
+        (LIFT, [cube("blue", 0.2, 0, 0.07, touched=True), RED], False),
+        (IN_THE_SQUARE, [RED], True),
+        (IN_THE_SQUARE, [cube("red", 0.23, 0.07)], True),
+        (IN_THE_SQUARE, [cube("red", 0.24, 0.1)], False),  # over the edge
+        (IN_THE_SQUARE, [cube("red", 0.235, 0.1, turn=0.8)], False),  # one corner is
+        (IN_THE_SQUARE, [cube("red", 0.2, 0.1, 0.05)], False),  # above it
+        (IN_THE_SQUARE, [RED._replace(touched=True)], False),
+        (IN_THE_SQUARE, [RED, cube("red", 0.2, -0.1)], False),  # only one of two
+        (IN_THE_SQUARE, [BLUE], False),
+        (IN_THE_SQUARE, [], False),
+        (ON_ITS_SIDE, [RED, cube("red", 0.2, 0.02), BLUE, cube("blue", 0.2, -0.02)], True),
+        (ON_ITS_SIDE, [RED, cube("red", 0.2, 0.01), BLUE], False),  # on the line
+        (ON_ITS_SIDE, [RED, BLUE, cube("blue", 0.25, 0.1)], False),
+        (ON_ITS_SIDE, [RED, cube("blue", 0.2, -0.1, UP), BLUE], False),
+        (STACK, [cube("red", 0.2, 0.1, UP), cube("blue", 0.205, 0.1)], True),
+        (STACK, [cube("blue", 0.2, 0.1, UP), cube("red", 0.205, 0.1)], False),
+        (STACK, [cube("red", 0.2, 0.1, UP), cube("blue", 0.215, 0.1)], False),
+        (STACK, [cube("red", 0.2, 0.1, UP + 0.005), cube("blue", 0.2, 0.1)], False),
+        (STACK, [cube("red", 0.2, 0.1, UP, touched=True), cube("blue", 0.2, 0.1)], False),
+        (STACK, [RED, cube("blue", 0.205, 0.1)], False),  # inside each other
+        (STACK, [cube("red", 0.2, 0.1, UP)], False),
+        (TOWER, [cube("red", 0.2, 0, z) for z in (LOW + 0.05, LOW, LOW + 0.025)], True),
+        (TOWER, [cube("red", 0.2, 0, z) for z in (LOW, LOW + 0.025)], False),
+        (TOWER, [cube("red", 0.2, 0), cube("red", 0.2, 0, UP), cube("red", 0.2, 0.05)], False),
+        (ROW, THREE, True),
+        (ROW, [*THREE[:2], cube("blue", 0.209, -0.06)], True),
+        (ROW, [cube("red", 0.215, 0), *THREE[1:]], False),
+        (ROW, [*THREE[:2], cube("blue", 0.2, -0.13)], False),
+        (ROW, [RED, cube("green", 0.2, 0.1, UP), cube("blue", 0.2, 0.1, UP + 0.025)], False),
+        (ROW, THREE[:2], False),
+        (ROW, [*THREE, cube("red", 0.2, 0.1)], False),
+        (ROW, [THREE[0]._replace(touched=True), *THREE[1:]], False),
+    ],
+)
+def test_where_things_have_to_be(text: str, known: list[Known], right: bool) -> None:
+    result = checks.judge(check(text), {}, known, [])
+    assert result.success is right
+    assert right or result.message
+
+
+def test_a_thing_on_its_edge_takes_up_more_room() -> None:
+    text = IN_THE_SQUARE.replace("[150, 250]", "[187, 213]").replace("[50, 150]", "[87, 113]")
+    assert checks.judge(check(text), {}, [RED], []).success
+    assert not checks.judge(check(text), {}, [tipped(RED)], []).success
+
+
+def test_a_ball_is_as_wide_as_it_is_tall() -> None:
+    text = IN_THE_SQUARE.replace("cube", "ball")
+    ball = RED._replace(thing=parse("red ball"))
+    turned = ball._replace(now=Pose(position=(0.2375, 0.1, LOW), rotation=(0.9, 0.3, 0.3, 0.1)))
+    assert checks.judge(check(text), {}, [turned], []).success
+    aside = ball._replace(now=Pose(position=(0.2385, 0.1, LOW)))
+    assert not checks.judge(check(text), {}, [aside], []).success
+
+
+@pytest.mark.parametrize(
+    ("colours", "message"),
+    [
+        (["red", "green", "blue"], ""),
+        ([], "The arm touched nothing."),
+        (["green", "red"], "The arm touched the green cube, then the red cube."),
+        (["red", "green"], "The arm touched the red cube, then the green cube."),
+        (
+            ["red", "green", "blue", "yellow"],
+            "The arm touched the red cube, then the green cube, then the blue cube, then the "
+            "yellow cube.",
+        ),
+    ],
+)
+def test_the_order_of_touching(colours: list[str], message: str) -> None:
+    touched = [parse(f"{colour} cube") for colour in colours]
+    result = checks.judge(check(TOUCH), {}, [], touched)
+    assert (result.success, result.message) == (not message, message)
+
+
+def test_the_user_names_the_thing() -> None:
+    success = check("{check: object_lifted, object: '{what}', timeout_s: 30}")
+    held = [cube("blue", 0.2, 0, 0.07, touched=True)]
+    assert checks.judge(success, {"what": "blue cube"}, held, []).success
+    assert not checks.judge(success, {"what": "red cube"}, held, []).success
+    with pytest.raises(UnknownThing):
+        checks.judge(success, {"what": "sock"}, held, [])
+
+
+@pytest.mark.parametrize(
+    ("text", "meaning"),
+    [
+        (LIFT, "the arm holds the red cube up"),
+        (
+            IN_THE_SQUARE,
+            "every red cube lies completely in the area 15 to 25 cm in front of the middle of the "
+            "arm's base, and 5 to 15 cm to its left",
+        ),
+        (
+            IN_THE_SQUARE.replace("[50, 150]", "[-150, -52]"),
+            "every red cube lies completely in the area 15 to 25 cm in front of the middle of the "
+            "arm's base, and 5.2 to 15 cm to its right",
+        ),
+        (
+            IN_THE_SQUARE.replace("[50, 150]", "[-50, 100]"),
+            "every red cube lies completely in the area 15 to 25 cm in front of the middle of the "
+            "arm's base, and from 5 cm to its right to 10 cm to its left",
+        ),
+        (STACK, "there is a stack of the blue cube, and then the red cube, from the bottom up"),
+        (
+            ROW,
+            "the red cube, and the green cube, and the blue cube lie in a straight line, no more "
+            "than 12 cm from one to the next",
+        ),
+        (
+            TOUCH,
+            "the arm touched the red cube, then the green cube, then the blue cube, and nothing "
+            "else",
+        ),
+        ("{check: completed, timeout_s: 30}", "the skill ran to its end"),
+    ],
+)
+def test_someone_who_watches_knows_what_to_look_for(text: str, meaning: str) -> None:
+    assert checks.meaning(check(text), {}) == meaning
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "why"),
+    [
+        ("object_lifted", "object_lifted\n  object: red sock", 'can\'t look for "red sock"'),
+        ("object_lifted", 'object_lifted\n  object: "{thing}"', "no such option"),
+        ("object_lifted", 'object_lifted\n  object: "{speed}"', "no such option with words"),
+        ("object_lifted", "object_in_area", "areas"),
+        ("object_lifted", "object_in_area\n  areas: {}", "at least 1"),
+        ("object_lifted", "objects_touched\n  order: [red cube, red cube]", "Name each thing once"),
+        ("object_lifted", "object_thrown", "object_thrown"),
+    ],
+)
+def test_a_manifest_with_a_mistake_in_its_check(
+    tmp_path: Path, old: str, new: str, why: str
+) -> None:
+    text = (library.skill("pick-cube")[0] / "skill.yaml").read_text()
+    assert text.count(old) == 1
+    (tmp_path / "skill.yaml").write_text(text.replace(old, new))
+    with pytest.raises(FileError) as caught:
+        load_skill(tmp_path / "skill.yaml")
+    assert why in str(caught.value)
+
+
+NOTHING = """
+from ropaca.sdk import Context, Result, skill
+
+
+@skill
+def nothing(ctx: Context) -> Result:
+    return ctx.check_success()
+"""
+
+
+@pytest.mark.rendering
+@pytest.mark.parametrize(
+    ("task", "text"),
+    [
+        ("push-into-square", IN_THE_SQUARE),
+        ("stack-red-on-blue", STACK),
+        ("sort-by-colour", ON_ITS_SIDE),
+        ("line-up", ROW),
+        ("touch-in-order", TOUCH),
+    ],
+)
+def test_in_a_whole_run(tmp_path: Path, task: str, text: str) -> None:
+    """With the robot skills of the go/no-go test, and with one that does nothing."""
+
+    def result(folder: Path) -> Any:
+        skill = load_skill(folder / "skill.yaml")
+        run = simulate("so101", library.arm("so101"), folder, skill, {}, Options(seed=1))
+        assert not run.invalid
+        assert run.result
+        return run.result
+
+    folder = shutil.copytree(TASKS / task, tmp_path / task)
+    manifest = yaml.safe_load((folder / "skill.yaml").read_text())
+    manifest["success"] = yaml.safe_load(text)
+    (folder / "skill.yaml").write_text(yaml.safe_dump(manifest))
+    done = result(folder)
+    assert done.success, done.message
+    (folder / "skill.py").write_text(NOTHING)
+    assert not result(folder).success

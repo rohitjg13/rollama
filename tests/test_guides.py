@@ -4,9 +4,12 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
+from pydantic import TypeAdapter
 from typer.testing import CliRunner
 
 from ropaca.cli import app
+from ropaca.schemas.skill import Success
 
 DOCS = Path(__file__).parents[1] / "docs"
 
@@ -31,3 +34,12 @@ def test_the_skill_in_the_guide_works(tmp_path: Path, monkeypatch: pytest.Monkey
         words = ["2" if word == "20" else word for word in words]  # enough trials for here
         done = CliRunner().invoke(app, words)
         assert done.exit_code == 0, done.output
+
+
+def test_the_guide_explains_every_check() -> None:
+    guide = (DOCS / "write-a-skill.md").read_text()
+    checks: TypeAdapter[Success] = TypeAdapter(Success)
+    names = checks.json_schema()["discriminator"]["mapping"]
+    assert set(re.findall(r"^\| `(\w+)` \| ", guide, re.M)) == {"check", *names}
+    (example,) = re.findall(r"```yaml\n(success:.*?)```", guide, re.S)
+    checks.validate_python(yaml.safe_load(example)["success"])

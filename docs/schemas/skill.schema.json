@@ -72,6 +72,60 @@
       "title": "Action",
       "type": "object"
     },
+    "Area": {
+      "additionalProperties": false,
+      "description": "A rectangle on the table. The middle of the arm's base is 0, 0.",
+      "properties": {
+        "x_mm": {
+          "description": "Forward from the arm.",
+          "examples": [
+            [
+              150,
+              250
+            ]
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "X Mm",
+          "type": "array"
+        },
+        "y_mm": {
+          "description": "To its left, and negative to its right.",
+          "examples": [
+            [
+              50,
+              150
+            ]
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Y Mm",
+          "type": "array"
+        }
+      },
+      "required": [
+        "x_mm",
+        "y_mm"
+      ],
+      "title": "Area",
+      "type": "object"
+    },
     "CameraNeeds": {
       "additionalProperties": false,
       "properties": {
@@ -204,7 +258,38 @@
           "$ref": "#/$defs/Simulation"
         },
         "success": {
-          "$ref": "#/$defs/Success"
+          "discriminator": {
+            "mapping": {
+              "completed": "#/$defs/Completed",
+              "object_in_area": "#/$defs/ObjectInArea",
+              "object_lifted": "#/$defs/ObjectLifted",
+              "objects_in_row": "#/$defs/ObjectsInRow",
+              "objects_stacked": "#/$defs/ObjectsStacked",
+              "objects_touched": "#/$defs/ObjectsTouched"
+            },
+            "propertyName": "check"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Completed"
+            },
+            {
+              "$ref": "#/$defs/ObjectLifted"
+            },
+            {
+              "$ref": "#/$defs/ObjectInArea"
+            },
+            {
+              "$ref": "#/$defs/ObjectsStacked"
+            },
+            {
+              "$ref": "#/$defs/ObjectsInRow"
+            },
+            {
+              "$ref": "#/$defs/ObjectsTouched"
+            }
+          ],
+          "title": "Success"
         },
         "kind": {
           "const": "coded",
@@ -225,6 +310,32 @@
         "kind"
       ],
       "title": "CodedSkill",
+      "type": "object"
+    },
+    "Completed": {
+      "additionalProperties": false,
+      "description": "The skill ran to its end. That is all this says.",
+      "properties": {
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "check": {
+          "const": "completed",
+          "title": "Check",
+          "type": "string"
+        }
+      },
+      "required": [
+        "timeout_s",
+        "check"
+      ],
+      "title": "Completed",
       "type": "object"
     },
     "Compute": {
@@ -407,7 +518,38 @@
           "$ref": "#/$defs/Simulation"
         },
         "success": {
-          "$ref": "#/$defs/Success"
+          "discriminator": {
+            "mapping": {
+              "completed": "#/$defs/Completed",
+              "object_in_area": "#/$defs/ObjectInArea",
+              "object_lifted": "#/$defs/ObjectLifted",
+              "objects_in_row": "#/$defs/ObjectsInRow",
+              "objects_stacked": "#/$defs/ObjectsStacked",
+              "objects_touched": "#/$defs/ObjectsTouched"
+            },
+            "propertyName": "check"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Completed"
+            },
+            {
+              "$ref": "#/$defs/ObjectLifted"
+            },
+            {
+              "$ref": "#/$defs/ObjectInArea"
+            },
+            {
+              "$ref": "#/$defs/ObjectsStacked"
+            },
+            {
+              "$ref": "#/$defs/ObjectsInRow"
+            },
+            {
+              "$ref": "#/$defs/ObjectsTouched"
+            }
+          ],
+          "title": "Success"
         },
         "kind": {
           "const": "learned",
@@ -507,6 +649,214 @@
         "action"
       ],
       "title": "ModelOutputs",
+      "type": "object"
+    },
+    "ObjectInArea": {
+      "additionalProperties": false,
+      "description": "Everything that is named here lies completely in its area, and the arm has let go of it.",
+      "properties": {
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "check": {
+          "const": "object_in_area",
+          "title": "Check",
+          "type": "string"
+        },
+        "areas": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Area"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "description": "A thing, or an option of the skill that names one.",
+            "examples": [
+              "red cube",
+              "{object}"
+            ]
+          },
+          "title": "Areas",
+          "type": "object"
+        }
+      },
+      "required": [
+        "timeout_s",
+        "check",
+        "areas"
+      ],
+      "title": "ObjectInArea",
+      "type": "object"
+    },
+    "ObjectLifted": {
+      "additionalProperties": false,
+      "description": "The arm holds it up.",
+      "properties": {
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "check": {
+          "const": "object_lifted",
+          "title": "Check",
+          "type": "string"
+        },
+        "object": {
+          "anyOf": [
+            {
+              "description": "A thing, or an option of the skill that names one.",
+              "examples": [
+                "red cube",
+                "{object}"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Without it: what the skill looked for last.",
+          "title": "Object"
+        }
+      },
+      "required": [
+        "timeout_s",
+        "check"
+      ],
+      "title": "ObjectLifted",
+      "type": "object"
+    },
+    "ObjectsInRow": {
+      "additionalProperties": false,
+      "description": "They lie in a straight line, close together, and the arm has let go of them.",
+      "properties": {
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "check": {
+          "const": "objects_in_row",
+          "title": "Check",
+          "type": "string"
+        },
+        "objects": {
+          "description": "In any order. Name each one.",
+          "items": {
+            "description": "A thing, or an option of the skill that names one.",
+            "examples": [
+              "red cube",
+              "{object}"
+            ],
+            "type": "string"
+          },
+          "minItems": 3,
+          "title": "Objects",
+          "type": "array"
+        }
+      },
+      "required": [
+        "timeout_s",
+        "check",
+        "objects"
+      ],
+      "title": "ObjectsInRow",
+      "type": "object"
+    },
+    "ObjectsStacked": {
+      "additionalProperties": false,
+      "description": "They stand on each other, and the arm has let go of them.",
+      "properties": {
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "check": {
+          "const": "objects_stacked",
+          "title": "Check",
+          "type": "string"
+        },
+        "order": {
+          "description": "From the bottom up.",
+          "items": {
+            "description": "A thing, or an option of the skill that names one.",
+            "examples": [
+              "red cube",
+              "{object}"
+            ],
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Order",
+          "type": "array"
+        }
+      },
+      "required": [
+        "timeout_s",
+        "check",
+        "order"
+      ],
+      "title": "ObjectsStacked",
+      "type": "object"
+    },
+    "ObjectsTouched": {
+      "additionalProperties": false,
+      "description": "The arm touched them for the first time in this order, and touched nothing else.",
+      "properties": {
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "check": {
+          "const": "objects_touched",
+          "title": "Check",
+          "type": "string"
+        },
+        "order": {
+          "items": {
+            "description": "A thing, or an option of the skill that names one.",
+            "examples": [
+              "red cube",
+              "{object}"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Order",
+          "type": "array"
+        }
+      },
+      "required": [
+        "timeout_s",
+        "check",
+        "order"
+      ],
+      "title": "ObjectsTouched",
       "type": "object"
     },
     "Param": {
@@ -887,35 +1237,6 @@
         "supported"
       ],
       "title": "Simulation",
-      "type": "object"
-    },
-    "Success": {
-      "additionalProperties": false,
-      "properties": {
-        "check": {
-          "description": "`completed`: the skill finished. `object_lifted`: it is holding it up.",
-          "enum": [
-            "completed",
-            "object_lifted"
-          ],
-          "title": "Check",
-          "type": "string"
-        },
-        "timeout_s": {
-          "examples": [
-            30
-          ],
-          "exclusiveMinimum": 0,
-          "maximum": 600,
-          "title": "Timeout S",
-          "type": "number"
-        }
-      },
-      "required": [
-        "check",
-        "timeout_s"
-      ],
-      "title": "Success",
       "type": "object"
     },
     "TrainedOn": {

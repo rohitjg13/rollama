@@ -59,6 +59,7 @@ class Bench:
             self.controller,
             cameras,
             library.skill("pick-cube")[1],
+            {"object": "red cube"},
             speed=1,
             share=lambda image: image.shape,
             say=self.said.append,
@@ -87,7 +88,6 @@ def bench(sketch: Robot) -> Iterator[Bench]:
 
 
 def test_a_whole_pick(bench: Bench) -> None:
-    assert bench.ask(protocol.CheckSuccess()).success is False
     bench.pick("red cube")
     assert bench.ask(protocol.IsHolding()) is True
     result = bench.ask(protocol.CheckSuccess())
@@ -102,9 +102,19 @@ def test_a_whole_pick(bench: Bench) -> None:
         "Felt that it is holding something.",
     ]
 
+
+def test_only_the_first_answer_counts(bench: Bench) -> None:
+    """Or a skill could try until the simulation says that it worked, which no real arm does."""
+    first = bench.ask(protocol.CheckSuccess())
+    assert (first.success, first.code) == (False, "grasp_missed")
+    bench.pick("red cube")
+    assert bench.ask(protocol.CheckSuccess()) == first
+
+
+def test_something_that_was_dropped(bench: Bench) -> None:
+    bench.pick("red cube")
     bench.ask(protocol.SetGripper(opening=1))
-    result = bench.ask(protocol.CheckSuccess())  # looked at again, because something happened
-    assert (result.success, result.code) == (False, "dropped")
+    assert bench.ask(protocol.CheckSuccess()).code == "dropped"
 
 
 def test_lifting_the_wrong_thing_is_no_success(bench: Bench) -> None:
@@ -181,4 +191,6 @@ def test_an_arm_that_cannot_feel_says_so(bench: Bench) -> None:
         sent=SimpleNamespace(gripper=0.0),
     )
     assert bench.ask(protocol.IsHolding()) is None
-    assert bench.ask(protocol.CheckSuccess()).success is None
+    result = bench.ask(protocol.CheckSuccess())
+    assert result.success is None
+    assert result.message == "Look at it. It worked if the arm holds the object up."

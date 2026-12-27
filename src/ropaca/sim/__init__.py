@@ -10,7 +10,7 @@ from numpy.typing import NDArray
 
 from ropaca import frames
 from ropaca.protocol import Pose, SceneObject
-from ropaca.robot import Robot
+from ropaca.robot import PREFIX, Robot
 from ropaca.sim import scene
 from ropaca.types import TICK, Array, JointTargets, Lens, RobotInfo, RobotState, StopMode, View
 
@@ -63,6 +63,16 @@ class Simulation:
             for opening in (0, 1)
         )
         self._renderers: dict[tuple[int, int], mujoco.Renderer] = {}
+        # Whose each shape is: -1 is the arm's, 1 is the first object's, and 0 is anything else's.
+        names = [self.model.body(body).name for body in self.model.geom_bodyid]
+        mine = [scene.OBJECT + thing.name for thing in self.objects]
+        self._owners = np.array(
+            [
+                -1 if name.startswith(PREFIX) else mine.index(name) + 1 if name in mine else 0
+                for name in names
+            ]
+        )
+        self.touched: list[str] = []  # what the arm has touched, in the order of the first time
 
     # --- Backend ---
 
@@ -75,6 +85,7 @@ class Simulation:
             self.data.joint(arm.joint(i).name).qpos = place
         self._hold()
         mujoco.mj_forward(self.model, self.data)
+        self.touched = []
         return RobotInfo(f"{self.robot.profile.display_name} (simulated)", simulated=True)
 
     def enable(self) -> None:
@@ -90,6 +101,7 @@ class Simulation:
         mujoco.mj_step(self.model, self.data, nstep=round(TICK / scene.STEP))
         if any(self.data.warning[kind].number for kind in BROKEN):
             raise RuntimeError("The simulation broke down: something in it moved impossibly fast.")
+        self.touched += [name for name in self.touching() if name not in self.touched]
         self.after_tick()
 
     def stop(self, mode: StopMode) -> None:
@@ -118,6 +130,12 @@ class Simulation:
             body = self.data.body(scene.OBJECT + thing.name)
             found[thing.name] = Pose(position=tuple(body.xpos), rotation=tuple(body.xquat))
         return found
+
+    def touching(self) -> list[str]:
+        """The objects that any part of the arm touches now. For judging a run, like `truth`."""
+        pairs = self._owners[self.data.contact.geom]
+        found = pairs[pairs.min(axis=1, initial=0) < 0].max(axis=1, initial=0)
+        return [self.objects[number - 1].name for number in np.unique(found) if number]
 
     def picture(self, width: int = 1280, height: int = 960) -> NDArray[np.uint8]:
         """The scene from its best side, for people."""

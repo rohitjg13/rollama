@@ -149,5 +149,11 @@ them from one sentence each. In 100 simulated scenes that it had never seen, fou
 fifth 99 times. We had asked for three of five in 80 of 100, so we will build it. It also showed what the SDK
 lacks: above all a step for putting something down. [All results and their limits](../experiments/skill-maker/README.md).
 
+**ropaca judges every run, and only the first answer counts.** Robot skills name one of a few checks, which are part of
+ropaca and have tests of their own: each has to say no to a robot skill that does nothing, and to a near miss. In a
+simulation, the checks go by where things really are. So a robot skill that could ask, try something else and ask
+again would do better there than on any real arm, which can't know. Whoever needs another check has to add it
+to ropaca, with such tests.
+
 **The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
 The page will be replaced before that is worth solving.

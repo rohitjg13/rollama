@@ -8,6 +8,7 @@ from typing import Annotated, Literal, Self
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from pydantic import AfterValidator, Field, TypeAdapter, model_validator
 
+from ropaca.objects import UnknownThing, parse
 from ropaca.schemas import files
 from ropaca.schemas.base import (
     Model,
@@ -248,12 +249,109 @@ class Simulation(Model):
         return self
 
 
-class Success(Model):
-    check: Annotated[
-        Literal["completed", "object_lifted"],
-        Field(description="`completed`: the skill finished. `object_lifted`: it is holding it up."),
+def _described(words: str) -> str:
+    if not re.fullmatch(r"\{\w+\}", words):
+        try:
+            parse(words)
+        except UnknownThing as error:
+            raise mistake(str(error), "Or name an option in braces, such as `{object}`.") from None
+    return words
+
+
+Described = Annotated[
+    str,
+    AfterValidator(_described),
+    Field(
+        description="A thing, or an option of the skill that names one.",
+        examples=["red cube", "{object}"],
+    ),
+]
+
+
+class Area(Model):
+    """A rectangle on the table. The middle of the arm's base is 0, 0."""
+
+    x_mm: Annotated[Range, Field(description="Forward from the arm.", examples=[[150, 250]])]
+    y_mm: Annotated[
+        Range, Field(description="To its left, and negative to its right.", examples=[[50, 150]])
     ]
+
+
+class _Success(Model):
+    """How ropaca tells whether a run worked. The skill itself has no say in it."""
+
     timeout_s: Annotated[Positive, Field(le=600, examples=[30])]
+
+
+class Completed(_Success):
+    """The skill ran to its end. That is all this says."""
+
+    check: Literal["completed"]
+
+
+class ObjectLifted(_Success):
+    """The arm holds it up."""
+
+    check: Literal["object_lifted"]
+    object: Annotated[
+        Described | None, Field(description="Without it: what the skill looked for last.")
+    ] = None
+
+
+class ObjectInArea(_Success):
+    """Everything that is named here lies completely in its area, and the arm has let go of it."""
+
+    check: Literal["object_in_area"]
+    areas: Annotated[dict[Described, Area], Field(min_length=1)]
+
+
+class ObjectsStacked(_Success):
+    """They stand on each other, and the arm has let go of them."""
+
+    check: Literal["objects_stacked"]
+    order: Annotated[list[Described], Field(min_length=2, description="From the bottom up.")]
+
+
+class ObjectsInRow(_Success):
+    """They lie in a straight line, close together, and the arm has let go of them."""
+
+    check: Literal["objects_in_row"]
+    objects: Annotated[
+        list[Described], Field(min_length=3, description="In any order. Name each one.")
+    ]
+
+
+class ObjectsTouched(_Success):
+    """The arm touched them for the first time in this order, and touched nothing else."""
+
+    check: Literal["objects_touched"]
+    order: Annotated[list[Described], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if len(set(self.order)) < len(self.order):
+            raise mistake("Only the first touch counts.", "Name each thing once.", "order")
+        return self
+
+
+Success = Annotated[
+    Completed | ObjectLifted | ObjectInArea | ObjectsStacked | ObjectsInRow | ObjectsTouched,
+    Field(discriminator="check"),
+]
+
+
+def named(success: Success) -> list[str]:
+    """What the check names, still with its options in braces."""
+    match success:
+        case ObjectInArea():
+            return list(success.areas)
+        case ObjectsStacked() | ObjectsTouched():
+            return success.order
+        case ObjectsInRow():
+            return success.objects
+        case ObjectLifted(object=str(thing)):
+            return [thing]
+    return []
 
 
 class ModelInputs(Model):
@@ -337,6 +435,16 @@ class _Skill(Model):
                     "Choose another name.",
                     "params",
                     name,
+                )
+        for words in named(self.success):
+            option = words.strip("{}")
+            if words.startswith("{") and (
+                option not in self.params or self.params[option].type != "string"
+            ):
+                raise mistake(
+                    f"The check names `{words}`, and there is no such option with words in it.",
+                    f"Add `{option}` to `params`, as a string.",
+                    "success",
                 )
         return self
 

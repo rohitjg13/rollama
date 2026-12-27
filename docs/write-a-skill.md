@@ -121,9 +121,37 @@ never seen.
 under `requires`, as [pick-cube](../skills/pick-cube/skill.yaml) does. Then ropaca can refuse an arm
 that can't do it, before it moves.
 
-**Don't judge yourself.** End with `ctx.check_success()`. ropaca does its own check anyway: with
-`object_lifted` it looks where the object really is, or whether the gripper still holds it. With `completed`
-it only knows that your robot skill ran to its end, so claim no more than that.
+**Don't judge yourself.** End with `ctx.check_success()`. ropaca does its own check anyway, the one that
+`skill.yaml` names. Only the first answer counts, so asking again after another try doesn't help. To find out
+on the way whether something is in the hand, use `ctx.gripper.is_holding()`.
+
+## How ropaca tells whether it worked
+
+Under `success`, name one of these checks. They go by where things really are at the end of a simulated run.
+
+| `check` | It worked if | What to add |
+|---|---|---|
+| `completed` | your robot skill ran to its end. This says nothing about what it did, so claim no more | |
+| `object_lifted` | the arm holds the thing at least 3 cm higher than it was | `object: red cube` |
+| `object_in_area` | everything you name lies completely in its area | `areas:`, see below |
+| `objects_stacked` | they stand on each other | `order: [blue cube, red cube]`, from the bottom up |
+| `objects_in_row` | they lie in a straight line, at most 12 cm from one to the next | `objects: [red cube, green cube, blue cube]` |
+| `objects_touched` | the arm touched them for the first time in this order, and nothing else | `order: [red cube, green cube]` |
+
+For the three in the middle, the arm also has to have let go. An option in braces stands for what the user asked
+for, as in `object: "{object}"`. Areas are rectangles in millimetres, measured from the middle of the arm's base:
+
+```yaml
+success:
+  check: object_in_area
+  areas:
+    red cube: {x_mm: [150, 250], y_mm: [50, 150]}    # forward, and to the left
+    blue cube: {x_mm: [150, 250], y_mm: [-150, -50]}  # and to the right
+  timeout_s: 60
+```
+
+A real arm can't see where things really are. With `object_lifted` it feels whether something is between its
+fingers, if it can. In all other cases, ropaca says what to look for and asks you whether it worked.
 
 ## Good to know
 

@@ -7,23 +7,22 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from ropaca import frames, objects, perception, protocol
+from ropaca import checks, frames, objects, perception, protocol
 from ropaca.kinematics import plan
 from ropaca.objects import Thing
-from ropaca.protocol import Pose, Refused, Result, Target
+from ropaca.protocol import ParamValue, Pose, Refused, Result, Target
 from ropaca.runtime.controller import Controller
 from ropaca.runtime.planner import Planner
 from ropaca.runtime.story import tell
 from ropaca.schemas import Skill
-from ropaca.schemas.skill import FailureCode
+from ropaca.schemas.skill import Completed, FailureCode, ObjectLifted
 from ropaca.sim import Simulation
 from ropaca.types import TICK, Array, Camera, View
 
 # A picture older than this says nothing about where things are now.
 STALE = 0.5
 
-# A thing has been lifted if it is this much higher than it was, some time after the arm stopped.
-LIFTED = 0.03
+# Seconds. What somebody sees after this long counts, so nothing may still slip or fall over.
 STEADY = 0.5
 
 # Fingers that stay this much further open than they were told to have something between them.
@@ -40,6 +39,7 @@ class Session:
         controller: Controller,
         cameras: Mapping[str, Camera],
         skill: Skill,
+        params: Mapping[str, ParamValue],
         *,
         speed: float,
         share: Callable[[NDArray[np.uint8]], tuple[int, ...]],
@@ -57,13 +57,14 @@ class Session:
         self._controller = controller
         self._cameras = cameras
         self._skill = skill
+        self._params = params
         self._speed = speed
         self._share = share
         self._say = say
         self._simulation = simulation
         self._true_positions = true_positions
         self._robot = planner.robot
-        # What the skill has looked for, so that lifting the wrong thing never counts as success.
+        # What the skill looked for last.
         self._wanted: Thing | None = None
         self._way_down: tuple[Pose, list[Array]] | None = None
         self._has_held = False
@@ -71,8 +72,6 @@ class Session:
 
     def handle(self, request: protocol.Request[Any]) -> Any:
         """The answer to a request. Raises Refused if it can't be done."""
-        if not isinstance(request, protocol.CheckSuccess | protocol.Log):
-            self._verdict = None  # things may change now
         before = self._planner.kinematics.tool(self._controller.state.joints).position
         try:
             self._controller.wait(TICK)  # so that a skill that asks for ever runs out of time
@@ -222,38 +221,47 @@ class Session:
     # --- Judging ---
 
     def verdict(self) -> Result:
-        """Did it work? `success` is None if only a person can tell."""
+        """Did it work? `success` is None if only a person can tell.
+
+        The first answer counts. In a simulation it says more than a real arm would ever know, so
+        a skill must not be able to ask, try something else and ask again.
+        """
         if self._verdict is None:
             self._verdict = self._judge()
         return self._verdict
 
     def _judge(self) -> Result:
-        if self._skill.success.check == "completed":
+        check = self._skill.success
+        if isinstance(check, Completed):
             return Result(success=True)
         self._controller.wait(STEADY)
-        if self._simulation:
-            return self._judge_by_truth(self._simulation)
-        holding = self._is_holding()
-        if holding is None:
-            return Result(
-                success=None, message="This arm can't feel whether it is holding anything."
-            )
-        if holding:
-            return Result(success=True, message="It is holding something.")
-        return self._empty_handed("The gripper is empty.")
+        try:
+            if self._simulation:
+                result = self._judge_by_truth(self._simulation)
+            elif isinstance(check, ObjectLifted) and (holding := self._is_holding()) is not None:
+                message = "It is holding something." if holding else "The gripper is empty."
+                result = Result(success=holding, message=message)
+            else:
+                meaning = checks.meaning(check, self._params)
+                return Result(success=None, message=f"Look at it. It worked if {meaning}.")
+        except objects.UnknownThing as error:
+            raise Refused("object_not_found", str(error)) from None
+        if isinstance(check, ObjectLifted) and not result.success:
+            code: FailureCode = "dropped" if self._has_held else "grasp_missed"
+            return result.model_copy(update={"code": code})
+        return result
 
     def _judge_by_truth(self, simulation: Simulation) -> Result:
-        now = simulation.truth()
-        for known in simulation.objects:
-            thing = Thing(known.colour, known.shape)
-            height = now[known.name].position[2] - known.position[2]
-            if height > LIFTED and self._wanted in (None, thing):
-                return Result(success=True, message=f"The {thing} is {height * 100:.0f} cm up.")
-        return self._empty_handed(f"The {self._wanted or 'object'} is still on the table.")
-
-    def _empty_handed(self, message: str) -> Result:
-        code: FailureCode = "dropped" if self._has_held else "grasp_missed"
-        return Result(success=False, code=code, message=message)
+        now, touching = simulation.truth(), simulation.touching()
+        things = {each.name: Thing(each.colour, each.shape) for each in simulation.objects}
+        known = [
+            checks.Known(
+                things[each.name], each.size, each.position, now[each.name], each.name in touching
+            )
+            for each in simulation.objects
+        ]
+        touched = [things[name] for name in simulation.touched]
+        return checks.judge(self._skill.success, self._params, known, touched, self._wanted)
 
 
 def _find_without_looking(simulation: Simulation, thing: Thing) -> tuple[Target, ...]:

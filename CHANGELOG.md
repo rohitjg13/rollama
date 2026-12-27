@@ -21,6 +21,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   in the camera's picture.
 - `ropaca control` moves an arm with the keyboard. A joint only turns while its key is held. It works with
   simulated arms, and is untested on hardware.
+- More ways to tell whether a robot skill worked: things that lie in an area, are stacked, stand in a row or were
+  touched in the right order. A robot skill names one of them in its `skill.yaml`. ropaca's first answer to
+  `ctx.check_success()` now counts, and asking again doesn't change it.
 - Closing the terminal while a robot skill runs counts as stopping it, and no longer as a mistake.
 
 ## 0.2.0, 27 December 2026

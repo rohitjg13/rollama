@@ -258,6 +258,8 @@ def reachable(what: str, safety: SafetyLayer, stop: threading.Event) -> Iterator
 def _ask_how_it_went(ended: Run) -> Run:
     if not sys.stdin.isatty():
         return ended
+    if ended.result:
+        typer.echo(ended.result.message, err=True)
     answer = ""
     while answer not in ("y", "n"):
         answer = keys.ask("Did it work? [y/n]").strip().lower()[:1]
