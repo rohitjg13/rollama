@@ -4,22 +4,27 @@ The config says where it is plugged in, and the calibration how this one arm was
 all arms of its type have in common is in its profile.
 """
 
+import math
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import yaml
-from pydantic import AwareDatetime, Field, TypeAdapter, ValidationError
+from pydantic import AwareDatetime, Field, TypeAdapter, ValidationError, model_validator
 
 from ropaca import APP_NAME, folders
+from ropaca.firmware import FirmwareArm, Pulses
 from ropaca.robot import Robot
 from ropaca.schemas import FileError, files
-from ropaca.schemas.base import Model, Pair, Positive, Range, Slug, Text, Triple
+from ropaca.schemas.base import Model, Pair, Positive, Range, Slug, Text, Triple, mistake
 from ropaca.schemas.profile import Profile
-from ropaca.serial_bus import Encoders
+from ropaca.serial_bus import Encoders, SerialBus
 
 HEAD = f"# Only about the arm on this computer. `{APP_NAME} setup` writes this file.\n"
 
-Steps = Annotated[int, Field(ge=0, le=4095)]
+# What a servo of this arm goes by: an encoder counts steps, and a hobby servo gets a pulse in
+# microseconds. If the joint can't be at 0, the pulse for that is one that its servo never gets.
+Reading = Annotated[int, Field(ge=-20_000, le=20_000)]
+STEPS = range(4096)
 Pixels = Annotated[int, Field(ge=1, le=10_000)]
 Quaternion = Annotated[tuple[float, float, float, float], Field(strict=False)]
 
@@ -56,26 +61,65 @@ class Calibration(Model):
     arm_model: Slug
     made: AwareDatetime
     zeros: Annotated[
-        dict[str, Steps],
-        Field(description="What each joint's encoder says where the model's joint is at 0."),
+        dict[str, Reading],
+        Field(
+            description="What each joint's encoder says where the model's joint is at 0. For a "
+            "hobby servo, the pulse that turns it there, in microseconds."
+        ),
     ]
-    gripper_closed: Steps
-    gripper_open: Steps
+    us_per_deg: Annotated[
+        dict[str, float],
+        Field(
+            description="Only for hobby servos: how much longer the pulse gets for each degree. "
+            "Below 0 if a longer pulse turns the joint backwards."
+        ),
+    ] = {}  # noqa: RUF012 - Pydantic copies defaults
+    gripper_closed: Reading
+    gripper_open: Reading
     ends_deg: Annotated[
         dict[str, Range],
         Field(description="How far each joint of this one arm can turn."),
     ]
     cameras: dict[Slug, CameraPlace] = {}  # noqa: RUF012 - as above
 
-    def fit(self, robot: Robot) -> tuple[Robot, Encoders]:
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        encoders = [
+            *((("zeros", name), steps) for name, steps in self.zeros.items()),
+            (("gripper_closed",), self.gripper_closed),
+            (("gripper_open",), self.gripper_open),
+        ]
+        for where, steps in encoders:
+            if not self.us_per_deg and steps not in STEPS:
+                raise mistake(
+                    f"An encoder only counts from 0 to {STEPS[-1]}, and this is {steps}.",
+                    f"Run `{APP_NAME} setup` for this arm.",
+                    *where,
+                )
+        return self
+
+    def backend(self, robot: Robot, port: str) -> tuple[Robot, SerialBus | FirmwareArm]:
+        """This one arm, and what moves it. Raises FileError as `fit` does."""
+        robot, fits = self.fit(robot)
+        if isinstance(fits, Encoders):
+            return robot, SerialBus(robot, port, fits)
+        try:
+            return robot, FirmwareArm(robot, port, fits)
+        except ValueError as error:
+            raise self._does_not_fit(str(error)) from None
+
+    def fit(self, robot: Robot) -> tuple[Robot, Encoders | Pulses]:
         """This one arm, which may turn a little less far than others of its type.
 
         Raises FileError if this belongs to another arm.
         """
         profile = robot.profile
         names = [joint.name for joint in profile.joints]
-        if self.arm_model != profile.model or not (
-            set(names) == set(self.zeros) == set(self.ends_deg)
+        guesses = profile.controller.guesses
+        if (
+            self.arm_model != profile.model
+            or not (set(names) == set(self.zeros) == set(self.ends_deg))
+            or set(self.us_per_deg) != (set(names) if guesses else set())
         ):
             name = profile.display_name
             raise self._does_not_fit(
@@ -93,6 +137,9 @@ class Calibration(Model):
                 "With these ends, the arm can't get to its home pose."
             ) from None
         zeros = [self.zeros[name] for name in names]
+        if guesses:
+            per_radian = [math.degrees(self.us_per_deg[name]) for name in names]
+            return fitted, Pulses(zeros, per_radian, self.gripper_closed, self.gripper_open)
         return fitted, Encoders(zeros, self.gripper_closed, self.gripper_open)
 
     def _does_not_fit(self, why: str) -> FileError:

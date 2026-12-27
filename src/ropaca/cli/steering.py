@@ -122,8 +122,9 @@ def control(
             time.sleep(max(0.0, due - now()))
         state = controller.state
         degrees = math.degrees(state.joints[steering.joint])
+        unsure = " (estimated)" if state.estimated else ""
         line.show(
-            f"  {steering.joint + 1} {names[steering.joint]:<16}{degrees:6.0f}°"
+            f"  {steering.joint + 1} {names[steering.joint]:<16}{degrees:6.0f}°{unsure}"
             f"    gripper {state.gripper:4.0%} open"
         )
         return not ((steering.over or steering.home) and steering.resting)
@@ -138,7 +139,7 @@ def control(
             if config
             else contextlib.nullcontext(),
         ):
-            switch_on(safety, stop)
+            switch_on(safety, stop, line.say)
             if config:
                 line.say(f"{HOLDS_ITSELF} Now the keys work.")
             itself.set()
@@ -205,7 +206,7 @@ def _help(names: list[str], robot: Robot, config: own.Config | None) -> str:
     joints = "\n".join(f"  {i + 1}            the {name}" for i, name in enumerate(names))
     note = "The keys only work while this window is in front."
     if config:
-        note = f"{real.STAY}\nIf it moves the wrong way, let go of the key."
+        note = f"{real.stay(robot)}\nIf it moves the wrong way, let go of the key."
     return f"""
 Move the {robot.profile.display_name}, {where}. Choose a joint, and hold an arrow key to turn it.
 

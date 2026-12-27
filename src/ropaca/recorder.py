@@ -48,6 +48,7 @@ class Run(Message):
     arm_model: str  # which kind of arm it is, for comparing runs on several of them
     profile_version: str
     simulated: bool
+    estimated: bool = False  # what is written down as measured is only what the arm was told
     seed: int
     speed: float
     params: dict[str, ParamValue]

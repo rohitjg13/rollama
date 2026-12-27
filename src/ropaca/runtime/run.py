@@ -36,7 +36,7 @@ from ropaca.safety import Obstacles, SafetyLayer, SafetyStop
 from ropaca.schemas import Skill
 from ropaca.schemas.skill import Region
 from ropaca.sim import Simulation
-from ropaca.types import Array, Backend, Camera, JointTargets, RobotState, now
+from ropaca.types import Array, Backend, Camera, JointTargets, RobotState, ignore, now
 
 type Params = Mapping[str, ParamValue]
 
@@ -57,6 +57,9 @@ HOMEWARD = 0.4
 # Seconds that a real arm may take for that, from wherever someone left it.
 HOMING = 120.0
 
+# Before a hobby servo is switched on, someone needs some seconds to see which one it is, and to get
+# out of its way.
+WARNING = 2.0
 # A limp arm has to be held until its motors do that. Then someone needs some seconds to let go.
 HOLDS_ITSELF = "The arm holds itself now. Let go of it, and step back."
 LETTING_GO = 3
@@ -197,7 +200,7 @@ def perform(
             Worker(folder) as worker,
         ):
             worker.hello()
-            switch_on(safety, stop)
+            switch_on(safety, stop, tell)
             # Not written down, so that a replay can begin where the skill does.
             with moving(HOMING, lambda state, sent: None) as controller:
                 if limp:
@@ -241,18 +244,28 @@ def let_go(
 ) -> None:
     """Open the gripper, wherever the arm is. Raises Refused or SafetyStop."""
     with connected(backend, robot, HOMEWARD, say) as safety, reachable(safety):
-        switch_on(safety, stop)
+        switch_on(safety, stop, say)
         with Controller(
             safety, live=True, limit=HOMING, stop=stop, on_tick=lambda state, sent: None
         ) as controller:
             controller.grip(1, robot.profile.gripper.seconds_to_close / HOMEWARD)
 
 
-def switch_on(safety: SafetyLayer, stop: Flag) -> None:
-    """Unless someone has already said stop."""
+def switch_on(safety: SafetyLayer, stop: Flag, say: Callable[[str], None]) -> None:
+    """Unless someone has already said stop. Raises Refused or SafetyStop."""
     if stop.is_set():
         raise Refused("stopped_by_user", "You stopped it.")
-    safety.enable()
+
+    def warn(part: str) -> None:
+        say(f"The {part} comes next. It can jump.")
+        until = now() + WARNING
+        while now() < until:
+            if stop.is_set():
+                raise SafetyStop("stopped_by_user", "You stopped it.")
+            time.sleep(0.02)
+
+    # A servo that knows where it is stays there.
+    safety.enable(warn if safety.read().estimated else ignore)
 
 
 @contextlib.contextmanager
@@ -303,6 +316,7 @@ def _new_run(
         arm_model=robot.profile.model,
         profile_version=robot.profile.profile_version,
         simulated=simulated,
+        estimated=not simulated and robot.profile.controller.guesses,
         seed=options.seed,
         speed=options.speed,
         params=dict(params),

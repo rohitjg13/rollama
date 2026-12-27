@@ -98,8 +98,9 @@ class FirmwareArm:
         except BaseException:
             self.disconnect()  # or nobody could use the port any more, not even this program
             raise
-        name = self._robot.profile.display_name
-        return RobotInfo(f"{name} on {self._name}", simulated=False)
+        version = ".".join(map(str, board.firmware))
+        name = f"{self._robot.profile.display_name} on {self._name}, with firmware {version}"
+        return RobotInfo(name, simulated=False)
 
     def enable(self, before: Before = ignore) -> None:
         """One servo at a time. Each goes to where we guess that it is, and jumps if it isn't."""
@@ -140,7 +141,7 @@ class FirmwareArm:
         self._board.send(Kind.SET_TARGETS, messages.targets(self._pulses(targets)))
 
     def stop(self, mode: StopMode) -> None:
-        self._board.ask(Kind.STOP, b"\1" if mode == "release" else b"\0")
+        self._board.ask(Kind.STOP, messages.LET_GO if mode == "release" else messages.HOLD)
         self._held = mode == "hold"
 
     def disconnect(self) -> None:

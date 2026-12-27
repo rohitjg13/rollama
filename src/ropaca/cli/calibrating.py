@@ -211,6 +211,8 @@ def _where(
         "of it, and\nwhere the camera sees all of it."
     )
     robot, encoders = before.fit(robot)
+    if not isinstance(encoders, Encoders):
+        raise ValueError(f"{APP_NAME} can't place the camera of an arm with hobby servos yet.")
     kinematics, fitting = Kinematics(robot), Fitting(robot, config.port)
     try:
         typer.echo("Then hold the arm by its upper arm. If it is stiff, it goes limp now.")

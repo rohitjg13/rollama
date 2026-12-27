@@ -132,6 +132,11 @@ any of the chip's functions. The tests load it into Python and do things to it t
 In the first version, a pause on the board would have made a servo jump, and these tests found it. The finished program also
 runs in CI in an emulated ESP32. It is untested on hardware.
 
+**With hobby servos, every position is an estimate.** They never say where they are, so ropaca only knows what it last asked
+for. That is why it says "estimated" wherever it shows such a position, and why it switches these servos on one at a time. The
+calibration of such an arm has pulses in microseconds where others have an encoder's steps, in the same fields, and one number
+more for each joint: how much longer the pulse gets for each degree.
+
 **ropaca comes with the finished firmware.** Building it needs 3 GB of tools, and nobody who just wants to move an arm should
 have to install those. The file has 214 kB. CI builds it again from the source and compares it byte by byte, so nobody has to
 take our word for what is in it. Only 65 bytes of checksums may differ, because they depend on the folder it was built in.

@@ -275,6 +275,11 @@ class Controller(Model):
     ]
     board: Annotated[Literal["esp32"] | None, Field(examples=["esp32"])] = None
 
+    @property
+    def guesses(self) -> bool:
+        """Whether the arm can't tell where it is, because hobby servos never do."""
+        return self.backend == "firmware"
+
 
 class Profile(Model):
     """One type of robot arm."""

@@ -65,11 +65,11 @@ def _storage(folder: Path) -> Check:
 def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
     try:
         calibration = own.calibration()
-        mine = calibration.fit(robot) if calibration else None
+        backend = calibration.backend(robot, config.port)[1] if calibration else None
     except FileError as error:
         yield Check("calibration", False, str(error))
         return
-    if calibration is None or mine is None:
+    if calibration is None or backend is None:
         yield Check("calibration", False, f"there is none, so nothing may move the arm. {SETUP}")
         return
     yield Check("calibration", True, f"made on {_day(calibration.made)}")
@@ -78,18 +78,21 @@ def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
     for role in {camera.role for camera in robot.profile.cameras} - set(calibration.cameras):
         text = f"none yet. Skills that have to see need it: `{APP_NAME} calibrate {role}`"
         yield Check(f"{role} camera", True, text)
-    backend = SerialBus(mine[0], config.port, mine[1])
+    count = len(robot.joints) + 1
     try:
-        backend.connect()
-        volts, degrees = backend.vitals()
+        info = backend.connect()
+        if isinstance(backend, SerialBus):
+            volts, degrees = backend.vitals()
+            text = f"all {count} answer, with {volts:.1f} V and at most {degrees} °C"
+        else:
+            text = f"{info.description}. Whether its {count} servos work, nobody can tell"
         problems = backend.read().problems
     except (OSError, ValueError) as error:
         yield Check("servos", False, str(error))
         return
     finally:
         backend.disconnect()
-    count = len(robot.joints) + 1
-    yield Check("servos", True, f"all {count} answer, with {volts:.1f} V and at most {degrees} °C")
+    yield Check("servos", True, text)
     for problem in problems:
         yield Check("servos", False, f"{problem}. {CARE}")
 

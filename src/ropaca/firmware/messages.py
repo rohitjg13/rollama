@@ -10,6 +10,7 @@ from typing import Self
 VERSION = 1
 MOST = 129  # bytes that a message can carry, enough to configure 16 outputs
 ANSWER, ERROR = 0x80, 0xFF
+HOLD, LET_GO = b"\0", b"\1"  # what STOP can say
 GO_ON = 0xFF  # instead of an output
 
 

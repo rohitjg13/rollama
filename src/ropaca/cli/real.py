@@ -12,6 +12,9 @@ import typer
 
 from ropaca import APP_NAME, cameras, library, own, recorder
 from ropaca.cli import keys, words
+from ropaca.firmware.link import Link
+from ropaca.firmware.messages import LET_GO as LET
+from ropaca.firmware.messages import Kind
 from ropaca.matcher import Level, Trials
 from ropaca.protocol import SceneObject
 from ropaca.recorder import Run
@@ -21,9 +24,8 @@ from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options, Params
 from ropaca.safety import SafetyLayer
 from ropaca.schemas import FileError, Skill
-from ropaca.serial_bus import SerialBus
 from ropaca.serial_bus.fitting import Fitting
-from ropaca.types import Camera
+from ropaca.types import Backend, Camera
 
 # The most that a skill gets of the arm's full speed until it has once run to its end on this arm.
 FIRST_SPEED = 0.25
@@ -36,6 +38,14 @@ STAY = (
     'hold it up by\nthe upper arm with one hand, and type "go" with the other. Let go once '
     f"{APP_NAME} says that the arm holds itself."
 )
+# Nobody should hold an arm that may jump, so something soft has to do it.
+STAY_AWAY = (
+    "Its servos can't say where they are. So put the arm into its home pose now, as exactly as you "
+    f"can:\n`{APP_NAME} control --sim` shows it. The servos switch on one after another, and each "
+    "one jumps to where\nit should be. If the arm doesn't stay up by itself, lean it on something "
+    "soft, such as a rolled towel. Keep\nyour hands and face away from it, and a switch for its "
+    "power in reach."
+)
 
 
 @dataclass(frozen=True)
@@ -43,7 +53,7 @@ class Mine:
     """The arm that is set up on this computer."""
 
     robot: Robot  # with its own limits
-    backend: SerialBus
+    backend: Backend
     calibration: str  # a fingerprint
     cameras: Mapping[str, own.CameraPlace]
 
@@ -56,12 +66,11 @@ def mine(robot: Robot, config: own.Config) -> Mine:
                 f"This arm isn't calibrated yet, so nothing may move it. Run `{APP_NAME} setup`.",
                 words.HARDWARE,
             )
-        robot, encoders = calibration.fit(robot)
+        robot, backend = calibration.backend(robot, config.port)
     except FileError as error:
         raise words.stop(str(error), words.WRONG_USAGE) from None
     text = calibration.model_dump_json().encode()
     fingerprint = sha256(text).hexdigest()[:12]
-    backend = SerialBus(robot, config.port, encoders)
     return Mine(robot, backend, fingerprint, calibration.cameras)
 
 
@@ -178,15 +187,26 @@ def stop(*, release: bool, yes: bool, config: own.Config | None, robot: Robot | 
         # This has to work with a servo that is too hot, and with a wrong calibration. So it asks
         # nothing, and only switches the motors off.
         try:
-            fitting = Fitting(robot, config.port)
-            try:
-                fitting.let_go()
-            finally:
-                fitting.close()
+            _let_go(robot, config.port)
         except (OSError, ValueError) as error:
             why = f"{error} Hold the arm, and switch off its power."
             raise words.stop(why, words.HARDWARE) from None
     typer.echo(LIMP)
+
+
+def _let_go(robot: Robot, port: str) -> None:
+    if robot.profile.controller.guesses:
+        with contextlib.closing(Link(port)) as board:
+            board.meet()
+            board.ask(Kind.STOP, LET)
+        return
+    with contextlib.closing(Fitting(robot, port)) as servos:
+        servos.let_go()
+
+
+def stay(robot: Robot) -> str:
+    """What to do while the motors are switched on."""
+    return STAY_AWAY if robot.profile.controller.guesses else STAY
 
 
 def _order(what: remote.Order) -> str | None:
@@ -270,7 +290,7 @@ def about_to(skill: Skill, robot: Robot, config: own.Config, speed: float, level
     often = "It often fails. " if level is Level.UNRELIABLE else ""
     lines += [
         f"{often}{known(skill, robot)} `{APP_NAME} run {skill.name} --sim` shows it in simulation.",
-        f"The arm goes to its home pose, and then the skill begins. {STAY}",
+        f"The arm goes to its home pose, and then the skill begins. {stay(robot)}",
         f"The space bar and Ctrl+C stop it, and so does `{APP_NAME} stop` in another terminal.",
         "",
     ]

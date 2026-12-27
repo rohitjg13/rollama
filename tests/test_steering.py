@@ -55,7 +55,7 @@ def hand(sent: list[JointTargets]) -> Iterator[Hand]:
     with (
         connected(Simulation(robot, ()), robot, 0.25, told.append) as safety,
     ):
-        switch_on(safety, stop := threading.Event())
+        switch_on(safety, stop := threading.Event(), told.append)
         with Controller(
             safety, live=False, limit=math.inf, stop=stop, on_tick=on_tick
         ) as controller:

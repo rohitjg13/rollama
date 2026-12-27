@@ -16,6 +16,7 @@ from collections.abc import Callable
 # - It tells the test where it hangs.
 # - macOS refuses the usual speed for a port that isn't real.
 # - A busy computer may be late. How late is too late has tests of its own.
+# - Nobody has to get out of the way of a fake servo.
 PROGRAM = """
 import faulthandler, fcntl, signal, sys, termios
 faulthandler.register(signal.SIGUSR1)
@@ -24,8 +25,11 @@ if sys.stdin.isatty():
     fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 from ropaca.serial_bus import bus
 bus.BAUD, bus.PATIENCE = 115200, 0.2
-from ropaca.runtime import controller
+from ropaca.firmware import link
+link.PATIENCE = 0.2
+from ropaca.runtime import controller, run
 controller.LATEST, controller.PATIENCE = 2, 10
+run.WARNING = 1.0
 from ropaca.cli import main
 main()
 """

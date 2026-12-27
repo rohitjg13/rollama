@@ -19,6 +19,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - The first part of homemade arms: a program for an ESP32 board that moves hobby servos, and `ropaca flash` to put it on the
   board. It stops the arm by itself if the computer goes silent. You can't set up such an arm yet. All of this is **untested on
   hardware**.
+- An arm with hobby servos is switched on one servo at a time, with a warning before each of them, because each can jump.
+  `ropaca logs` and `ropaca control` say that its positions are estimated.
 - `ropaca stop` now also works in the very first instant of a run. Before, it could say that nothing reacted, and the arm
   moved all the same.
 - `object_lifted` now needs `object:`, so that it is clear what has to be in the hand. **If your robot skill uses this

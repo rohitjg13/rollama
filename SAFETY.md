@@ -66,7 +66,8 @@ stops it, waits until you hold it, and then makes it limp.
   start, and you have to set the arm up again.
 - **A stopped arm may still fall.** Without power, most hobby arms go limp and drop what they hold.
 - **A hobby servo can jump.** It doesn't say where it is, so when it is switched on, it may turn to a new
-  position with full force.
+  position with full force. Put the arm near its home pose by hand first. ropaca switches on one servo at a time
+  and names it two seconds before. The space bar and Ctrl+C work between them too.
 
 ## Robot skills are programs
 

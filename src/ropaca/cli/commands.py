@@ -768,7 +768,7 @@ def _list_runs(count: int, *, json: bool) -> None:
 
 def _on_what(run: Run) -> str:
     if not run.simulated:
-        return f"a real {run.arm_name}"
+        return f"a real {run.arm_name}" + (", positions estimated" if run.estimated else "")
     return f"{run.arm_name}, simulated" + (", true positions" if run.true_positions else "")
 
 

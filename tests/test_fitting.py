@@ -88,6 +88,7 @@ def test_the_zero_points(arm: ServoArm) -> None:
         gripper_open=found.open,
         ends_deg=ends,
     ).fit(arm.robot)
+    assert isinstance(encoders, Encoders)
     backend = SerialBus(
         robot, "a port", encoders, open_port=lambda name: arm.servos, clock=arm.servos.clock
     )

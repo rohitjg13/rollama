@@ -65,34 +65,45 @@ def set_up(port: str, arm: ServoArm) -> None:
     )
 
 
-@pytest.fixture
-def plugged_in(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, ServoArm]]:
-    """The name of a serial port with a fake SO-101 on it, and what happens at its end."""
+@contextlib.contextmanager
+def at_a_port(answer: Callable[[bytes], bytes]) -> Iterator[str]:
+    """The name of a serial port, for something that answers to what it gets."""
     if sys.platform == "win32":
         pytest.skip("on Windows, only real devices have a serial port")
     import pty
     import tty
 
-    monkeypatch.setattr(bus, "BAUD", 115200)  # macOS refuses more for a port that isn't real
-    monkeypatch.setattr(bus, "PATIENCE", 0.2)  # this fake arm shares a busy computer with others
     ours, theirs = pty.openpty()
     tty.setraw(theirs)
-    arm = ServoArm.of(library.arm("so101"), RealClock())
 
-    def answer() -> None:
+    def listen() -> None:
         while (data := os.read(ours, 1000)) != b"end":
             with contextlib.suppress(OSError):  # it was unplugged
-                arm.servos.write(data)
-                arm.servos.clock.sleep(0.001)
-                os.write(ours, arm.servos.read(1000))
+                os.write(ours, answer(data))
 
-    thread = threading.Thread(target=answer)
+    thread = threading.Thread(target=listen)
     thread.start()
-    yield os.ttyname(theirs), arm
+    yield os.ttyname(theirs)
     os.write(theirs, b"end")
     thread.join()
     os.close(ours)
     os.close(theirs)
+
+
+@pytest.fixture
+def plugged_in(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, ServoArm]]:
+    """The name of a serial port with a fake SO-101 on it, and what happens at its end."""
+    monkeypatch.setattr(bus, "BAUD", 115200)  # macOS refuses more for a port that isn't real
+    monkeypatch.setattr(bus, "PATIENCE", 0.2)  # this fake arm shares a busy computer with others
+    arm = ServoArm.of(library.arm("so101"), RealClock())
+
+    def answer(data: bytes) -> bytes:
+        arm.servos.write(data)
+        arm.servos.clock.sleep(0.001)
+        return arm.servos.read(1000)
+
+    with at_a_port(answer) as port:
+        yield port, arm
 
 
 @pytest.fixture

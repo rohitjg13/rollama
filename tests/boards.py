@@ -178,7 +178,8 @@ class BoardArm:
         for i, part in enumerate((*data["joints"], data["gripper"])):
             place = {"pin": pins[i]} if i < len(pins) else {"channel": i - len(pins)}
             part["actuator"] = {"type": "pwm_servo", "travel_deg": 360, **place}
-        data["gripper"] |= {"closed_deg": 252, "open_deg": 108}
+        if data["gripper"]["open_mm"] is not None:  # the servo turns, and the model's joint slides
+            data["gripper"] |= {"closed_deg": 252, "open_deg": 108}
         fake = Robot(Profile.model_validate(data), robot.file)
         zeros, scales = [], []
         for i, joint in enumerate(fake.profile.joints):
