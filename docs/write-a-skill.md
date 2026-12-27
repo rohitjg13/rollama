@@ -68,16 +68,17 @@ def two_things(world: World, object: str) -> None:
     world.place("yellow ball")
 ```
 
-Try it from the folder above. Without `--arm`, everything runs on a simulated SO-101.
+Try it from the folder that contains `point-at`. With `--sim`, everything runs on a simulated SO-101. **If you
+have set up a real arm, leaving out `--sim` moves that one.**
 
 ```bash
 ropaca check ./point-at
-ropaca run ./point-at --object "red cube"
-ropaca test ./point-at --object "red cube" --trials 20
+ropaca run ./point-at --object "red cube" --sim
+ropaca test ./point-at --object "red cube" --trials 20 --sim
 ```
 
-If your computer doesn't know the command `ropaca`, write
-`uv run --no-dev --project ~/ropaca ropaca` instead.
+If your computer doesn't know the command `ropaca`, run `uv tool update-shell` and open a new terminal. If you
+work on a copy of our repository, write `uv run --no-dev ropaca` in its folder instead.
 
 `run` prints the seed of its scene. `--seed` with that number gives the same scene again, which helps
 when something goes wrong in only one scene out of twenty.
@@ -167,7 +168,7 @@ From then on, change only `skill.py`. If the scenes, the check or the options ch
 have to agree again before a final test.
 
 ```bash
-ropaca test ./point-at --object "red cube" --final
+ropaca test ./point-at --object "red cube" --final --sim
 ```
 
 That is 100 trials, in scenes that ropaca draws anew and that this robot skill has never seen. ropaca lists every

@@ -419,7 +419,8 @@ def test_why_the_arm_may_not_be_somewhere(
 
 def test_the_gripper_counts(sketch: Robot) -> None:
     obstacles = Obstacles(sketch)
-    assert obstacles(HOME, 1.1) == "the gripper only goes from 0 (closed) to 1 (open)"
+    assert obstacles(HOME, 1.1) == "the gripper is open further than it may be"
+    assert obstacles(HOME, -0.1) == "the gripper is closed further than it may be"
     assert obstacles(LEANING, 0) is None
     assert obstacles(LEANING, 1) == "the hand would touch the table"
 
@@ -642,7 +643,9 @@ class AnyCalls(RuleBasedStateMachine):
     @rule(place=st.integers(0, 99), mode=st.sampled_from(["hold", "release"]))
     def push(self, place: int, mode: StopMode) -> None:
         self.layer.stop(mode)
-        self.arm.push(self.postures[place])
+        # Less than 3 degrees is no push: with its motors on, an arm goes back there by itself.
+        if np.max(abs(self.postures[place] - self.arm.joints)) > 0.05:
+            self.arm.push(self.postures[place])
 
     def teardown(self) -> None:
         assert broken_rules(self.arm, self.speed) == {}
@@ -783,12 +786,18 @@ def test_smooth_movements_are_left_alone(sketch: Robot, arm: FakeArm) -> None:
     assert broken_rules(arm) == {}
 
 
-def test_the_gripper_moves_at_its_own_pace(layer: SafetyLayer, arm: FakeArm) -> None:
+@pytest.mark.parametrize(("speed", "seconds"), [(1, 0.8), (0.25, 3.2)])
+def test_the_gripper_moves_at_its_own_pace(
+    sketch: Robot, arm: FakeArm, speed: float, seconds: float
+) -> None:
+    layer = SafetyLayer(arm, sketch, speed=speed)
+    layer.connect()
+    layer.enable()
     ticks = 0
     while arm.gripper < 1:
         layer.send(JointTargets(HOME, 1))
         ticks += 1
-    assert ticks == 40  # which is 0.8 seconds
+    assert ticks * TICK == pytest.approx(seconds, abs=2 * TICK)
 
 
 def test_noise_in_a_reading_is_no_movement(layer: SafetyLayer, arm: FakeArm) -> None:
@@ -804,6 +813,18 @@ def test_an_opening_that_is_a_little_off(layer: SafetyLayer, arm: FakeArm, said:
     assert here.gripper == 0
     layer.send(JointTargets(here.joints, here.gripper))
     assert not said
+
+
+def test_a_gripper_that_someone_opened_too_wide(arm: FakeArm, sketch: Robot) -> None:
+    """Its fingers would snap back as soon as their motor is on."""
+    arm.gripper = 1.8
+    layer = SafetyLayer(arm, sketch)
+    layer.connect()
+    with pytest.raises(SafetyStop, match="because the gripper is open further than it may be"):
+        layer.enable()
+    assert not arm.count("enable")
+    arm.gripper = 1.02
+    layer.enable()
 
 
 # --- States ---------------------------------------------------------------------------------------

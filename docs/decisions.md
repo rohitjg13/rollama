@@ -121,8 +121,16 @@ range, the servo would turn the long way round, and ropaca refuses to connect.
 
 **Setup writes into the servos.** Each servo gets an offset, so that the end of its count lies outside the
 joint's range, and limits that it keeps by itself, even if ropaca crashes. LeRobot does the same with its
-own values. After ropaca's setup it will notice that they differ, and offer to restore its own. Both can
-take turns with the same arm that way.
+own values. After ropaca's setup it will notice that they differ, and offer to restore its own. A servo that is
+switched on outside its limits jumps back inside, and no stop can prevent that. So ropaca only connects if the
+limits still have room for what it knows about the arm, and are narrower than those of a new servo. Whoever uses
+both programs with one arm has to run `ropaca setup` again after LeRobot has calibrated it.
+
+**Setup goes through in one piece.** We had planned that it could be interrupted and continued. But each of its
+steps needs the ones before it, somebody may have moved the arm meanwhile, and all of it takes ten minutes. The
+camera and the first movement are commands of their own, because many people have no camera, and because each of
+them can be repeated alone that way. Setup and calibration write to the servos directly and not through the
+safety layer: they only switch motors off and store settings.
 
 **A blank sheet of paper checks the setup.** We wanted to find a joint that counts backwards before a motor is
 ever switched on. Putting the fingertips on the table was the first idea, but in simulation it missed 15 to
@@ -133,7 +141,11 @@ moves the fingertips: the sheet let 89 of 200 through. The checklist therefore a
 **Where a camera stands is learned by touching a printed sheet.** The arm touches five points of it, and
 the camera sees the same sheet. That gives the camera's place and also corrects the joints' zero points. In
 60 simulated setups the arm then missed a point by 0.9 mm in half of the cases, by less than 2.3 mm in 95%,
-and by 5 mm in the worst one. Untested on hardware. A sheet that was printed too small can't be noticed that
+and by 5 mm in the worst one. One of the 60 isn't in these numbers, because ropaca refused it. Untested on
+hardware. For the check at the end, someone touches one more point with the motors off. We had planned that the arm
+hovers above it by itself. That would also show how much it hangs down under its own weight, but it would have
+to move by itself before anyone knows that the calibration is right. The first trials with a cube show it too.
+A sheet that was printed too small can't be noticed that
 way, so ropaca asks for the length of a line on it. To repeat it: `uv run python tests/test_calibration.py 60 1000`.
 
 **Real cameras need OpenCV, as an extra.** Webcams, the lens and the printed sheet are what it is good at. The
@@ -162,6 +174,20 @@ leaves out those that this robot skill has seen, allows three on each arm, and a
 runs in a process of its own, and neither side can import the other. Without that, a change to the robot skill could
 change its scene, and the robot skill's process would know where things are. All this is kept as plain files on the
 user's computer. So it prevents mistakes and shortcuts, and no fraud.
+
+**Fingers that press on something are no fault.** All other servos stop the arm when they report an overload. The
+gripper's doesn't, because holding a cube is what overloads it.
+
+**After a stop, a movement goes on from where it was told to be.** A stopped arm hangs a little below that, by at
+most 3 degrees. If every new movement began at the place that the arm reports, it would sink a little with every
+stop. If someone has moved the arm further than that, the movement begins where it really is.
+
+**Success on a real arm unlocks full speed, and nothing else does.** A quarter of the speed is the limit until
+exactly this robot skill has worked once on this arm, with the calibration that it has now. A run that failed, timed out
+or crashed doesn't count. All trials of one test go at the same speed, so that nobody is surprised by the second.
+
+**GitHub's Macs don't run the tests that need exact timing.** They stand still for a tenth of a second again and
+again. Those tests run on GitHub's Linux machines, and on a Mac before every push.
 
 **The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
 The page will be replaced before that is worth solving.

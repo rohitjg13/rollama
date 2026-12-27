@@ -46,7 +46,10 @@ testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
 xfail_strict = true
 filterwarnings = ["error"]
-markers = ["rendering: draws pictures, which needs OpenGL"]
+markers = [
+    "rendering: draws pictures, which needs OpenGL",
+    "keeps_time: fails on a computer that is too busy to react within a few hundredths of a second",
+]
 
 [tool.ruff]
 line-length = 100

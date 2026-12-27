@@ -15,6 +15,7 @@ from typing import Concatenate
 import numpy as np
 from numpy.typing import NDArray
 
+from ropaca import APP_NAME
 from ropaca.robot import Robot
 from ropaca.safety.obstacles import Obstacles
 from ropaca.safety.steps import Steps
@@ -45,11 +46,15 @@ HURRY, EARLY = 1.1, 0.1
 # Radians. An arm that is this close to where it was hasn't moved.
 STAYED = 0.05
 
+# An opening is often read a little past its ends. Further than that, the fingers would snap back
+# once their motor is switched on.
+LOOSE = 0.1
+
 MISTAKE = "That is a mistake in the program. Correct it before you start again."
 CHECK = "Check the arm, its power and its cable before you start again."
 BY_HAND = (
-    "Move it by hand, close to its home pose, and try again. If it is stiff, switch off its power "
-    "first."
+    f"Move it by hand, close to its home pose, and try again. `{APP_NAME} control --sim` shows "
+    "that pose. If the arm is stiff, switch off its power first."
 )
 NO_REACTION = "The arm doesn't react to a stop. Switch off its power now."
 
@@ -378,10 +383,11 @@ class SafetyLayer:
         shapes = joints.shape == self._robot.home.shape and (load is None or load.ndim == 1)
         if not shapes or not np.isfinite(numbers).all():
             raise self._fail("hardware_fault", f"It says it is where no arm can be. {CHECK}")
+        opening = min(max(float(state.gripper), 0.0), 1.0)
         return replace(
             state,
             joints=_frozen(joints),
-            gripper=min(max(float(state.gripper), 0.0), 1.0),  # often a little past its ends
+            gripper=state.gripper if abs(opening - state.gripper) > LOOSE else opening,
             load=None if load is None else _frozen(load),
         )
 

@@ -12,7 +12,7 @@ from ropaca.cli import keys
 from ropaca.cli.steering import DOWN, LEFT, RIGHT, UP, Steering
 from ropaca.kinematics import Kinematics, plan
 from ropaca.runtime.controller import Controller
-from ropaca.runtime.run import held
+from ropaca.runtime.run import connected, switch_on
 from ropaca.sim import Simulation
 from ropaca.types import TICK, Array, JointTargets, RobotState
 
@@ -53,12 +53,13 @@ def hand(sent: list[JointTargets]) -> Iterator[Hand]:
         sent.append(targets)
 
     with (
-        held(Simulation(robot, ()), robot, 0.25, told.append) as safety,
-        Controller(
-            safety, live=False, limit=math.inf, stop=threading.Event(), on_tick=on_tick
-        ) as controller,
+        connected(Simulation(robot, ()), robot, 0.25, told.append) as safety,
     ):
-        yield Hand(controller, told)
+        switch_on(safety, stop := threading.Event())
+        with Controller(
+            safety, live=False, limit=math.inf, stop=stop, on_tick=on_tick
+        ) as controller:
+            yield Hand(controller, told)
 
 
 def test_a_joint_turns_only_while_its_key_is_held(hand: Hand, sent: list[JointTargets]) -> None:
@@ -138,6 +139,9 @@ def test_choosing_a_joint() -> None:
         ("1h", ["1", "h"]),
         ("\x1b[A\x1b[A q", [UP, UP, " ", "q"]),
         ("\x1bOC", [RIGHT]),
+        ("\x1b[1;2C2", ["\x1b[1;2C", "2"]),  # Shift and an arrow key don't choose joint 2
+        ("\x1b[15~h", ["\x1b[15~", "h"]),  # nor does F5 choose joint 5
+        ("\x1b \x1b[ ", ["\x1b", " ", "\x1b", "[", " "]),  # the space bar always gets through
     ],
 )
 def test_several_keys_at_once(typed: str, expected: list[str]) -> None:

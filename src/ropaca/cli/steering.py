@@ -13,11 +13,11 @@ import typer
 from ropaca import APP_NAME, own
 from ropaca.cli import keys, real, words
 from ropaca.kinematics import Kinematics, plan
-from ropaca.protocol import Refused
+from ropaca.protocol import Refused, Result
 from ropaca.robot import Robot
 from ropaca.runtime.controller import Controller
-from ropaca.runtime.run import held
-from ropaca.safety import SafetyStop
+from ropaca.runtime.run import HOLDS_ITSELF, connected, switch_on
+from ropaca.safety import NO_REACTION, SafetyStop
 from ropaca.sim import Simulation
 from ropaca.types import TICK, Array, Backend, JointTargets, now
 
@@ -39,7 +39,7 @@ class Steering:
         self._count, self._clock = len(robot.joints), clock
         self._fastest = robot.max_speed * SPEED * TICK * _ways(robot)
         self._brakes = robot.max_accel * TICK**2 / 2
-        self._grip = TICK / robot.profile.gripper.seconds_to_close / 2
+        self._grip = SPEED * TICK / robot.profile.gripper.seconds_to_close
         self._pressed = ("", -math.inf)
         self._before: JointTargets | None = None
 
@@ -106,10 +106,13 @@ def control(
     if config:
         real.ask_to_begin()
 
-    def key(pressed: str) -> None:
-        stop.set() if pressed == " " else steering.press(pressed)
+    itself, due = threading.Event(), now()  # whether the arm holds itself by now
 
-    due = now()
+    def key(pressed: str) -> None:
+        if pressed == " ":
+            stop.set()
+        elif itself.is_set():
+            steering.press(pressed)
 
     def tick(controller: Controller) -> bool:
         """After every step. Whether to go on steering."""
@@ -126,17 +129,26 @@ def control(
         return not ((steering.over or steering.home) and steering.resting)
 
     try:
-        with keys.pressed(key), watching, held(backend, robot, SPEED, line.say) as safety:
-            with (
-                real.reachable(f"{APP_NAME} control", safety, stop),
-                Controller(
-                    safety,
-                    live=bool(config),
-                    limit=math.inf,
-                    stop=stop,
-                    on_tick=lambda state, sent: None,
-                ) as controller,
-            ):
+        with (
+            keys.pressed(key),
+            watching,
+            connected(backend, robot, SPEED, line.say) as safety,
+            # A simulated arm must not take the place of a real one that someone may have to stop.
+            real.reachable(f"{APP_NAME} control", safety, stop)
+            if config
+            else contextlib.nullcontext(),
+        ):
+            switch_on(safety, stop)
+            if config:
+                line.say(f"{HOLDS_ITSELF} Now the keys work.")
+            itself.set()
+            with Controller(
+                safety,
+                live=bool(config),
+                limit=math.inf,
+                stop=stop,
+                on_tick=lambda state, sent: None,
+            ) as controller:
                 while not steering.over:
                     controller.steer(steering.step, lambda: tick(controller))
                     if steering.home:
@@ -146,8 +158,10 @@ def control(
     except (Refused, SafetyStop) as error:
         if str(error) != line.said:  # the safety layer has often said it already
             line.say(str(error))
-        faulty = words.HARDWARE if config else words.SAFETY
-        raise typer.Exit(words.STOPPED if stop.is_set() else faulty) from None
+        if config and NO_REACTION not in str(error):
+            line.say(real.LET_GO)
+        ended = Result(success=False, code=error.code)
+        raise typer.Exit(words.STOPPED if stop.is_set() else words.exit_code(ended)) from None
 
 
 def _go_home(

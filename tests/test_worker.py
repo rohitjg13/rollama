@@ -229,6 +229,7 @@ def test_a_frozen_skill_runs_out_of_patience(run: Run) -> None:
     assert caught.value.code == "timeout"
 
 
+@pytest.mark.keeps_time
 def test_stop_works_while_the_skill_is_thinking(run: Run) -> None:
     asked: list[float] = []
 

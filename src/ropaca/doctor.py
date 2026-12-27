@@ -18,6 +18,10 @@ from ropaca.serial_bus.bus import ports
 ENOUGH_SPACE = 2e9
 
 SETUP = f"Run `{APP_NAME} setup`."
+CARE = (
+    "Switch the arm's power off, let it cool down, and look at the cable, the power supply and "
+    "what may be blocking the joint."
+)
 
 
 def examine() -> Iterator[Check]:
@@ -71,6 +75,9 @@ def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
     yield Check("calibration", True, f"made on {_day(calibration.made)}")
     for role, place in calibration.cameras.items():
         yield _camera(role, place, config)
+    for role in {camera.role for camera in robot.profile.cameras} - set(calibration.cameras):
+        text = f"none yet. Skills that have to see need it: `{APP_NAME} calibrate {role}`"
+        yield Check(f"{role} camera", True, text)
     backend = SerialBus(mine[0], config.port, mine[1])
     try:
         backend.connect()
@@ -84,7 +91,7 @@ def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
     count = len(robot.joints) + 1
     yield Check("servos", True, f"all {count} answer, with {volts:.1f} V and at most {degrees} °C")
     for problem in problems:
-        yield Check("servos", False, f"{problem}.")
+        yield Check("servos", False, f"{problem}. {CARE}")
 
 
 def _camera(role: str, place: own.CameraPlace, config: own.Config) -> Check:

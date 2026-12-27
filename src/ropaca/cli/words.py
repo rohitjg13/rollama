@@ -56,13 +56,16 @@ def headline(skill: str, arm: str, level: Level) -> str:
     return f"{skill} on {arm}: {paint(level.upper(), colour)}"
 
 
-def ending(run: Run) -> str:
-    """How a run went, why, and what to do next."""
+def ending(run: Run, *, told: bool = False) -> str:
+    """How a run went, why, and what to do next. If someone was `told` what happened meanwhile, this
+    doesn't say it again."""
     result = run.result
     if result is None:
         return "It never ended. The computer or the program stopped in the middle of it."
-    lines = [f"{verdict(result)} {result.message}".strip()]
-    if result.success is False and result.code in ADVICE:
+    known = told and any(event.text == result.message for event in run.events)
+    lines = [f"{verdict(result)} {'' if known else result.message}".strip()]
+    # What kept it from starting says itself what to do.
+    if result.success is False and not run.invalid and result.code in ADVICE:
         lines.append(ADVICE[result.code].format(app=APP_NAME, id=run.id))
     if run.trace:
         lines.append(f"\n{run.trace.strip()}")

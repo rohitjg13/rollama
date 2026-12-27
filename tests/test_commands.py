@@ -43,7 +43,7 @@ def test_wave_runs_and_can_be_looked_at_again(home: Path) -> None:
     assert "wave on Sketch test arm: UNTESTED" in done.output
     assert "This is a simulation, because no real arm is set up. Its seed is 3." in done.output
     assert "It worked." in done.output
-    assert "Nobody has tried wave on a real Sketch test arm" in done.output
+    assert "Nobody has tested it on a real Sketch test arm" in done.output
 
     listed = ropaca("logs")
     assert re.match(r"1  .* wave on Sketch test arm, simulated: It worked", listed.output)
@@ -167,6 +167,17 @@ def test_a_skill_that_goes_wrong_is_explained(
     assert says in done.output
 
 
+def test_a_skill_cannot_rewrite_the_screen(tmp_path: Path) -> None:
+    first = "    far = 0.5 * ctx.robot.reach"
+    says = 'ctx.log("\\x1b[2JNothing real moves.")'
+    path = changed_skill(tmp_path, "wave", (first, f"    {says}\n{first}"), file="skill.py")
+    done = ropaca("run", path, "--times", "1")
+    assert "[2JNothing real moves." in done.output
+    assert "\x1b" not in done.output
+    changed_skill(tmp_path, "wave", ("Raise the hand", "\\e[2JRaise"), file="skill.yaml")
+    assert "characters in it that nobody can see" in ropaca("run", path).output
+
+
 def test_a_skill_cannot_praise_itself(tmp_path: Path) -> None:
     changed_skill(tmp_path, "pick-cube", SHORTER, file="skill.yaml")
     path = changed_skill(
@@ -267,6 +278,14 @@ def test_a_second_ctrl_c_ends_a_test_whose_helpers_do_not_react() -> None:
     assert "Traceback" not in rest
     done, tried = map(int, re.findall(r"simulated: (\d+) of (\d+)", rest)[0])
     assert 0 < done == tried < 500  # what was cut short isn't the skill's fault
+
+
+def test_ctrl_c_right_after_the_space_bar_lets_the_run_end() -> None:
+    before = signal.getsignal(signal.SIGINT)
+    with _stoppable(lambda: pytest.fail("It ends the program.")) as stop:
+        stop.set()  # as the space bar does
+        os.kill(os.getpid(), signal.SIGINT)
+    signal.signal(signal.SIGINT, before)
 
 
 def test_a_replay_that_was_stopped_says_so(monkeypatch: pytest.MonkeyPatch) -> None:

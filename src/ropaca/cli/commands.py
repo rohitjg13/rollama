@@ -44,6 +44,7 @@ from ropaca.recorder import Run, Unreadable
 from ropaca.robot import Robot
 from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options
+from ropaca.safety import NO_REACTION
 from ropaca.schemas import FileError, Skill
 from ropaca.sim import Simulation
 
@@ -94,7 +95,8 @@ def run(
         level = _refuse_unless_it_fits(skill, mine.robot, loud)
         with _stoppable(real=True) as stop:
             ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop)
-        after = real.LET_GO
+        lost = ended.result and NO_REACTION in ended.result.message
+        after = "" if lost else real.LET_GO
     else:
         _refuse_unless_it_can_be_simulated(skill)
         _refuse_unless_it_fits(skill, robot, say)
@@ -121,7 +123,8 @@ def run(
     else:
         say("")
         in_simulation = quiet and ended.simulated
-        typer.echo(("In simulation: " if in_simulation else "") + words.ending(ended))
+        told = say is not _nothing or not ended.simulated
+        typer.echo(("In simulation: " if in_simulation else "") + words.ending(ended, told=told))
         if not ended.invalid:
             say(f"It took {ended.seconds:.1f} seconds.")
         if after:
@@ -184,7 +187,11 @@ def test(
             typer.echo("[" + ",\n".join(ended.model_dump_json() for ended in runs) + "]")
         say(f"\n{skill.name} on a real {robot.profile.display_name}: {words.count(runs)}")
         say(real.LET_GO)
-        raise typer.Exit(words.STOPPED if stop.is_set() else words.WORKED)
+        if stop.is_set():
+            raise typer.Exit(words.STOPPED)
+        if all(ended.invalid for ended in runs):
+            raise typer.Exit(words.exit_code(runs[-1].result) if runs else words.HARDWARE)
+        raise typer.Exit(words.WORKED)
     _refuse_unless_it_can_be_simulated(skill)
     _refuse_unless_it_fits(skill, robot, say)
     first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
@@ -286,12 +293,13 @@ def demo(arm: str | None, *, headless: bool) -> None:
                 show=show,
                 stop=stop,
             )
-            typer.echo(words.ending(ended))
+            typer.echo(words.ending(ended, told=True))
             codes.append(words.exit_code(ended.result))
             if stop.is_set():
                 raise typer.Exit(words.STOPPED)
     typer.echo("\nNow you, with a new scene every time:")
-    typer.echo(f'\n  {APP_NAME} run pick-cube --object "green cube"')
+    sim = " --sim" if _config() else ""  # or a real arm would move
+    typer.echo(f'\n  {APP_NAME} run pick-cube --object "green cube"{sim}')
     raise typer.Exit(max(codes))
 
 
@@ -323,10 +331,8 @@ def check(name: str, arm: str | None, *, json: bool) -> None:
     else:
         typer.echo(words.headline(skill.name, robot.profile.display_name, level))
         typer.echo(words.table(checks))
-        if level is Level.UNTESTED:
-            typer.echo("It has what the skill needs, but nobody has tested it on a real one.")
-        elif known.total:
-            typer.echo(f"It worked in {known} real trials.")
+        if level is not Level.NOT_COMPATIBLE:
+            typer.echo(real.known(skill, robot))
         if skill.setup and level is not Level.NOT_COMPATIBLE:
             typer.echo(f"Before you run it on a real arm: {skill.setup.text}")
     raise typer.Exit(words.NOT_COMPATIBLE if level is Level.NOT_COMPATIBLE else words.WORKED)
@@ -385,7 +391,7 @@ def setup(arm: str | None, *, port: str | None) -> None:
             words.NOT_COMPATIBLE,
         )
     with _hardware_problems("Nothing was saved."):
-        wizard.setup(wizard.arm_name(name), robot, port)
+        wizard.setup(name, robot, port)
 
 
 def calibrate(role: str, *, sheet: Paper | None) -> None:
@@ -488,7 +494,7 @@ def _config() -> own.Config | None:
 def _which(arm: str | None) -> str:
     """The arm that was asked for, or that is set up, or else the usual one."""
     if arm:
-        return arm
+        return library.arm_name(arm)
     config = _config()
     return config.arm if config else USUAL
 
@@ -550,10 +556,7 @@ def _refuse_unless_it_fits(skill: Skill, robot: Robot, say: Callable[[str], None
 
 def _only_simulated(skill: Skill, robot: Robot) -> str:
     """Simulated runs say little about real ones, so say how much is known about those."""
-    known, name = real.trials(skill, robot), robot.profile.display_name
-    if known.total:
-        return f"On a real {name}, it worked in {known} trials."
-    return f"Nobody has tried {skill.name} on a real {name} yet."
+    return real.known(skill, robot)
 
 
 @contextlib.contextmanager
@@ -611,8 +614,8 @@ def _stoppable(
         nonlocal last
         if time.monotonic() < last + AGAIN:
             return
-        last = time.monotonic()
-        if stop.is_set():
+        again, last = last > -math.inf, time.monotonic()
+        if again:  # what else has set `stop`, such as the space bar, has just begun to work
             end()
         stop.set()
         if keys.asking.is_set():

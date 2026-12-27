@@ -118,6 +118,9 @@ class Servo:
         self.write(address, data)
         self.write(LOCK, b"\x01")
 
+    def limit(self, lowest: int, highest: int) -> None:
+        self.save(LOWEST, lowest.to_bytes(2, "little") + highest.to_bytes(2, "little"))
+
     def move(self, seconds: float) -> None:
         said = (round(self.place) - self.offset) % TURN
         speed = 0.0
@@ -287,10 +290,13 @@ class ServoArm:
             zero = 300 + 900 * i  # anywhere on its encoder
             low, high = joint.limits
             servo.save(OFFSET, _signed(round(zero + sign * steps((low + high) / 2)) - 2048))
+            half = math.ceil(steps(high - low) / 2) + 2
+            servo.limit(2048 - half, 2048 + half)
             servo.place = zero + sign * steps(joint.home)
             zeros.append(zero)
         servos.pass_time()
         servos[len(zeros) + 1].place = 2700  # closed. It opens by counting backwards
+        servos[len(zeros) + 1].limit(1498, 2702)
         for servo in servos.servos.values():
             servo.move(0)
         return cls(robot, Encoders(zeros, closed=2700, open=1500), servos)

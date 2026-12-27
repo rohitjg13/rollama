@@ -1,12 +1,16 @@
 """Getting to know an arm that a person moves by hand."""
 
+from datetime import UTC, datetime
+
 import numpy as np
 import pytest
+import typer
 
-from ropaca import library
-from ropaca.serial_bus import SerialBus
+from ropaca import library, own
+from ropaca.cli import wizard
+from ropaca.serial_bus import Encoders, SerialBus
 from ropaca.serial_bus.fitting import Fitting
-from servos import HIGHEST, ID, LOCK, LOWEST, OFFSET, TORQUE, ServoArm, steps
+from servos import HIGHEST, ID, LOCK, LOWEST, OFFSET, SYNC_WRITE, TORQUE, ServoArm, steps
 
 
 @pytest.fixture
@@ -75,10 +79,19 @@ def test_the_zero_points(arm: ServoArm) -> None:
     turn(arm, fits, 1, arm.encoders.zeros[0] + steps(turned))
     assert fits.angles(found)[0] == pytest.approx(turned, abs=0.002)
 
+    names = [joint.name for joint in arm.robot.profile.joints]
+    robot, encoders = own.Calibration(
+        arm_model="so101",
+        made=datetime(2026, 12, 27, 12, tzinfo=UTC),
+        zeros=dict(zip(names, found.zeros, strict=True)),
+        gripper_closed=found.closed,
+        gripper_open=found.open,
+        ends_deg=ends,
+    ).fit(arm.robot)
     backend = SerialBus(
-        arm.robot, "a port", found, open_port=lambda name: arm.servos, clock=arm.servos.clock
+        robot, "a port", encoders, open_port=lambda name: arm.servos, clock=arm.servos.clock
     )
-    backend.connect()  # checks that no servo counts past its end
+    backend.connect()  # checks that no servo counts past its end, and all their limits
     assert backend.read().joints[0] == pytest.approx(turned, abs=0.002)
 
 
@@ -137,5 +150,33 @@ def test_a_cable_that_comes_loose(arm: ServoArm) -> None:
     fits.begin()
     arm.servos.silent.add(6)
     assert [part.name for part in fits.missing()] == ["gripper"]
-    with pytest.raises(OSError, match="gripper doesn't answer any more"):
+    with pytest.raises(OSError, match="gripper doesn't answer"):
         fits.look()
+
+
+def test_a_setup_that_breaks_off_halfway(arm: ServoArm) -> None:
+    """Some servos have new settings, and others don't. Then nothing may move this arm."""
+    zeros = list(arm.encoders.zeros)
+    zeros[1] += 300  # someone has mounted the shoulder in another way since the first setup
+    fits = fitting(arm)
+    fits.begin()
+    arm.servos.lose = lambda message: message[4] == SYNC_WRITE and message[5] == HIGHEST
+    ends = {joint.name: joint.limits_deg for joint in arm.robot.profile.joints}
+    with pytest.raises(typer.Exit) as ended:
+        wizard.save(fits, Encoders(zeros, arm.encoders.closed, arm.encoders.open), ends)
+    assert ended.value.exit_code == 4
+    assert all(servo[LOCK, 1] == 1 for servo in arm.servos.servos.values())
+    backend = SerialBus(
+        arm.robot, "a port", arm.encoders, open_port=lambda name: arm.servos, clock=arm.servos.clock
+    )
+    with pytest.raises(ValueError, match="doesn't have the limits that setup gave it"):
+        backend.connect()
+
+
+def test_letting_go_reaches_all_that_still_answer(arm: ServoArm) -> None:
+    for servo in arm.servos.servos.values():
+        servo.write(TORQUE, b"\x01")
+    arm.servos.silent.add(3)
+    with pytest.raises(OSError, match="elbow flex doesn't answer"):
+        fitting(arm).let_go()
+    assert [servo[TORQUE, 1] for servo in arm.servos.servos.values()] == [0, 0, 1, 0, 0, 0]

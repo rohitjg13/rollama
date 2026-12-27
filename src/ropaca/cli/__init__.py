@@ -26,6 +26,12 @@ class Commands(TyperGroup):
 class PerSkill(TyperGroup):
     """A command that has a subcommand for every skill, with the options from its manifest."""
 
+    def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
+        if args and args[0].startswith("-") and args[0] != "--help":
+            typer.echo(f"The skill's name comes first, and then {args[0]}.", err=True)
+            raise typer.Exit(2)
+        return super().parse_args(ctx, args)
+
     def list_commands(self, ctx: Any) -> list[str]:
         from ropaca import library
 

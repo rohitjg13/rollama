@@ -23,7 +23,7 @@ uv tool install git+https://github.com/rohitjg13/ropaca
 ropaca run pick-cube --object "red cube"
 ```
 
-The table looks different every time, and the arm finds the cube in a camera image. To see how often that
+This opens a page in your browser where you can watch. The table looks different every time, and the arm finds the cube in a camera image. To see how often that
 works, let it try twenty tables:
 
 ```bash
@@ -33,7 +33,7 @@ ropaca test pick-cube --object "red cube" --trials 20
 `ropaca logs` lists what has been run, and `ropaca replay` shows one of those runs again. `ropaca control`
 lets you move the arm yourself, with the keyboard.
 
-Without `--arm`, you get the SO-101. These simulated arms are built in:
+Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 
 | `--arm` | Arm | Joints | Gripper |
 |---|---|---|---|
@@ -75,8 +75,8 @@ ropaca run pick-cube --object "red cube"
 ropaca stop        # from any other terminal
 ```
 
-Once an arm is set up, `run` and `test` use it, and `--sim` goes back to the simulation. Nothing moves before
-you have typed `go`.
+**Once an arm is set up, `run` and `test` move it**, and only `--sim` goes back to the simulation. Nothing moves
+before you have typed `go`, unless a robot skill has already proved itself in twenty real trials.
 
 ## Write a robot skill once
 
@@ -153,8 +153,8 @@ will run what you train with LeRobot too.
 ## Join in
 
 - [Write a robot skill](docs/write-a-skill.md) and try it in simulation.
-- Describe your own arm in one file, like [this one](tests/arms/sketch/profile.yaml), and simulate it
-  with `--arm ./my-arm`.
+- Describe your own arm in a folder with two files, a [profile](tests/arms/sketch/profile.yaml) and a
+  [model of its geometry](tests/arms/sketch/arm.xml), and simulate it with `--arm ./my-arm`.
 - Tell us what goes wrong, or what you miss, in an [issue](https://github.com/rohitjg13/ropaca/issues).
 
 Apache-2.0. The models of the arms come from The Robot Studio, Trossen Robotics, Franka Robotics, Kinova,

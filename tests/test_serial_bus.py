@@ -79,6 +79,25 @@ def test_no_servo_may_move_before_it_has_confirmed_its_target(arm: ServoArm) -> 
     assert not any(servo[TORQUE, 1] for servo in arm.servos.servos.values())
 
 
+def test_a_servo_that_says_something_wrong_while_it_is_switched_on(arm: ServoArm) -> None:
+    """Its checksum is right, and still the arm must not jump to where it never was."""
+    backend, spoilt = backend_for(arm), list[bytes]()
+    backend.connect()
+
+    def spoil(message: bytes) -> bytes:
+        if message[2] != 2 or spoilt:
+            return message
+        spoilt.append(message)
+        body = bytes([*message[2:6], message[6] ^ 2, *message[7:-1]])
+        return b"\xff\xff" + body + bytes([~sum(body) & 0xFF])
+
+    arm.servos.spoil = spoil
+    with pytest.raises(ValueError, match="shoulder servo said two different things"):
+        backend.enable()
+    assert spoilt
+    assert not any(servo[TORQUE, 1] for servo in arm.servos.servos.values())
+
+
 def test_each_servo_limits_its_own_speed(arm: ServoArm, backend: SerialBus) -> None:
     allowed = [servo[SPEED, 2] / TURN * 2 * np.pi for servo in arm.servos.servos.values()]
     assert allowed[:5] == pytest.approx(1.5 * arm.robot.max_speed, rel=0.01)
@@ -97,6 +116,10 @@ def test_each_servo_limits_its_own_speed(arm: ServoArm, backend: SerialBus) -> N
         (lambda arm: arm.servos[2].registers.__setitem__(3, 5), "isn't a STS3215"),
         (lambda arm: arm.servos[2].save(MODE, b"\x01"), "turn round and round"),
         (lambda arm: arm.servos[1].save(OFFSET, b"\x00\x00"), "waist servo counts past its end"),
+        # Another program has set it up, it is a new one, or it may turn round and round.
+        (lambda arm: arm.servos[3].limit(2048, 3000), r"elbow servo \(ID 3\) doesn't have the lim"),
+        (lambda arm: arm.servos[3].limit(0, 4095), "Either it is a new one, or another program"),
+        (lambda arm: arm.servos[3].limit(0, 0), "or this is another arm"),
     ],
 )
 def test_an_arm_that_is_not_as_expected(
@@ -106,8 +129,8 @@ def test_an_arm_that_is_not_as_expected(
     backend = backend_for(arm)
     with pytest.raises((OSError, ValueError), match=message):
         backend.connect()
+    assert arm.servos.closed  # or not even this program could try again
     backend.disconnect()
-    assert arm.servos.closed
 
 
 @given(
@@ -126,6 +149,8 @@ def test_any_encoder_with_any_offset(sketch: Robot, zero: int, offset: int, part
     servo.move(0)
     backend = backend_for(arm)
     first, last = (zero + low - offset) // TURN, (zero + high - offset) // TURN
+    lowest, highest = int(zero + low - offset) % TURN, int(zero + high - offset) % TURN + 1
+    servo.limit(lowest, min(highest, TURN - 1))
     if first != last:
         with pytest.raises(ValueError, match=r"ropaca setup. again"):
             backend.connect()

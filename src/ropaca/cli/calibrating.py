@@ -1,6 +1,6 @@
 """Finds out how a camera sees and where it stands, with a printed sheet that the arm touches.
 
-The arm's motors stay off.
+The arm's motors are off.
 """
 
 import contextlib
@@ -17,7 +17,7 @@ from ropaca.calibration import NotGoodEnough, camera, sheet, touch
 from ropaca.calibration.sheet import CHECK, POINTS, Paper, Seen
 from ropaca.cli import keys, words
 from ropaca.cli.page import Page
-from ropaca.cli.wizard import choose, shifted, watch
+from ropaca.cli.wizard import choose, save, shifted, watch
 from ropaca.kinematics import Kinematics
 from ropaca.robot import Robot
 from ropaca.serial_bus import Encoders
@@ -48,11 +48,11 @@ def calibrate(
     """Raises OSError and ImportError with a sentence for the user."""
     typer.echo(f"""
 This shows {APP_NAME} what the {role} camera sees and where it stands. It takes about ten minutes,
-and the arm's motors stay off.
+and you move the arm by hand, with its motors off.
 
 You need the printed sheet: `{APP_NAME} calibrate --print a4` makes it. The camera has to stand
 still, straight ahead of the arm, and look back down at the table where the arm works. From now on,
-neither of them may be moved.
+neither the camera's stand nor the arm's base may be moved.
 """)
     keys.ask("Press Enter once all of that is done.")
     _measure_the_line()
@@ -208,14 +208,15 @@ def _where(
     """The camera's place, and the arm's calibration with better zero points."""
     typer.echo(
         "\nNow the place. Tape the sheet flat to the table, where the arm works and can reach all "
-        "of it, and\nwhere the camera sees all of it. Take the arm out of the way."
+        "of it, and\nwhere the camera sees all of it."
     )
     robot, encoders = before.fit(robot)
     kinematics, fitting = Kinematics(robot), Fitting(robot, config.port)
     try:
-        typer.echo("Hold the arm. It may go limp now.")
+        typer.echo("Then hold the arm by its upper arm. If it is stiff, it goes limp now.")
         keys.ask("Press Enter once you hold it.")
         fitting.begin()
+        typer.echo("\nTake the arm out of the camera's way.")
         while True:
             seen = _ask_for_a_place(webcam, lens, page, "Then press Enter.")
             found = _touch_points(fitting, kinematics, encoders, [p for p in POINTS if p != CHECK])
@@ -262,7 +263,7 @@ def _where(
             }
         )
         limits = [joint.limits_deg for joint in after.fit(robot)[0].profile.joints]
-        fitting.save(better, dict(zip(after.ends_deg, limits, strict=True)))
+        save(fitting, better, dict(zip(after.ends_deg, limits, strict=True)))
     finally:
         fitting.close()
     return place.model_copy(update={"error_mm": max(0.1, round(off, 1))}), after

@@ -1,7 +1,8 @@
 """Gets to know one particular arm, while a person moves it by hand. Its motors stay off."""
 
+import contextlib
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 
 import numpy as np
@@ -15,12 +16,14 @@ from ropaca.serial_bus import (
     LOCK,
     LOWEST,
     MODE,
+    NOBODY,
     OFFSET,
     PHASE,
     PLACE,
     SETTINGS,
     TORQUE,
     TURN,
+    UNPLUGGED,
     VOLTAGE,
     Encoders,
     check_model,
@@ -111,17 +114,24 @@ class Fitting:
             self._bus.send(ID, {old: bytes([new])})  # from here on, it answers to the new one
             self._bus.write(LOCK, {new: b"\x01"})
 
+    def let_go(self) -> None:
+        """Switch the motors off. If some servos don't answer, the others still go limp."""
+        with self._explained():
+            self._bus.write(TORQUE, dict.fromkeys(self._numbers, b"\x00"))
+
     def begin(self) -> float:
         """Switch the motors off, and look where everything is. Returns the lowest voltage."""
-        self._bus.write(TORQUE, dict.fromkeys(self._numbers, b"\x00"))
-        settings = self._bus.read(self._numbers, *SETTINGS)
+        self.let_go()
+        with self._explained():
+            settings = self._bus.read(self._numbers, *SETTINGS)
+            volts = self._bus.read(self._numbers, VOLTAGE, 1).values()
         for part in self.parts:
             check_model(part.name, part.servo, settings[part.servo.id])
         self._offsets = {number: offset_in(has) for number, has in settings.items()}
         places = self._places()
         for part in self.parts:
             part.now = part.low = part.high = places[part.servo.id]
-        return min(volts[0] for volts in self._bus.read(self._numbers, VOLTAGE, 1).values()) / 10
+        return min(each[0] for each in volts) / 10
 
     # --- While someone moves the arm ---
 
@@ -193,23 +203,34 @@ class Fitting:
             write[OFFSET][number] = _two(abs(offset) | (0x800 if offset < 0 else 0))
             write[LOWEST][number] = _two(max(0, TURN // 2 - half))
             write[HIGHEST][number] = _two(min(TURN - 1, TURN // 2 + half))
-        self._bus.write(LOCK, dict.fromkeys(self._numbers, b"\x00"))
-        try:
-            for register, values in write.items():
-                self._bus.write(register, values)
-        finally:
-            self._bus.write(LOCK, dict.fromkeys(self._numbers, b"\x01"))
-        settings = self._bus.read(self._numbers, *SETTINGS)
+        with self._explained():
+            self._bus.write(LOCK, dict.fromkeys(self._numbers, b"\x00"))
+            try:
+                for register, values in write.items():
+                    self._bus.write(register, values)
+            finally:
+                self._bus.write(LOCK, dict.fromkeys(self._numbers, b"\x01"))
+            settings = self._bus.read(self._numbers, *SETTINGS)
         self._offsets = {number: offset_in(has) for number, has in settings.items()}
 
     def _places(self) -> dict[int, int]:
         """Where the encoders are, whatever offset their servos take away from that."""
-        try:
+        with self._explained():
             found = self._bus.read(self._numbers, PLACE, 2)
-        except NoAnswer as error:
-            silent = " and the ".join(p.name for p in self.parts if p.servo.id in error.missing)
-            raise OSError(f"The {silent} doesn't answer any more. Is a cable loose?") from None
         return {n: int.from_bytes(place, "little") + self._offsets[n] for n, place in found.items()}
+
+    @contextlib.contextmanager
+    def _explained(self) -> Iterator[None]:
+        try:
+            yield
+        except NoAnswer as error:
+            silent = [part.name for part in self.parts if part.servo.id in error.missing]
+            if len(silent) == len(self.parts):
+                raise OSError(NOBODY) from None
+            names, verb = " and the ".join(silent), "don't" if len(silent) > 1 else "doesn't"
+            raise OSError(f"The {names} {verb} answer. Is a cable loose?") from None
+        except OSError as error:
+            raise OSError(UNPLUGGED) from error
 
 
 def _servo(actuator: object) -> BusServo:

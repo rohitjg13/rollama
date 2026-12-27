@@ -32,9 +32,9 @@ class Steps:
         self._fastest: Array = robot.max_speed * speed * TICK
         self._brakes: Array = robot.max_accel * TICK**2
         self._tool_fastest = robot.profile.limits.max_tool_speed_mps * speed * TICK
-        # A finger that swings can dip lower on its way than at either end. At its natural speed,
-        # every opening on the way gets checked too.
-        self._gripper_fastest = TICK / robot.profile.gripper.seconds_to_close
+        # A finger that swings can dip lower on its way than at either end. At this speed, every
+        # opening on the way gets checked too.
+        self._gripper_fastest = speed * TICK / robot.profile.gripper.seconds_to_close
 
         # One call for a whole path. In a loop, other threads could take over between any two
         # postures, and a busy one gives Python back only after 5 ms.

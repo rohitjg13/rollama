@@ -49,15 +49,19 @@ def found() -> dict[int, str]:
 
 def number_of(place: CameraPlace, before: int) -> int:
     """The number of a camera that was calibrated as `before`. The numbers change when others are
-    plugged in. Raises OSError if it isn't there, or if nobody can tell which one it is."""
+    plugged in. Raises OSError if it isn't there, or if there are several with its name."""
     there = found()
-    if there.get(before) == place.name or not place.name:
+    if not place.name:
         return before
     same = [number for number, name in there.items() if name == place.name]
     if len(same) != 1:
         raise OSError(
             f"This computer has {len(same) or 'no'} cameras called {place.name}. "
-            + ("Calibrate the right one again." if same else "Is it plugged in?")
+            + (
+                "Nobody can tell which one was calibrated, so unplug the others."
+                if same
+                else "Is it plugged in?"
+            )
         )
     return same[0]
 

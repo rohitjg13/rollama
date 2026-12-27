@@ -61,7 +61,7 @@ class Obstacles:
                 low, high = joint.limits_deg
                 return f"the {_plain(joint.name)} only goes from {low:g} to {high:g} degrees"
         if not -ROUNDING <= gripper <= 1 + ROUNDING:
-            return "the gripper only goes from 0 (closed) to 1 (open)"
+            return f"the gripper is {'open' if gripper > 1 else 'closed'} further than it may be"
 
         data = self._data
         data.qpos[:] = robot.qpos(joints, gripper)

@@ -1,12 +1,18 @@
 """Moving a real arm with the keyboard, and trials with it. It is a fake arm on a serial port."""
 
 import re
+import threading
 import time
 from collections.abc import Callable
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
-from ropaca import recorder
+from ropaca import library, recorder
+from ropaca.cli import real, trials
+from ropaca.runtime import remote
+from ropaca.safety import SafetyLayer
 from servos import TORQUE, ServoArm, comes_to_rest, places, servos
 from terminal import Terminal
 
@@ -77,6 +83,7 @@ def test_trials_of_a_skill(arm: ServoArm, start: Callable[..., Terminal]) -> Non
     program = start("test", "wave", "--times", "1", "--trials", "3", "--seed", "7")
     program.until('Type "go"')
     assert "There are 3 trials." in program.shown
+    assert "That goes for all 3 trials." in program.shown
     program.type("go\n")
     for number, answer in enumerate(("", "I bumped into it", ""), 1):
         program.until(f"Trial {number} of 3")
@@ -91,9 +98,23 @@ def test_trials_of_a_skill(arm: ServoArm, start: Callable[..., Terminal]) -> Non
     runs = sorted(recorder.newest(), key=lambda run: run.id)
     assert [run.seed for run in runs] == [7, 8, 9]
     assert [run.invalid for run in runs] == ["", "I bumped into it", ""]
-    assert [run.speed for run in runs] == [0.25, 1, 1]
+    assert [run.speed for run in runs] == [0.25] * 3  # one speed for a whole test
     assert len({run.test for run in runs}) == 1
     assert not any(run.simulated for run in runs)
+
+
+def test_opening_the_gripper_can_be_stopped_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    stop = threading.Event()
+    safety = cast(SafetyLayer, SimpleNamespace(stop=lambda mode: None, stopped=True))
+
+    def let_go(*_: object, reachable: Callable[..., Any], **__: object) -> None:
+        with reachable(safety):
+            assert remote.order("stop") == "the gripper"
+
+    monkeypatch.setattr("ropaca.runtime.run.let_go", let_go)
+    arm = cast(real.Mine, SimpleNamespace(backend=None))
+    trials._open(arm, library.arm("so101"), print, stop)
+    assert stop.is_set()
 
 
 def test_ctrl_c_at_a_question(arm: ServoArm, start: Callable[..., Terminal]) -> None:

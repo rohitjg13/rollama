@@ -36,6 +36,13 @@ def _ascending(pair: tuple[float, float]) -> tuple[float, float]:
     return pair
 
 
+def _without_codes(text: str) -> str:
+    """People read these texts before they let an arm move, so they can't rewrite the screen."""
+    if any(not (letter.isprintable() or letter == "\n") for letter in text):
+        raise mistake("This has characters in it that nobody can see.", "Type it again, by hand.")
+    return text
+
+
 def _inside_folder(path: str) -> str:
     parts = PurePosixPath(path)
     if not path or parts.is_absolute() or ".." in parts.parts or "\\" in path or ":" in path:
@@ -53,7 +60,7 @@ Triple = Annotated[tuple[float, float, float], Strict(False)]
 
 RelativePath = Annotated[str, AfterValidator(_inside_folder)]
 Positive = Annotated[float, Field(gt=0)]
-Text = Annotated[str, Field(min_length=1)]
+Text = Annotated[str, Field(min_length=1), AfterValidator(_without_codes)]
 Slug = Annotated[
     str,
     Field(

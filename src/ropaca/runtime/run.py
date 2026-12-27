@@ -56,6 +56,10 @@ HOMEWARD = 0.4
 # Seconds that a real arm may take for that, from wherever someone left it.
 HOMING = 120.0
 
+# A limp arm has to be held until its motors do that. Then someone needs some seconds to let go.
+HOLDS_ITSELF = "The arm holds itself now. Let go of it, and step back."
+LETTING_GO = 3
+
 
 @dataclass(frozen=True)
 class Options:
@@ -149,6 +153,7 @@ def perform(
     cameras: Mapping[str, Camera],
     *,
     objects: tuple[SceneObject, ...] = (),
+    limp: bool = False,
     say: Callable[[str], None] = lambda text: None,
     stop: Flag,
     reachable: Callable[
@@ -157,8 +162,8 @@ def perform(
 ) -> Run:
     """Run the skill in `folder` on a real arm. It goes home first, wherever it stands.
 
-    `objects` is what someone has put on the table. `reachable` is for others who may want to stop
-    the arm while this runs.
+    `objects` is what someone has put on the table. If the arm may be `limp`, someone holds it, and
+    gets time to let go. `reachable` is for others who may want to stop the arm while this runs.
     """
     planner = planner_for(robot, skill)
 
@@ -179,19 +184,27 @@ def perform(
             )
 
         ending.objects = objects
-        with Worker(folder) as worker:
+        # Whoever wants to stop it can do so from the beginning, and not only once it moves.
+        with (
+            connected(backend, robot, options.speed, tell) as safety,
+            reachable(safety),
+            Worker(folder) as worker,
+        ):
             worker.hello()
-            with held(backend, robot, options.speed, tell) as safety, reachable(safety):
-                # Not written down, so that a replay can begin where the skill does.
-                with moving(HOMING, lambda state, sent: None) as controller:
-                    session(controller).go_home(HOMEWARD)
-                tell("Went home, to begin from there.")
-                # Its author measured the time at full speed.
-                limit = skill.success.timeout_s / options.speed
-                with moving(limit, recording.tick) as controller:
-                    facts = _facts(planner, cameras, simulated=False)
-                    _let_it_try(ending, worker, session(controller), controller, params, facts)
-                safety.stop()
+            switch_on(safety, stop)
+            # Not written down, so that a replay can begin where the skill does.
+            with moving(HOMING, lambda state, sent: None) as controller:
+                if limp:
+                    tell(f"{HOLDS_ITSELF} It moves in {LETTING_GO} seconds.")
+                    controller.wait(LETTING_GO)
+                session(controller).go_home(HOMEWARD)
+            tell("Went home, to begin from there.")
+            # Its author measured the time at full speed.
+            limit = skill.success.timeout_s / options.speed
+            with moving(limit, recording.tick) as controller:
+                facts = _facts(planner, cameras, simulated=False)
+                _let_it_try(ending, worker, session(controller), controller, params, facts)
+            safety.stop()
 
     run = _new_run(arm, robot, folder, skill, params, options, simulated=False)
     return _write_down(Recording(run, robot.joints, start=now()), say, attempt)
@@ -210,26 +223,40 @@ def lay_out(
         return [_set_the_table(worker, planner, skill, params, seed, stop) for seed in seeds]
 
 
-def let_go(backend: Backend, robot: Robot, *, say: Callable[[str], None], stop: Flag) -> None:
+def let_go(
+    backend: Backend,
+    robot: Robot,
+    *,
+    say: Callable[[str], None],
+    stop: Flag,
+    reachable: Callable[
+        [SafetyLayer], contextlib.AbstractContextManager[Any]
+    ] = contextlib.nullcontext,
+) -> None:
     """Open the gripper, wherever the arm is. Raises Refused or SafetyStop."""
-    with (
-        held(backend, robot, HOMEWARD, say) as safety,
-        Controller(
+    with connected(backend, robot, HOMEWARD, say) as safety, reachable(safety):
+        switch_on(safety, stop)
+        with Controller(
             safety, live=True, limit=HOMING, stop=stop, on_tick=lambda state, sent: None
-        ) as controller,
-    ):
-        controller.grip(1, robot.profile.gripper.seconds_to_close)
+        ) as controller:
+            controller.grip(1, robot.profile.gripper.seconds_to_close / HOMEWARD)
+
+
+def switch_on(safety: SafetyLayer, stop: Flag) -> None:
+    """Unless someone has already said stop."""
+    if stop.is_set():
+        raise Refused("stopped_by_user", "You stopped it.")
+    safety.enable()
 
 
 @contextlib.contextmanager
-def held(
+def connected(
     backend: Backend, robot: Robot, speed: float, say: Callable[[str], None]
 ) -> Iterator[SafetyLayer]:
-    """An arm with its motors on. In the end it is disconnected, whatever happens."""
+    """An arm whose motors are still off. In the end it is disconnected, whatever happens."""
     safety = SafetyLayer(backend, robot, speed=speed, on_event=say)
     try:
         safety.connect()
-        safety.enable()
         yield safety
     except Hangs:
         raise  # disconnecting would wait for the driver too, and the user has to hear this now
@@ -288,6 +315,7 @@ def _write_down(
     """Record how an attempt went, however it ends."""
 
     def tell(text: str) -> None:
+        text = _readable(text)
         recording.say(text)
         with contextlib.suppress(OSError):  # the terminal was closed, which must not end a run
             say(text)
@@ -302,9 +330,19 @@ def _write_down(
     except Exception as error:  # written down like every other ending, and a test goes on
         why = f"{APP_NAME} itself made a mistake. {type(error).__name__}: {error}"
         ending.result, ending.trace = Result(success=False, message=why), traceback.format_exc()
+    message = _readable(ending.result.message)
+    ending.result = ending.result.model_copy(update={"message": message})
+    ending.trace = _readable(ending.trace)
     # If the skill never got its turn, this says nothing about how well it works.
     invalid = "" if ending.tried else f"It never started. {ending.result.message}"
     return recording.finish(ending.result, ending.seconds, ending.trace, ending.objects, invalid)
+
+
+def _readable(text: str) -> str:
+    """Without what only a terminal understands. With that, a skill could rewrite the screen."""
+    return "".join(
+        c if c.isprintable() or c in "\n\t" else "\N{REPLACEMENT CHARACTER}" for c in text
+    )
 
 
 def _let_it_try(

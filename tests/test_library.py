@@ -29,6 +29,16 @@ def test_a_folder_is_found_by_its_path(tmp_path: Path, monkeypatch: pytest.Monke
     assert library.arm(str(ARMS / "sketch")).profile.display_name
 
 
+def test_what_an_arm_is_called(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "so101").mkdir()
+    monkeypatch.chdir(tmp_path)
+    for said in ("so101", "SO-101", "so 101"):
+        assert library.arm_name(said) == "so101"
+    for said in ("./so101", "so101/profile.yaml", str(tmp_path / "so101")):
+        assert library.arm_name(said) == str(tmp_path / "so101")
+    assert library.arm_name("nothing-like-it") == "nothing-like-it"
+
+
 def test_a_folder_never_replaces_a_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Or `ropaca run wave` could run whatever is in the folder that somebody unpacked."""
     shutil.copytree(SKILLS / "pick-cube", tmp_path / "wave")

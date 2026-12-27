@@ -73,7 +73,7 @@ def test_its_cameras(plugged_in: tuple[str, ServoArm], monkeypatch: pytest.Monke
         ({0: "C270"}, 0, "C270, calibrated on 27 December 2026. It was 3 mm off."),
         ({0: "FaceTime", 1: "C270"}, 0, "C270, calibrated on"),  # it got another number
         ({0: "FaceTime"}, 4, "This computer has no cameras called C270. Is it plugged in?"),
-        ({1: "C270", 2: "C270"}, 4, "This computer has 2 cameras called C270. Calibrate"),
+        ({1: "C270", 2: "C270"}, 4, "This computer has 2 cameras called C270. Nobody can tell"),
     ):
         monkeypatch.setattr(cameras, "found", lambda there=there: there)
         done = CliRunner().invoke(app, ["doctor"])

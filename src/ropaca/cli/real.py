@@ -19,17 +19,23 @@ from ropaca.robot import Robot
 from ropaca.runtime import remote
 from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options, Params
-from ropaca.safety import SafetyLayer, SafetyStop
+from ropaca.safety import SafetyLayer
 from ropaca.schemas import FileError, Skill
 from ropaca.serial_bus import SerialBus
+from ropaca.serial_bus.fitting import Fitting
 from ropaca.types import Camera
 
 # The most that a skill gets of the arm's full speed until it has once run to its end on this arm.
 FIRST_SPEED = 0.25
 
 GO = "go"
+LIMP = "The arm is limp now. Lower it to the table."
 LET_GO = f"If the arm still holds its position, `{APP_NAME} stop --release` lets go of it."
-STAY = "Keep your hands away from it, and a switch for its power in reach."
+STAY = (
+    "Keep your hands and face away from it, and a switch for its power in reach. If it is limp, "
+    'hold it up by\nthe upper arm with one hand, and type "go" with the other. Let go once '
+    f"{APP_NAME} says that the arm holds itself."
+)
 
 
 @dataclass(frozen=True)
@@ -72,13 +78,15 @@ def run(
 ) -> Run:
     """Say what is about to happen, ask, and do it."""
     with looking(skill, config, mine) as eyes:
-        speed = speed_for(skill, folder, mine.robot)
+        speed = speed_for(skill, folder, mine)
         say(about_to(skill, mine.robot, config, speed, level))
-        if level is not Level.VERIFIED or speed < 1:
+        if level is Level.VERIFIED and speed == 1:
+            need_a_person()
+        else:
             ask_to_begin()
         say("")
         options = Options(speed=speed, calibration=mine.calibration)
-        return perform(arm, mine, folder, skill, params, options, eyes, say, stop)
+        return perform(arm, mine, folder, skill, params, options, eyes, say, stop, limp=True)
 
 
 def perform(
@@ -92,6 +100,8 @@ def perform(
     say: Callable[[str], None],
     stop: threading.Event,
     objects: tuple[SceneObject, ...] = (),
+    *,
+    limp: bool,
 ) -> Run:
     with keys.pressed(lambda key: stop.set() if key == " " else None):
         ended = runtime.perform(
@@ -104,6 +114,7 @@ def perform(
             mine.backend,
             eyes,
             objects=objects,
+            limp=limp,
             say=lambda text: say(f"  {text}"),
             stop=stop,
             reachable=lambda safety: reachable(skill.name, safety, stop),
@@ -113,18 +124,24 @@ def perform(
     return ended
 
 
-def speed_for(skill: Skill, folder: Path, robot: Robot) -> float:
-    return 1.0 if _ran_before(skill, folder, robot) else FIRST_SPEED
+def speed_for(skill: Skill, folder: Path, mine: Mine) -> float:
+    """Slow, until exactly this skill has worked once on exactly this arm, set up like now."""
+    now = library.fingerprint(folder)
+    worked = any(
+        run.skill_hash == now
+        and run.calibration == mine.calibration
+        and _same_kind(run, mine.robot)
+        and not (run.simulated or run.invalid)
+        and run.result is not None
+        and run.result.success is True
+        for run in recorder.newest()
+    )
+    return 1.0 if worked else FIRST_SPEED
 
 
 def ask_to_begin() -> None:
     """Only a person at a terminal can answer this. No option, setting or pipe does it for them."""
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        raise words.stop(
-            "The arm would move now, and a person has to agree to that. Run this command yourself, "
-            "in a terminal, and stay beside the arm.",
-            words.SAFETY,
-        )
+    need_a_person()
     try:
         said = keys.ask(f'Type "{GO}" and press Enter to begin:').strip().lower()
     except KeyboardInterrupt:
@@ -133,65 +150,84 @@ def ask_to_begin() -> None:
         raise words.stop("Nothing has moved.", words.STOPPED)
 
 
+def need_a_person() -> None:
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise words.stop(
+            "The arm would move now, and a person has to agree to that. Run this command yourself, "
+            "in a terminal, and stay beside the arm.",
+            words.SAFETY,
+        )
+
+
 def stop(*, release: bool, yes: bool, config: own.Config | None, robot: Robot | None) -> None:
-    if release and not yes:
-        typer.echo("The arm goes limp and drops what it holds. Hold on to it.")
-        if sys.stdin.isatty():
-            keys.ask("Press Enter to let go of it.")
+    """The arm stops first, before any question."""
+    at_once = release and (yes or not sys.stdin.isatty())
+    what = _order("release" if at_once else "stop")
+    if what:
+        typer.echo(f"Stopped {what}. {LIMP if at_once else 'The arm stands still.'}")
+    elif not (release and config and robot):
+        typer.echo(f"Nothing that {APP_NAME} started is moving an arm.")
+        if config:
+            typer.echo(LET_GO)
+    if not (release and config and robot) or (what and at_once):
+        return
+    if not at_once:
+        typer.echo("The arm goes limp now, and drops what it holds. Hold it by the upper arm.")
+        keys.ask("Press Enter to let go of it.")
+    if at_once or not _order("release"):  # the program that moved it may have ended by now
+        # This has to work with a servo that is too hot, and with a wrong calibration. So it asks
+        # nothing, and only switches the motors off.
+        try:
+            fitting = Fitting(robot, config.port)
+            try:
+                fitting.let_go()
+            finally:
+                fitting.close()
+        except (OSError, ValueError) as error:
+            why = f"{error} Hold the arm, and switch off its power."
+            raise words.stop(why, words.HARDWARE) from None
+    typer.echo(LIMP)
+
+
+def _order(what: remote.Order) -> str | None:
     try:
-        what = remote.order("release" if release else "stop")
+        return remote.order(what)
     except remote.NoReaction:
         raise words.stop(
             "The arm hasn't confirmed the stop. Switch off its power now.", words.HARDWARE
         ) from None
-    if what:
-        done = "The arm has let go." if release else "The arm stands still."
-        typer.echo(f"Stopped {what}. {done}")
-        return
-    if not (release and config and robot):
-        typer.echo(f"Nothing that {APP_NAME} started is moving an arm.")
-        if config:
-            typer.echo(LET_GO)
-        return
-    arm = mine(robot, config)
-    safety = SafetyLayer(arm.backend, arm.robot, on_event=typer.echo)
-    try:
-        safety.connect()
-        safety.stop("release")
-    except (SafetyStop, ValueError, OSError) as error:
-        raise words.stop(str(error), words.HARDWARE) from None
-    finally:
-        safety.disconnect()
-    if not safety.stopped:
-        raise words.stop("Switch off the arm's power.", words.HARDWARE)
 
 
 def trials(skill: Skill, robot: Robot) -> Trials:
     """How often this version of the skill worked in real tests on this kind of arm."""
-    runs = [
-        run
-        for run in recorder.newest()
-        if not (run.simulated or run.invalid)
-        and run.test
-        and (run.skill, run.skill_version) == (skill.name, skill.version)
-        and run.arm_model == robot.profile.model
-        and run.profile_version.split(".")[0] == str(robot.profile.major_version)
-    ]
+    runs = [run for run in _here(skill, robot) if run.test]
     return Trials(sum(bool(run.result and run.result.success) for run in runs), len(runs))
 
 
-def _ran_before(skill: Skill, folder: Path, robot: Robot) -> bool:
-    """Whether exactly this skill has already run to its end on this kind of arm."""
-    now = library.fingerprint(folder)
-    return any(
-        run.skill_hash == now
-        and run.arm_model == robot.profile.model
-        and not run.simulated
-        and not run.invalid
-        and run.result is not None
-        and run.result.code not in ("collision_risk", "hardware_fault", "stopped_by_user")
-        for run in recorder.newest()
-    )
+def known(skill: Skill, robot: Robot) -> str:
+    """What real arms have shown so far about this version of the skill."""
+    name, tested, runs = robot.profile.display_name, trials(skill, robot), _here(skill, robot)
+    if tested.total:
+        return f"On a real {name}, it worked in {tested} trials."
+    worked = sum(bool(run.result and run.result.success) for run in runs)
+    once = f" You have run it here, and it worked {worked} of {len(runs)} times." if runs else ""
+    return f"Nobody has tested it on a real {name}.{once}"
+
+
+def _here(skill: Skill, robot: Robot) -> list[Run]:
+    """Its real runs on this kind of arm that count, the oldest first."""
+    return [
+        run
+        for run in reversed(list(recorder.newest()))
+        if not (run.simulated or run.invalid)
+        and (run.skill, run.skill_version) == (skill.name, skill.version)
+        and _same_kind(run, robot)
+    ]
+
+
+def _same_kind(run: Run, robot: Robot) -> bool:
+    model, version = robot.profile.model, str(robot.profile.major_version)
+    return run.arm_model == model and run.profile_version.split(".")[0] == version
 
 
 @contextlib.contextmanager
@@ -219,7 +255,9 @@ def looking(skill: Skill, config: own.Config, mine: Mine) -> Iterator[Mapping[st
 
 def about_to(skill: Skill, robot: Robot, config: own.Config, speed: float, level: Level) -> str:
     name = robot.profile.display_name
-    slow = "" if speed == 1 else ", because this version of the skill has never run on it"
+    slow = "" if speed == 1 else ", until this version of the skill has worked once on this arm"
+    if speed > min((run.speed for run in _here(skill, robot)[-1:]), default=speed):
+        slow = ". That is up to four times as fast as the last time"
     lines = [
         "",
         f"  Skill   {skill.name} {skill.version}: {skill.description}",
@@ -229,14 +267,9 @@ def about_to(skill: Skill, robot: Robot, config: own.Config, speed: float, level
     if skill.setup:
         lines.append(f"  First   {skill.setup.text}")
     lines.append("")
-    if level is Level.UNTESTED:
-        lines.append(
-            f"Nobody has tested it on a real {name}. `{APP_NAME} run {skill.name} --sim` shows it "
-            "in simulation first."
-        )
-    elif level is Level.UNRELIABLE:
-        lines.append(f"It often fails: it worked in {trials(skill, robot)} real trials.")
+    often = "It often fails. " if level is Level.UNRELIABLE else ""
     lines += [
+        f"{often}{known(skill, robot)} `{APP_NAME} run {skill.name} --sim` shows it in simulation.",
         f"The arm goes to its home pose, and then the skill begins. {STAY}",
         f"The space bar and Ctrl+C stop it, and so does `{APP_NAME} stop` in another terminal.",
         "",

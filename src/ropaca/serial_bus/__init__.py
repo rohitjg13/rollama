@@ -34,6 +34,10 @@ FINE_SPEEDS, COUNTS_TURNS = 0b100, 0b10000
 # wrong between here and there, it can't whip around.
 SPARE = 1.5
 
+# Steps, about 5 degrees. A servo that is switched on with its target further away than that would
+# jump. If someone moves a limp arm while it is switched on, it is less.
+NEAR = 57
+
 # Bits of STATUS, as the rest of "the elbow servo ...".
 FAULTS = {
     0b000001: "gets {volts:.1f} V, which is too much or too little",
@@ -104,7 +108,11 @@ class SerialBus:
 
     def connect(self) -> RobotInfo:
         self._bus = Bus(self._open_port(self._name), self._clock)
-        self._servos = tuple(self._get_to_know())
+        try:
+            self._servos = tuple(self._get_to_know())
+        except BaseException:
+            self.disconnect()  # or nobody could use the port any more, not even this program
+            raise
         name = self._robot.profile.display_name
         return RobotInfo(f"{name} on {self._name}", simulated=False)
 
@@ -121,6 +129,15 @@ class SerialBus:
                 for servo in self._servos
             }
             bus.write(ACCELERATION, start)
+            # Look again. If the first answer was wrong, the arm would jump to where it never was.
+            states = bus.read(self._numbers, *STATE)
+            for servo in self._servos:
+                state = states[servo.number]
+                if abs(_number(state, TARGET) - _number(state, PLACE)) > NEAR:
+                    raise ValueError(
+                        f"The {servo.name} servo said two different things about where it is. Hold "
+                        "the arm still while it is switched on."
+                    )
             self._on = True
             bus.write(TORQUE, dict.fromkeys(self._numbers, b"\x01"))
 
@@ -224,6 +241,15 @@ class SerialBus:
                     f"The {name} servo counts past its end inside the joint's range, and would "
                     f"turn the wrong way round there. {CALIBRATE}"
                 )
+            # It never leaves its own limits, whatever it is told. So with others than setup gave
+            # it, it would jump there once it is switched on, and no stop could prevent that.
+            own = _pair(has, LOWEST), _pair(has, HIGHEST)
+            if not own[0] <= low < high <= own[1] or own == (0, TURN - 1):
+                raise ValueError(
+                    f"The {name} servo (ID {actuator.id}) doesn't have the limits that setup gave "
+                    "it. Either it is a new one, or another program has set it up, or this is "
+                    f"another arm. {CALIBRATE}"
+                )
             unit = 1 if has[PHASE] & FINE_SPEEDS else 50
             speed = min(math.ceil(fastest * abs(scale) * SPARE / unit), 0x7FFF)
             torque = actuator.max_torque_percent * 10
@@ -244,7 +270,7 @@ class SerialBus:
 
 
 def check_model(name: str, actuator: BusServo, settings: bytes) -> None:
-    model = int.from_bytes(settings[MODEL : MODEL + 2], "little")
+    model = _pair(settings, MODEL)
     if model != MODELS[actuator.model]:
         raise ValueError(
             f"The {name} servo (ID {actuator.id}) isn't a {actuator.model.upper()}. It says that "
@@ -254,7 +280,7 @@ def check_model(name: str, actuator: BusServo, settings: bytes) -> None:
 
 def offset_in(settings: bytes) -> int:
     """What a servo takes away from where its encoder is, before it says so. Bit 11 is the sign."""
-    offset = int.from_bytes(settings[OFFSET : OFFSET + 2], "little")
+    offset = _pair(settings, OFFSET)
     return -(offset & 0x7FF) if offset & 0x800 else offset
 
 
@@ -273,6 +299,10 @@ def _silence(missing: Collection[int], names: dict[int, str]) -> str:
 def _number(state: bytes, register: int, size: int = 2) -> int:
     at = register - STATE[0]
     return int.from_bytes(state[at : at + size], "little")
+
+
+def _pair(settings: bytes, register: int) -> int:
+    return int.from_bytes(settings[register : register + 2], "little")
 
 
 def _two(value: int) -> bytes:

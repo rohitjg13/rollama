@@ -2,6 +2,7 @@
 
 import contextlib
 import os
+import re
 import sys
 import threading
 from collections.abc import Callable, Iterator
@@ -82,12 +83,10 @@ def _windows(handle: Callable[[str], None], over: threading.Event) -> Iterator[N
 
 
 def _split(keys: str) -> Iterator[str]:
-    """An arrow key is three characters, and several keys can come at once."""
+    """An arrow key is three characters. With Shift it is more, and that is another key. Several can
+    come at once, and none may hide a space bar."""
     keys = keys.replace("\x1bO", "\x1b[")  # some terminals say it like this
-    while keys:
-        size = 3 if keys.startswith("\x1b[") else 1
-        yield keys[:size]
-        keys = keys[size:]
+    yield from re.findall(r"\x1b\[[0-?]*[@-~]|.", keys, re.DOTALL)
 
 
 # Whether someone is being asked. Then Ctrl+C has to end the question, and not only be remembered.

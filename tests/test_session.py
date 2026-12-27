@@ -35,6 +35,11 @@ class OldCamera:
         return View(picture, -2.0, Lens(4, 4, 4, 4, 2, 2), np.zeros(3), np.eye(3))
 
 
+class LooseCamera:
+    def take(self) -> View:
+        raise OSError("Camera 0 has stopped sending pictures.")
+
+
 class Bench:
     """A session, and what goes on around it."""
 
@@ -53,7 +58,7 @@ class Bench:
             stop=threading.Event(),
             on_tick=lambda state, sent: None,
         )
-        cameras: dict[str, Camera] = {"old": OldCamera()}
+        cameras: dict[str, Camera] = {"old": OldCamera(), "loose": LooseCamera()}
         self.session = Session(
             planner,
             self.controller,
@@ -129,7 +134,8 @@ def test_lifting_the_wrong_thing_is_no_success(bench: Bench) -> None:
     ("request_", "code", "why"),
     [
         (protocol.Find(description="red sock"), "object_not_found", "sock"),
-        (protocol.TakeImage(camera="wrist"), "hardware_fault", "This arm has: old."),
+        (protocol.TakeImage(camera="wrist"), "hardware_fault", "This arm has: old, loose."),
+        (protocol.TakeImage(camera="loose"), "hardware_fault", "stopped sending pictures"),
         (protocol.TakeImage(camera="old"), "hardware_fault", "seconds old"),
         (protocol.FindSpot(size=(0.02,) * 3), "hardware_fault", "FindSpot"),
         (protocol.Move(pose=Pose(position=(2, 0, 0.1)), speed=1), "out_of_reach", "too far away"),

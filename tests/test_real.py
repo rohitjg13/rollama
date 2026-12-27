@@ -9,14 +9,17 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from ropaca import recorder
+from ropaca import library, own, recorder
+from ropaca.cli import real
+from ropaca.protocol import Result
 from ropaca.runtime import remote
-from servos import TARGET, TORQUE, ServoArm, comes_to_rest, moves, servos, steps
+from servos import STATUS, TARGET, TORQUE, ServoArm, comes_to_rest, moves, servos, steps
 from terminal import PROGRAM, Terminal
 
 pytestmark = pytest.mark.usefixtures("home")
@@ -30,9 +33,11 @@ def test_a_run_from_beginning_to_end(
     program.until('Type "go"')
     assert "Nobody has tested it on a real SO-101." in program.shown
     assert "This one is real." in program.shown
-    assert "at most 25% of what the arm may do, because this version of the skill" in program.shown
+    assert "at most 25% of what the arm may do, until this version of the skill" in program.shown
     assert not any(servo[TORQUE, 1] for servo in servos(arm))
     program.type("go\n")
+    program.until("The arm holds itself now. Let go of it, and step back.")
+    assert not moves(arm)
     assert program.ends(60) == 0, program.shown
     assert "It worked." in program.shown
     assert "`ropaca stop --release` lets go of it" in program.shown
@@ -56,9 +61,11 @@ def test_a_run_from_beginning_to_end(
     ).stdout
     assert "wave 0.1.0 on a real SO-101" in listed
 
-    # Now that it has run to its end once, it may go faster.
+    # Now that it has worked once, it may go faster.
     again = start("run", "wave")
-    again.until("at most 100% of what the arm may do\n")
+    again.until("at most 100% of what the arm may do. That is up to four times as fast as the last")
+    again.until("Nobody has tested it on a real SO-101. You have run it here, and it worked 1 of 1")
+    again.until('Type "go"')
     again.type("no\n")
     assert again.ends() == 130
     assert "Nothing has moved." in again.shown
@@ -70,6 +77,32 @@ def test_a_run_from_beginning_to_end(
     assert replay.returncode == 0, replay.stdout + replay.stderr
 
 
+def ran(**changes: object) -> recorder.Run:
+    """What is left of a trial of `wave` that worked on this arm."""
+    folder, skill = library.skill("wave")
+    robot = library.arm("so101")
+    config = own.config()
+    assert config
+    run = recorder.Run(
+        started=datetime.now(UTC),
+        ropaca="0.3.0",
+        skill="wave",
+        skill_version=skill.version,
+        skill_hash=library.fingerprint(folder),
+        arm="so101",
+        arm_name="SO-101",
+        arm_model="so101",
+        profile_version=robot.profile.profile_version,
+        simulated=False,
+        seed=0,
+        speed=1,
+        params={},
+        test=datetime(2026, 12, 27, tzinfo=UTC),
+        calibration=real.mine(robot, config).calibration,
+    ).model_copy(update=changes)
+    return recorder.Recording(run, robot.joints).finish(Result(success=True), 1, "", (), "")
+
+
 def test_nobody_but_a_person_at_a_terminal_can_start_it(arm: ServoArm) -> None:
     for words in (("run", "wave"), ("run", "wave", "--json"), ("run", "wave", "--quiet")):
         done = subprocess.run(
@@ -77,6 +110,8 @@ def test_nobody_but_a_person_at_a_terminal_can_start_it(arm: ServoArm) -> None:
         )
         assert done.returncode == 5, done.stdout
         assert "a person has to agree to that" in done.stderr
+        for _ in range(20):  # not even once it is verified
+            ran()
     assert not any(servo[TORQUE, 1] or servo[TARGET, 2] for servo in servos(arm))
 
 
@@ -89,6 +124,26 @@ def test_what_was_typed_before_the_question_does_not_answer_it(
     time.sleep(0.5)
     assert program.program.poll() is None
     assert not any(servo[TORQUE, 1] for servo in servos(arm))
+
+
+def test_only_a_success_on_this_very_arm_allows_full_speed(arm: ServoArm) -> None:
+    folder, skill = library.skill("wave")
+    robot, config = library.arm("so101"), own.config()
+    assert config
+    mine = real.mine(robot, config)
+    assert real.speed_for(skill, folder, mine) == 0.25
+    for changes in (
+        {"calibration": "another"},
+        {"skill_hash": "another"},
+        {"profile_version": "99.0.0"},
+        {"simulated": True},
+    ):
+        ran(**changes)
+    recorder.judge(ran().id, False)
+    recorder.leave_out(ran().id, "I helped it.")
+    assert real.speed_for(skill, folder, mine) == 0.25
+    ran()
+    assert real.speed_for(skill, folder, mine) == 1
 
 
 def begin(start: Callable[..., Terminal]) -> Terminal:
@@ -135,10 +190,72 @@ def test_stopping_it_from_another_terminal(
         [sys.executable, "-c", PROGRAM, *words], capture_output=True, text=True, stdin=-3
     )
     assert done.returncode == 0, done.stderr
-    assert "Stopped wave. " + ("The arm has let go" if release else "The arm stands") in done.stdout
+    assert "Stopped wave. The arm " + ("is limp" if release else "stands still") in done.stdout
     assert all(servo[TORQUE, 1] == (0 if release else 1) for servo in servos(arm))
     assert comes_to_rest(arm)
     assert program.ends() == 130
+
+
+def test_letting_go_stops_the_arm_before_it_asks(
+    arm: ServoArm, start: Callable[..., Terminal]
+) -> None:
+    program = begin(start)
+    other = start("stop", "--release")
+    other.until("Press Enter to let go of it.")
+    assert comes_to_rest(arm)
+    assert all(servo[TORQUE, 1] == 1 for servo in servos(arm))
+    assert program.ends() == 130
+    other.type("\n")
+    assert other.ends() == 0, other.shown
+    assert "The arm is limp now. Lower it to the table." in other.shown
+    assert not any(servo[TORQUE, 1] for servo in servos(arm))
+
+
+def test_letting_go_works_when_something_is_wrong(arm: ServoArm) -> None:
+    def let_go() -> "subprocess.CompletedProcess[str]":
+        for servo in servos(arm):
+            servo.write(TORQUE, b"\x01")
+        return subprocess.run(
+            [sys.executable, "-c", PROGRAM, "stop", "--release", "--yes"],
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+        )
+
+    arm.servos[2][STATUS, 1] = 0b100100  # too hot, and it has to work too hard
+    arm.servos[4].limit(0, 4095)  # and this one is new
+    assert let_go().returncode == 0
+    assert not any(servo[TORQUE, 1] for servo in servos(arm))
+    arm.servos.silent.add(3)
+    done = let_go()
+    assert done.returncode == 4
+    assert "The elbow flex doesn't answer" in done.stderr
+    assert "switch off its power" in done.stderr
+    assert [servo[TORQUE, 1] for servo in servos(arm)] == [0, 0, 1, 0, 0, 0]
+
+
+def test_a_stop_right_after_the_start_counts(arm: ServoArm, start: Callable[..., Terminal]) -> None:
+    program = start("run", "wave")
+    program.until('Type "go"')
+    program.type("go\n")
+    while remote.order("stop") is None:  # before there is anything to see
+        time.sleep(0.001)
+    assert program.ends() == 130, program.shown
+    assert "Went home" not in program.shown
+    assert not moves(arm)
+
+
+def test_a_simulated_arm_does_not_hide_the_real_one(
+    arm: ServoArm, start: Callable[..., Terminal]
+) -> None:
+    program = begin(start)
+    simulated = start("control", "--sim", "--headless")
+    simulated.until("% open")
+    assert remote.order("stop") == "wave"
+    assert comes_to_rest(arm)
+    assert program.ends() == 130
+    simulated.type("q")
+    assert simulated.ends() == 0
 
 
 def test_a_program_that_is_killed(
@@ -178,6 +295,17 @@ def test_two_programs_cannot_have_the_arm(arm: ServoArm, start: Callable[..., Te
     second.type("go\n")
     assert second.ends() == 4
     assert "Another program is using the arm" in second.shown
+
+
+def test_a_gripper_that_someone_opened_wide(arm: ServoArm, start: Callable[..., Terminal]) -> None:
+    arm.servos[6].place = arm.encoders.closed - 2000  # it can go further than ropaca lets it
+    program = start("run", "wave")
+    program.until('Type "go"')
+    program.type("go\n")
+    assert program.ends() == 5, program.shown
+    assert "because the gripper is open further than it may be" in program.shown
+    assert program.shown.count("The arm can't start here") == 1
+    assert not any(servo[TORQUE, 1] for servo in servos(arm))
 
 
 def test_an_arm_that_lies_on_the_table(arm: ServoArm, start: Callable[..., Terminal]) -> None:

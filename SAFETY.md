@@ -8,8 +8,12 @@ page before you switch an arm on. The first time, go through the
 
 ## Before the arm moves
 
-- Have a switch in reach that cuts the power to the motors. Try it.
-- Keep hands, hair and face out of the arm's reach, also while it stands still.
+- Have a switch in reach that cuts the power to the motors, such as a power strip with a switch or the plug
+  itself. Try it. Without power, the arm falls down.
+- Keep hands, hair and face out of the arm's reach, also while it stands still. There are three exceptions, and
+  ropaca tells you when: you move the arm by hand while its motors are off, you hold it up until it holds
+  itself, and you hold it before you let its motors go. Then hold it by the upper arm, never between two parts
+  that could close.
 - Fix the arm to the table, and clear everything away that it could knock over.
 - Stay with it. Never leave a powered arm alone.
 
@@ -27,9 +31,14 @@ page before you switch an arm on. The first time, go through the
 - It limits how far each joint turns, how fast the joints and the hand move, and where the hand may go.
 - It refuses movements that would hit the table or the arm itself, as far as the model of the arm
   shows it.
-- A real arm only starts after a person at the keyboard has typed `go`. The first run of every version of a
-  robot skill gets at most a quarter of the arm's speed.
-- It stops the arm when a robot skill crashes, hangs or takes too long.
+- A real arm only starts from a terminal, after someone has typed `go`. The exception is a robot skill that has
+  already worked in at least 14 of 20 real trials on this kind of arm, and once on yours: that one starts at
+  once, but still only from a terminal. Typing `go` proves that there is a terminal. It can't prove that a
+  person is watching the arm.
+- Until a version of a robot skill has worked once on your arm, it gets at most a quarter of the arm's speed, and
+  so does its gripper. After you set the arm up or calibrate a camera again, that starts anew.
+- When a robot skill crashes, hangs or takes too long, ropaca ends the run. The arm goes home slowly, as after
+  every run. If its movement was the problem, it stands still where it is.
 
 ## How to stop it
 
@@ -37,9 +46,10 @@ page before you switch an arm on. The first time, go through the
 - The space bar, Ctrl+C, Ctrl+Z, or closing the terminal.
 - `ropaca stop` in another terminal.
 
-After all of these but the first, the arm still has power and holds its position. `ropaca stop --release`
-makes it limp, so hold it before you do that. If the arm hasn't stopped after two seconds, press Ctrl+C
-again.
+**If the arm doesn't stop at once, switch off its power.** Don't try another key first.
+
+After all of these but the power switch, the arm still has power and holds its position. `ropaca stop --release`
+stops it, waits until you hold it, and then makes it limp.
 
 ## What it can't do
 
@@ -51,6 +61,9 @@ again.
   will try.
 - **It can't stop an arm that no longer listens.** If the computer freezes or falls asleep, the cable comes
   out or a motor fails, only the power switch helps.
+- **It can't see what another program did to the arm.** Each servo keeps limits of its own, and jumps back
+  inside them when it is switched on. If they aren't the ones that `ropaca setup` gave it, ropaca refuses to
+  start, and you have to set the arm up again.
 - **A stopped arm may still fall.** Without power, most hobby arms go limp and drop what they hold.
 - **A hobby servo can jump.** It doesn't say where it is, so when it is switched on, it may turn to a new
   position with full force.

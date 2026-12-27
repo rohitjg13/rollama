@@ -9,12 +9,13 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from ropaca import cameras, own, recorder
+from ropaca import APP_NAME, cameras, own, recorder
 from ropaca.cli import keys, real, words
 from ropaca.cli.page import Page
 from ropaca.matcher import Level
 from ropaca.protocol import Refused, SceneObject
 from ropaca.recorder import Run
+from ropaca.robot import Robot
 from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options, Params
 from ropaca.runtime.worker import WorkerFailed
@@ -50,7 +51,13 @@ def test(
     began, robot = datetime.now(UTC), mine.robot
     ended: list[Run] = []
     with real.looking(skill, config, mine) as eyes:
-        say(real.about_to(skill, robot, config, real.speed_for(skill, folder, robot), level))
+        speed = real.speed_for(skill, folder, mine)  # the same for all, whatever happens
+        say(real.about_to(skill, robot, config, speed, level))
+        if speed < 1:
+            say(
+                f"That goes for all {number} trials. To test it at full speed, run it once first: "
+                f"`{APP_NAME} run {skill.name}`."
+            )
         say(
             f"There are {number} trials. Before each one, put things on the table exactly where it "
             "says.\nThen take your hands away before you press Enter."
@@ -65,21 +72,42 @@ def test(
                     objects = runtime.lay_out(robot, folder, skill, params, [seed], stop)[0]
                     if ended and objects:
                         keys.ask("The gripper opens now. Catch what it holds, and press Enter.")
-                        runtime.let_go(mine.backend, robot, say=say, stop=stop)
+                        _open(mine, robot, say, stop)
                 except (Refused, WorkerFailed, SafetyStop) as error:
                     say(str(error))
                     break
                 _prepare(eyes, objects, say)
-                speed = real.speed_for(skill, folder, robot)
                 options = Options(seed, speed, test=began, calibration=mine.calibration)
                 run = real.perform(
-                    arm, mine, folder, skill, params, options, eyes, say, stop, objects
+                    arm,
+                    mine,
+                    folder,
+                    skill,
+                    params,
+                    options,
+                    eyes,
+                    say,
+                    stop,
+                    objects,
+                    limp=not ended,
                 )
                 ended.append(run)
-                say(f"  Run {run.id}. {words.ending(run)}")
+                say(f"  Run {run.id}. {words.ending(run, told=True)}")
                 if not run.invalid and not stop.is_set():
                     ended[-1] = _ask_whether_it_counts(run)
     return ended
+
+
+def _open(mine: real.Mine, robot: Robot, say: Callable[[str], None], stop: threading.Event) -> None:
+    """The gripper. All that stops a run stops this too."""
+    with keys.pressed(lambda key: stop.set() if key == " " else None):
+        runtime.let_go(
+            mine.backend,
+            robot,
+            say=say,
+            stop=stop,
+            reachable=lambda safety: real.reachable("the gripper", safety, stop),
+        )
 
 
 def where(thing: SceneObject) -> str:

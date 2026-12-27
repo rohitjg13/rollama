@@ -127,6 +127,15 @@ def start() -> Iterator[Callable[..., Terminal]]:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    if os.environ.get("CI") and sys.platform == "darwin":
+        # GitHub's Macs stand still for a tenth of a second again and again, and no arm can be moved
+        # from a computer like that. These tests run on its Linux machines, and before every push on
+        # a Mac that isn't shared.
+        skip = pytest.mark.skip(reason="this computer is too slow to keep time")
+        for item in items:
+            fake_arm = "plugged_in" in getattr(item, "fixturenames", ())
+            if fake_arm or item.get_closest_marker("keeps_time"):
+                item.add_marker(skip)
     if any(item.get_closest_marker("rendering") for item in items) and not _can_draw():
         skip = pytest.mark.skip(reason="this computer can't draw with OpenGL")
         for item in items:

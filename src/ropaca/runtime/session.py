@@ -123,7 +123,10 @@ class Session:
         if role not in self._cameras:
             has = ", ".join(self._cameras) or "none"
             raise Refused("hardware_fault", f"There is no `{role}` camera. This arm has: {has}.")
-        view = self._cameras[role].take()
+        try:
+            view = self._cameras[role].take()
+        except OSError as error:  # a sentence for the user
+            raise Refused("hardware_fault", str(error)) from None
         age = self._controller.state.time - view.time
         if age > STALE:
             raise Refused(
@@ -207,7 +210,7 @@ class Session:
         if why := self._planner.free_to_move(now.joints, now.gripper, opening):
             verb = "open" if opening > now.gripper else "close"
             raise Refused("collision_risk", f"The gripper can't {verb} here, because {why}.")
-        self._controller.grip(opening, self._robot.profile.gripper.seconds_to_close)
+        self._controller.grip(opening, self._robot.profile.gripper.seconds_to_close / self._speed)
         self._has_held = self._has_held or bool(self._is_holding())
 
     def _is_holding(self) -> bool | None:
