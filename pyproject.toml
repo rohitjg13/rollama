@@ -21,6 +21,9 @@ dependencies = [
     "typer>=0.15",
 ]
 
+[project.optional-dependencies]
+camera = ["opencv-python-headless>=5.1"] # for real ones: the simulator draws its own pictures
+
 [project.scripts]
 ropaca = "ropaca.cli:main"
 

@@ -940,6 +940,11 @@ dependencies = [
     { name = "typer" },
 ]
 
+[package.optional-dependencies]
+camera = [
+    { name = "opencv-python-headless" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "hypothesis" },
@@ -958,12 +963,14 @@ media = [
 requires-dist = [
     { name = "mujoco", specifier = ">=4.2" },
     { name = "numpy", specifier = ">=2.0" },
+    { name = "opencv-python-headless", marker = "extra == 'camera'", specifier = ">=5.1" },
     { name = "packaging", specifier = ">=24.0" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pyserial", specifier = ">=3.5" },
     { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "typer", specifier = ">=0.15" },
 ]
+provides-extras = ["camera"]
 
 [package.metadata.requires-dev]
 dev = [
