@@ -105,3 +105,33 @@ jobs:
         env:
           ROPACA_EMULATOR: emulator/qemu/bin/qemu-system-xtensa
         run: uv run pytest -ra tests/test_emulator.py
+
+  # All other jobs run without ROS, and so they show that ropaca doesn't need it.
+  ros:
+    name: ROS 2 ${{ matrix.ros }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ros: Jazzy, image: "ros:jazzy@sha256:87607f86c5b50042f4f0c966554e0e0b8ebf31b95834b7fd37855a81995be363" }
+          - { ros: Lyrical, image: "ros:lyrical@sha256:fcc6bb91c41241d25100fd7129cc3d290de08d43befef14f6fa091c7ff4bfed5" }
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: ros
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          source "/opt/ros/$ROS_DISTRO/setup.bash"
+          colcon build --event-handlers console_direct+
+      - name: Test
+        run: |
+          source install/setup.bash
+          colcon test --return-code-on-test-failure --event-handlers console_direct+
+          ros2 interface show ropaca_ros_interfaces/action/RunSkill

@@ -107,6 +107,6 @@ rendered camera images, not the simulator's own knowledge of where things are.
 ## Where things live
 
 `src/ropaca/` holds the code, `skills/` the built-in robot skills, `profiles/` the built-in arms, `website/`
-the site, `deploy/` its server scripts and `firmware/` the program for the ESP32. Still to come is
-`registry/` for the public index. Choices worth explaining are in [decisions.md](decisions.md). Units and
+the site, `deploy/` its server scripts, `firmware/` the program for the ESP32 and `ros/` the beginnings of a
+[bridge to ROS 2](../ros/README.md). Still to come is `registry/` for the public index. Choices worth explaining are in [decisions.md](decisions.md). Units and
 frames are in [conventions.md](conventions.md).

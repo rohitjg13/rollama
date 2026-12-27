@@ -3,6 +3,8 @@ __pycache__/
 .venv/
 dist/
 build/
+/ros/install/
+/ros/log/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

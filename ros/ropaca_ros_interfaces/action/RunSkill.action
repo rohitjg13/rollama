@@ -1,0 +1,10 @@
+# Runs one of ropaca's robot skills. ropaca checks first whether the arm can do it, and refuses the goal if not.
+
+string skill   # its name, such as pick-cube
+string params  # its options as a JSON object, such as {"object": "red cube"}. May be empty
+---
+bool success
+string code     # why it failed, for programs, such as object_not_found
+string message  # the same for people. It says so if the arm is simulated or its position is only estimated
+---
+string text     # what is happening now
