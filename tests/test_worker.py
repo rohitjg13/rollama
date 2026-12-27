@@ -370,7 +370,7 @@ def test_a_scene_comes_back_as_data(tmp_path: Path, runtime: FakeRuntime) -> Non
 
 def test_every_request_says_what_its_answer_is() -> None:
     names = {request.__name__ for request in protocol.ALL_REQUESTS}
-    assert len(names) == 13
+    assert len(names) == 17
     for request in protocol.ALL_REQUESTS:
         protocol.answer_type(request.model_construct())
 

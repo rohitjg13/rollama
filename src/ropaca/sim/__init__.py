@@ -22,6 +22,9 @@ IMAGE_NOISE = 3.0  # of 255
 PLACE_ERROR = 0.001  # metres
 ANGLE_ERROR = math.radians(0.15)
 
+# A pen draws from this far above the paper, because its tip is soft and gives way.
+TOUCHES = 0.002
+
 ALL_MOTORS = 2**31 - 1
 
 # What MuJoCo reports when its numbers have run away. It then starts again from the beginning.
@@ -41,7 +44,7 @@ class Simulation:
 
     def __init__(self, robot: Robot, objects: Sequence[SceneObject] = (), *, seed: int = 0) -> None:
         self.robot = robot
-        self.objects = tuple(objects)
+        self.objects = tuple(thing for thing in objects if thing.shape != scene.PEN)
         self.chance = np.random.default_rng(seed)
         self.model: mujoco.MjModel = scene.build(robot, objects, self.chance).compile()
         self.data = mujoco.MjData(self.model)
@@ -75,6 +78,16 @@ class Simulation:
             ]
         )
         self.touched: list[str] = []  # what the arm has touched, in the order of the first time
+        self.pressed: list[str] = []  # every time that a button went down
+        self.drawn: list[tuple[float, float]] = []  # where the pen was while it touched the table
+        self._buttons = {
+            thing.name: self.model.joint(scene.OBJECT + thing.name).qposadr[0]
+            for thing in self.objects
+            if thing.shape == "button"
+        }
+        self._down: set[str] = set()
+        self._pen = any(thing.shape == scene.PEN for thing in objects)
+        self._dots = 0
 
     # --- Backend ---
 
@@ -87,7 +100,8 @@ class Simulation:
             self.data.joint(arm.joint(i).name).qpos = place
         self._hold()
         mujoco.mj_forward(self.model, self.data)
-        self.touched = []
+        self.touched, self.pressed, self.drawn = [], [], []
+        self._down, self._dots = set(), 0
         return RobotInfo(f"{self.robot.profile.display_name} (simulated)", simulated=True)
 
     def enable(self) -> None:
@@ -104,6 +118,9 @@ class Simulation:
         if any(self.data.warning[kind].number for kind in BROKEN):
             raise RuntimeError("The simulation broke down: something in it moved impossibly fast.")
         self.touched += [name for name in self.touching() if name not in self.touched]
+        self._notice_buttons()
+        if self._pen:
+            self._draw()
         self.after_tick()
 
     def stop(self, mode: StopMode) -> None:
@@ -123,6 +140,27 @@ class Simulation:
         gripper = self._closed + opening * (self._open - self._closed)
         self.data.ctrl[self._motors] = [*joints, gripper]
 
+    def _notice_buttons(self) -> None:
+        for name, place in self._buttons.items():
+            depth = -self.data.qpos[place] / scene.TRAVEL
+            if depth > 0.6 and name not in self._down:
+                self._down.add(name)
+                self.pressed.append(name)
+            elif depth < 0.3:
+                self._down.discard(name)
+
+    def _draw(self) -> None:
+        x, y, z = self.data.site(scene.PEN).xpos.tolist()
+        if z > TOUCHES:
+            return
+        self.drawn.append((x, y))
+        dots = self.data.mocap_pos
+        if self._dots and math.dist((x, y), dots[self._dots - 1][:2]) < scene.APART:
+            return
+        if self._dots < len(dots):  # with more than that, only the picture stays incomplete
+            dots[self._dots] = x, y, 0.0002
+            self._dots += 1
+
     # --- What only a simulation can do ---
 
     def truth(self) -> dict[str, Pose]:
@@ -140,14 +178,23 @@ class Simulation:
         return [self.objects[number - 1].name for number in np.unique(found) if number]
 
     def picture(
-        self, width: int = 1280, height: int = 960, areas: Mapping[Thing, Area] | None = None
+        self,
+        width: int = 1280,
+        height: int = 960,
+        areas: Mapping[Thing, Area] | None = None,
+        lines: Sequence[Array] = (),
     ) -> NDArray[np.uint8]:
         """The scene from its best side, for people. `areas` are painted on the table, each in the
-        colour of what belongs there."""
-        return self.render(scene.SHOW, width, height, areas)
+        colour of what belongs there, and so are `lines`, in metres."""
+        return self.render(scene.SHOW, width, height, areas, lines)
 
     def render(
-        self, camera: str, width: int, height: int, areas: Mapping[Thing, Area] | None = None
+        self,
+        camera: str,
+        width: int,
+        height: int,
+        areas: Mapping[Thing, Area] | None = None,
+        lines: Sequence[Array] = (),
     ) -> NDArray[np.uint8]:
         """Always call this from the same thread. On a Mac, MuJoCo hangs if you don't."""
         size = (width, height)
@@ -157,6 +204,8 @@ class Simulation:
         renderer.update_scene(self.data, camera)
         for thing, area in (areas or {}).items():
             scene.paint(renderer.scene, thing.colour, area)
+        for line in lines:
+            scene.trace(renderer.scene, line)
         image: NDArray[np.uint8] = renderer.render()
         return image
 

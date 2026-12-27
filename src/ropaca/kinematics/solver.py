@@ -4,6 +4,7 @@ MuJoCo knows the geometry, so this works for any arm that a profile can describe
 joints can't take every angle at every place, so the place always comes first.
 """
 
+import copy
 import math
 from collections.abc import Callable, Iterator
 from typing import NamedTuple
@@ -76,10 +77,15 @@ class _Answer(NamedTuple):
 class Kinematics:
     """Not for two threads at once: it has one working copy of the arm, and keeps moving it."""
 
-    def __init__(self, robot: Robot) -> None:
+    def __init__(self, robot: Robot, ahead: float = 0) -> None:
+        """If the hand holds a pen, its tip can be the tool. That is this far `ahead` of the hand's
+        own tool point."""
         self.robot = robot
-        self._data = mujoco.MjData(robot.model)
-        self._site = robot.model.site(TOOL).id
+        self._model = copy.copy(robot.model)
+        self._data = mujoco.MjData(self._model)
+        self._site = self._model.site(TOOL).id
+        forward = frames.matrix(tuple(self._model.site_quat[self._site]))[:, 2]
+        self._model.site_pos[self._site] += ahead * forward
         self._low, self._high = robot.limits.T
         # How far each joint of the model moves with each joint of the arm. The model also has
         # fingers, and some arms have joints that follow another one.
@@ -154,6 +160,7 @@ class Kinematics:
         tilt: float,
         turn: float,
         clear: Callable[[Array], bool] | None = None,
+        steady: bool = False,
     ) -> list[Array]:
         """Postures that take the tool in a straight line from where it is at `start` to `pose`.
 
@@ -162,11 +169,14 @@ class Kinematics:
         `tilt` and `turn` only count at the end. On the way the tool turns smoothly from one angle
         to the other, as closely as the arm can follow. If the pose has no rotation, the tool keeps
         the one it has as well as it can.
+
+        If the wrist would get to its limit on the way, the hand makes a full turn, unless it has to
+        be `steady`.
         """
         goal = _goal(pose, tilt, turn)
         path = self._follow_line(start, goal, 0)
         still = float(self._error(goal, path[-1])[5])
-        if abs(still) > max(turn, EXACT):
+        if abs(still) > max(turn, EXACT) and not steady:
             # The wrist has stopped at its limit. A full turn the other way ends at the same angle.
             path = self._follow_line(start, goal, -math.copysign(math.tau, still))
 
@@ -286,7 +296,7 @@ class Kinematics:
 
     def _move(self, joints: Array) -> None:
         self._data.qpos[:] = self.robot.qpos(joints, 0)
-        mujoco.mj_kinematics(self.robot.model, self._data)
+        mujoco.mj_kinematics(self._model, self._data)
 
     def _place(self, joints: Array) -> Array:
         self._move(joints)
@@ -311,7 +321,7 @@ class Kinematics:
 
     def _slopes(self, goal: _Goal) -> Array:
         """How much of the error each joint takes away, per radian, from where the arm is now."""
-        model, data = self.robot.model, self._data
+        model, data = self._model, self._data
         slopes = np.zeros((6, model.nv))
         mujoco.mj_comPos(model, data)  # mj_jacSite reads its results
         mujoco.mj_jacSite(model, data, slopes[:3], slopes[3:], self._site)

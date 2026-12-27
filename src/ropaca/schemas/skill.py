@@ -12,6 +12,7 @@ from ropaca.objects import UnknownThing, parse
 from ropaca.schemas import files
 from ropaca.schemas.base import (
     Model,
+    Pair,
     Positive,
     Range,
     RelativePath,
@@ -296,9 +297,7 @@ class ObjectLifted(_Success):
     """The arm holds it up."""
 
     check: Literal["object_lifted"]
-    object: Annotated[
-        Described | None, Field(description="Without it: what the skill looked for last.")
-    ] = None
+    object: Described
 
 
 class ObjectInArea(_Success):
@@ -337,8 +336,72 @@ class ObjectsTouched(_Success):
         return self
 
 
+class ButtonsPressed(_Success):
+    """The arm pressed them in this order, each as often as it is named, and no others."""
+
+    check: Literal["buttons_pressed"]
+    order: Annotated[list[Described], Field(min_length=1, examples=[["red button"]])]
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        for words in self.order:
+            if "{" not in words and parse(words).shape != "button":
+                raise mistake(f"Nobody can press a {words}.", 'For example, "red button".', "order")
+        return self
+
+
+Line = Annotated[list[Pair], Field(min_length=2)]
+
+
+class LinesDrawn(_Success):
+    """There is a line on the table wherever one should be, and nowhere else."""
+
+    check: Literal["lines_drawn"]
+    drawings: Annotated[
+        dict[Slug, list[Line]],
+        Field(
+            min_length=1,
+            description="Each drawing has a name and one or more lines. A line goes through points "
+            "in millimetres: forward from the middle of the arm's base, and to its left.",
+        ),
+    ]
+    drawing: Annotated[
+        str | None,
+        Field(
+            description="The name of the right one, or an option of the skill with that name. Only "
+            "needed if there are several.",
+            examples=["{shape}"],
+        ),
+    ] = None
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        names = ", ".join(self.drawings)
+        if self.drawing is None and len(self.drawings) > 1:
+            raise mistake(
+                "There are several drawings, and nothing says which one is right.",
+                "Add `drawing`, with an option in braces or one of these names: " + names + ".",
+            )
+        if (
+            self.drawing is not None
+            and not re.fullmatch(r"\{\w+\}", self.drawing)
+            and self.drawing not in self.drawings
+        ):
+            raise mistake(
+                f"There is no drawing called `{self.drawing}`.", f"There are: {names}.", "drawing"
+            )
+        return self
+
+
 Success = Annotated[
-    Completed | ObjectLifted | ObjectInArea | ObjectsStacked | ObjectsInRow | ObjectsTouched,
+    Completed
+    | ObjectLifted
+    | ObjectInArea
+    | ObjectsStacked
+    | ObjectsInRow
+    | ObjectsTouched
+    | ButtonsPressed
+    | LinesDrawn,
     Field(discriminator="check"),
 ]
 
@@ -348,12 +411,14 @@ def named(success: Success) -> list[str]:
     match success:
         case ObjectInArea():
             return list(success.areas)
-        case ObjectsStacked() | ObjectsTouched():
+        case ObjectsStacked() | ObjectsTouched() | ButtonsPressed():
             return success.order
         case ObjectsInRow():
             return success.objects
-        case ObjectLifted(object=str(thing)):
-            return [thing]
+        case ObjectLifted():
+            return [success.object]
+        case LinesDrawn(drawing=str(name)):
+            return [name]
     return []
 
 
@@ -449,6 +514,14 @@ class _Skill(Model):
                     f"Add `{option}` to `params`, as a string.",
                     "success",
                 )
+            if words.startswith("{") and isinstance(self.success, LinesDrawn):
+                drawings = self.success.drawings
+                if not set(self.params[option].choices or [""]) <= set(drawings):
+                    raise mistake(
+                        f"Not every value of `{words}` is the name of a drawing.",
+                        f"Give that option these `choices`: {', '.join(drawings)}.",
+                        "success",
+                    )
         return self
 
 

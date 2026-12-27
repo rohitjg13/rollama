@@ -1,7 +1,7 @@
 """What the runtime answers a skill, with a simulated arm that does what it is told."""
 
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -43,14 +43,18 @@ class LooseCamera:
 class Bench:
     """A session, and what goes on around it."""
 
-    def __init__(self, robot: Robot) -> None:
+    def __init__(
+        self, robot: Robot, things: Sequence[SceneObject] = THINGS, planner: Planner | None = None
+    ) -> None:
         self.said: list[str] = []
         self.blocked: Callable[[Array], str | None] = lambda joints: None
-        self.simulation = Simulation(robot, THINGS)
+        self.simulation = Simulation(robot, things)
         self.safety = SafetyLayer(self.simulation, robot)
         self.safety.connect()
         self.safety.enable()
-        planner = Planner(robot, Kinematics(robot), lambda joints, _: self.blocked(joints))
+        planner = planner or Planner(
+            robot, Kinematics(robot), lambda joints, _: self.blocked(joints)
+        )
         self.controller = Controller(
             self.safety,
             live=False,
@@ -137,7 +141,7 @@ def test_lifting_the_wrong_thing_is_no_success(bench: Bench) -> None:
         (protocol.TakeImage(camera="wrist"), "hardware_fault", "This arm has: old, loose."),
         (protocol.TakeImage(camera="loose"), "hardware_fault", "stopped sending pictures"),
         (protocol.TakeImage(camera="old"), "hardware_fault", "seconds old"),
-        (protocol.FindSpot(size=(0.02,) * 3), "hardware_fault", "FindSpot"),
+        (protocol.FindSpot(shape="cube", size=(0.02,) * 3), "hardware_fault", "FindSpot"),
         (protocol.Move(pose=Pose(position=(2, 0, 0.1)), speed=1), "out_of_reach", "too far away"),
     ],
 )
@@ -199,4 +203,4 @@ def test_an_arm_that_cannot_feel_says_so(bench: Bench) -> None:
     assert bench.ask(protocol.IsHolding()) is None
     result = bench.ask(protocol.CheckSuccess())
     assert result.success is None
-    assert result.message == "Look at it. It worked if the arm holds the object up."
+    assert result.message == "Look at it. It worked if the arm holds the red cube up."

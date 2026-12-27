@@ -7,13 +7,18 @@ import re
 from typing import Literal, NamedTuple, get_args
 
 Colour = Literal["red", "orange", "yellow", "green", "blue", "purple"]
-Shape = Literal["cube", "block", "ball"]
+Shape = Literal["cube", "block", "ball", "button"]
 
 COLOURS: tuple[Colour, ...] = get_args(Colour)
 SHAPES: tuple[Shape, ...] = get_args(Shape)
 
-# A block lies flat and is twice as long as it is wide and tall.
-BLOCK_LENGTH = 2.0
+# How long, wide and high each is, if it is 1 wide. A block lies flat, and a button is round.
+SIDES: dict[Shape, tuple[float, float, float]] = {
+    "cube": (1, 1, 1),
+    "block": (2, 1, 1),
+    "ball": (1, 1, 1),
+    "button": (1, 1, 0.5),
+}
 
 
 class Thing(NamedTuple):

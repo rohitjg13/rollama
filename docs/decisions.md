@@ -189,5 +189,26 @@ or crashed doesn't count. All trials of one test go at the same speed, so that n
 **GitHub's Macs don't run the tests that need exact timing.** They stand still for a tenth of a second again and
 again. Those tests run on GitHub's Linux machines, and on a Mac before every push.
 
+**The longer steps are planned by ropaca, not by the robot skill.** Putting down, pushing, pressing and drawing each
+need a way in, a way on and a way out, at angles that this arm can reach. A robot skill only says what goes where. Then
+the same file works on arms whose hands have nothing in common, and no robot skill needs an angle or a finger's length.
+What we want next is pouring. It needs cups and something to pour in the simulation, so it isn't there yet.
+
+**Two fingers push better than one.** Pushed with one closed hand, a cube turns away. So the gripper opens a little,
+and the cube lies against both fingers. While pushing and drawing, the wrist may not make a full turn, even if it gets to
+its limit. If there is no way without that, ropaca says so before the arm moves.
+
+**A pen's tip is what gets steered.** Far out, a small arm has to lean its hand. At 14 degrees, the tip of a pen that
+sticks out 4 cm is a centimetre away from where the hand points. The arm stops at every corner of more than 30 degrees
+and draws through all others. One clock for the whole line was tried first. Then every sharp corner slowed down all of
+it, and a Kinova Gen3 lite needed a minute for a square.
+
+**The simulation uses MuJoCo's `discrete` integrator.** With the one that is usually recommended, a cube slid 15 mm
+through the fingers of the simulated Panda while the arm carried it. Its motors are strongly damped, and that integrator
+works out the grip as if they weren't. A wrong success rate would have been the result, and in this case one that
+was too low. Two more things in the models were weaker than in reality, and now aren't: hands that closed with
+less than 10 newtons, and finger linkages that gave way as if they were made of rubber. All numbers in
+[results.json](results.json) were measured again after that.
+
 **The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
 The page will be replaced before that is worth solving.

@@ -70,7 +70,8 @@ def test(
                 say(f"\nTrial {len(ended) + 1} of {number}")
                 try:
                     objects = runtime.lay_out(robot, folder, skill, params, [seed], stop)[0]
-                    if ended and objects:
+                    # A pen stays in the hand.
+                    if ended and any(thing.shape != "pen" for thing in objects):
                         keys.ask("The gripper opens now. Catch what it holds, and press Enter.")
                         _open(mine, robot, say, stop)
                 except (Refused, WorkerFailed, SafetyStop) as error:
@@ -112,6 +113,8 @@ def _open(mine: real.Mine, robot: Robot, say: Callable[[str], None], stop: threa
 
 def where(thing: SceneObject) -> str:
     """As someone can measure it with a ruler."""
+    if thing.shape == "pen":
+        return f"in the gripper, and sticks out {thing.size[2] * 100:.0f} cm beyond the fingertips"
     x, y, _ = thing.position
     side = "left" if y > 0 else "right"
     square = thing.size[0] == thing.size[1]
@@ -121,7 +124,7 @@ def where(thing: SceneObject) -> str:
     turned = f",{first} turned by {turn}° anticlockwise" if turn or first else ""
     return (
         f"{100 * x:.0f} cm in front of the middle of the arm's base, and {100 * abs(y):.0f} cm to "
-        f"the {side}{'' if thing.shape == 'ball' else turned}"
+        f"the {side}{'' if thing.shape in ('ball', 'button') else turned}"
     )
 
 

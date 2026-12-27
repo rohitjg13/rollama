@@ -11,7 +11,7 @@ import typer
 from ropaca import APP_NAME, approval, checks, library, recorder
 from ropaca.cli import words
 from ropaca.cli.trials import where
-from ropaca.objects import UnknownThing
+from ropaca.objects import Thing, UnknownThing
 from ropaca.perception import pictures
 from ropaca.protocol import Refused
 from ropaca.recorder import Final, Run
@@ -20,8 +20,9 @@ from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Params
 from ropaca.runtime.worker import WorkerFailed
 from ropaca.schemas import Skill
-from ropaca.schemas.skill import Completed, ObjectInArea
+from ropaca.schemas.skill import Area, Completed, LinesDrawn, ObjectInArea
 from ropaca.sim import Simulation
+from ropaca.types import Array
 
 # How many trials a final test has at least, and how many final tests someone may do for what was
 # agreed to. With more, one of them would sooner or later look good by chance.
@@ -39,14 +40,17 @@ def show(
         scenes = runtime.lay_out(robot, folder, skill, params, SEEDS, threading.Event())
     except (Refused, WorkerFailed, UnknownThing) as error:
         raise words.stop(str(error), words.WRONG_USAGE) from None
-    areas = {}
+    areas: dict[Thing, Area] = {}
+    lines: list[Array] = []
+    if isinstance(skill.success, LinesDrawn):
+        _, lines = checks.lines(skill.success, params)
     if isinstance(skill.success, ObjectInArea):
         areas = {checks.meant(what, params): area for what, area in skill.success.areas.items()}
     images = []
     for seed, objects in zip(SEEDS, scenes, strict=True):
         simulation = Simulation(robot, objects, seed=seed)
         simulation.connect()
-        images.append(simulation.picture(640, 480, areas))
+        images.append(simulation.picture(640, 480, areas, lines))
         simulation.disconnect()
     out.write_bytes(pictures.png(np.vstack([np.hstack(images[:2]), np.hstack(images[2:])])))
 

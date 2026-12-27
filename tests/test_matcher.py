@@ -12,7 +12,6 @@ from ropaca.robot import Robot
 from ropaca.runtime.planner import Planner
 from ropaca.runtime.run import planner_for
 from ropaca.schemas.skill import Compute
-from ropaca.types import Array
 from test_schemas import LEARNED
 
 FITS = [Check("joints", True, "5 (needs 5)")]
@@ -67,12 +66,12 @@ def test_fingers_that_can_only_close_across_are_enough(
     """Close to the arm, a wide hand can hit the base with one finger, but not when it is turned."""
     way_down = Planner.way_down
 
-    def only_across(self: Planner, pose: Pose, above: float, start: Array, gripper: float) -> Any:
+    def only_across(self: Planner, pose: Pose, *others: Any, **more: Any) -> Any:
         assert pose.rotation
         x, y, _ = np.abs(frames.matrix(pose.rotation).T @ pose.position)
         if y > x:
             raise Refused("out_of_reach", "One finger would hit the base.")
-        return way_down(self, pose, above, start, gripper)
+        return way_down(self, pose, *others, **more)
 
     monkeypatch.setattr(Planner, "way_down", only_across)
     assert all(check.ok for check in look(sketch, tmp_path, SHORTER))

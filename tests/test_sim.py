@@ -1,6 +1,7 @@
 import contextlib
 import gc
 import json
+import math
 import socket
 import urllib.request
 import weakref
@@ -12,8 +13,9 @@ import numpy as np
 import pytest
 
 from ropaca import frames
+from ropaca.kinematics import Kinematics
 from ropaca.objects import COLOURS
-from ropaca.protocol import SceneObject
+from ropaca.protocol import Pose, SceneObject
 from ropaca.robot import Robot
 from ropaca.sim import Simulation, viewer
 from ropaca.types import Array, JointTargets
@@ -92,9 +94,15 @@ def test_the_same_seed_gives_the_same_run(sketch: Robot) -> None:
         simulation = Simulation(sketch, THINGS, seed=seed)
         simulation.connect()
         simulation.enable()
-        # Into the cube, so that the friction matters.
-        move(simulation, np.radians([22, 40, 45, 5, 0]), 0.2)
-        return [*simulation.read().joints, *simulation.truth()["red cube 1"].position]
+        # The hand sweeps the cube along, so that the friction matters.
+        beside = Pose(position=(0.215, 0, 0.02), rotation=frames.pointing_down(0))
+        joints = Kinematics(sketch).reach(beside, sketch.home)
+        move(simulation, joints, 0.2)
+        joints[0] += np.radians(40)
+        move(simulation, joints, 0.2)
+        x, y, z = simulation.truth()["red cube 1"].position
+        assert math.dist((x, y), THINGS[0].position[:2]) > 0.02
+        return [*simulation.read().joints, x, y, z]
 
     assert run(5) == run(5)
     assert run(5) != run(6)

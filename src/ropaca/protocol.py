@@ -15,7 +15,7 @@ from typing import Annotated, Any, BinaryIO, Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
 from ropaca.frames import Quaternion
-from ropaca.objects import Colour, Shape
+from ropaca.objects import SIDES, Colour, Shape
 from ropaca.schemas.skill import FailureCode
 
 VERSION = 1
@@ -111,12 +111,21 @@ class Result(Message):
 
 
 class SceneObject(Message):
+    """Something on the table. The exception is a pen: the gripper holds it from the beginning, and
+    its height is how far it sticks out beyond the fingertips."""
+
     name: str
     colour: Colour
-    shape: Shape
+    shape: Shape | Literal["pen"]
     position: Vector
     size: Size
     turn: float = 0
+
+
+def sized(shape: Shape, width: float) -> tuple[float, float, float]:
+    """Length, width and height of a thing that is this wide."""
+    length, _, height = SIDES[shape]
+    return length * width, width, height * width
 
 
 class Spot(Message):
@@ -167,6 +176,45 @@ class Move(Request[None]):
     straight: bool = False
 
 
+class PutDown(Request[None]):
+    """Put what the hand holds on the table, or on something this high. Then let go and go up."""
+
+    ask: Literal["arm.put_down"] = "arm.put_down"
+    x: Place
+    y: Place
+    height: Annotated[float, Field(ge=0, le=1)] = 0
+    turn: float | None = None  # of its length, like a target's
+    speed: Speed
+
+
+class Push(Request[None]):
+    """Push a thing over the table, so that its middle ends up here."""
+
+    ask: Literal["arm.push"] = "arm.push"
+    target: Target
+    x: Place
+    y: Place
+    speed: Speed
+
+
+class Press(Request[None]):
+    """Press on the top of a thing with closed fingers, and go up again."""
+
+    ask: Literal["arm.press"] = "arm.press"
+    target: Target
+    depth: Annotated[float, Field(ge=0, le=0.02)]
+    speed: Speed
+
+
+class Draw(Request[None]):
+    """Draw one line through all of these points, with a pen that sticks out this far."""
+
+    ask: Literal["arm.draw"] = "arm.draw"
+    points: Annotated[tuple[tuple[Place, Place], ...], Field(min_length=2, max_length=1000)]
+    pen: Annotated[float, Field(ge=0, le=0.2)]
+    speed: Speed
+
+
 class GoHome(Request[None]):
     ask: Literal["arm.home"] = "arm.home"
     speed: Speed
@@ -202,13 +250,17 @@ class Log(Request[None]):
 
 
 class FindSpot(Request[Spot]):
-    """While building a scene: a random place where this arm can pick up a thing of this size.
+    """While building a scene: a random place where this arm can pick up a thing like this, or press
+    it if it is a button.
 
-    The runtime keeps it clear of the places it has already given to this scene.
+    The runtime keeps it clear of all places in this scene that it knows. If the scene has already
+    decided where the thing goes, that is `at`, and the answer is the same place.
     """
 
     ask: Literal["scene.spot"] = "scene.spot"
+    shape: Shape
     size: Size
+    at: Spot | None = None
 
 
 AnyRequest = Annotated[
@@ -217,6 +269,10 @@ AnyRequest = Annotated[
     | PlanGrasp
     | CanReach
     | Move
+    | PutDown
+    | Push
+    | Press
+    | Draw
     | GoHome
     | WhereIsTool
     | SetGripper

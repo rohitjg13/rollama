@@ -1,6 +1,6 @@
 schema_version: 1
 name: pick-cube
-version: 0.1.0
+version: 0.2.0
 description: "Pick up a coloured cube"
 license: Apache-2.0
 kind: coded
@@ -34,4 +34,5 @@ simulation:
 
 success:
   check: object_lifted
+  object: "{object}"
   timeout_s: 30

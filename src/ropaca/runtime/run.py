@@ -30,6 +30,7 @@ from ropaca.robot import Robot
 from ropaca.runtime.controller import Controller, Flag, Hangs
 from ropaca.runtime.planner import TILT, Planner
 from ropaca.runtime.session import Session
+from ropaca.runtime.story import where_things_are
 from ropaca.runtime.worker import Worker, WorkerFailed
 from ropaca.safety import Obstacles, SafetyLayer, SafetyStop
 from ropaca.schemas import Skill
@@ -133,7 +134,12 @@ def simulate(
                         if session.nothing_to_do():
                             raise WorkerFailed("Everything is already as it should be in the end.")
                         facts = _facts(planner, simulation.cameras, simulated=True)
-                        _let_it_try(ending, worker, session, controller, params, facts)
+
+                        def look() -> None:
+                            if where := where_things_are(ending.objects, simulation.truth()):
+                                recording.say(where)
+
+                        _let_it_try(ending, worker, session, controller, params, facts, look)
                         safety.stop()
             finally:
                 safety.disconnect()
@@ -352,11 +358,14 @@ def _let_it_try(
     controller: Controller,
     params: Params,
     facts: RobotFacts,
+    look: Callable[[], None] = lambda: None,
 ) -> None:
+    """`look` is called when the skill has ended, before the arm goes home."""
     began, ending.tried = controller.state.time, True
     job = protocol.RunSkill(params=dict(params), robot=facts)
     ending.result, ending.trace = _perform(worker, job, session, controller)
     ending.seconds = controller.state.time - began
+    look()
     # The gripper stays as the skill left it, so that nothing falls.
     with contextlib.suppress(Refused, SafetyStop):
         session.go_home(HOMEWARD)
@@ -434,11 +443,14 @@ def _set_the_table(
     def answer(request: protocol.Request[Any]) -> Spot:
         if not isinstance(request, protocol.FindSpot):
             raise Refused("hardware_fault", "While it sets the table, a skill can't use the arm.")
+        if request.at:
+            taken.append(request.at)
+            return request.at
         for _ in range(TRIES):
             check()
             spot = _random_spot(chance, region)
             room = (math.dist((spot.x, spot.y), (other.x, other.y)) for other in taken)
-            if all(distance > ROOM for distance in room) and _usable(planner, spot, request.size):
+            if all(distance > ROOM for distance in room) and _usable(planner, spot, request):
                 taken.append(spot)
                 return spot
         raise Refused("out_of_reach", "There is no place left on the table that this arm can use.")
@@ -488,17 +500,20 @@ def _random_spot(chance: random.Random, region: Region) -> Spot:
     )
 
 
-def _usable(planner: Planner, spot: Spot, size: protocol.Vector) -> bool:
-    """Whether the arm can pick up a thing of this size there."""
+def _usable(planner: Planner, spot: Spot, wanted: protocol.FindSpot) -> bool:
+    """Whether the arm can pick up a thing like this there. A button, it has to be able to press."""
     target = Target(
         colour=COLOURS[0],
-        shape="block" if size[0] > size[1] else "cube",
-        position=(spot.x, spot.y, size[2] / 2),
-        size=size,
+        shape=wanted.shape,
+        position=(spot.x, spot.y, wanted.size[2] / 2),
+        size=wanted.size,
         turn=spot.turn,
     )
     home = planner.robot.home
     try:
+        if wanted.shape == "button":
+            planner.press(target, 0, home)
+            return True
         grasp = planner.grasp(target, HOVER, home)
         planner.way_down(grasp.pose, HOVER, home, gripper=1)
     except Refused:

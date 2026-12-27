@@ -40,8 +40,19 @@ OBJECT = "object/"
 CAMERA = "camera/"
 SHOW = "show"
 
+# A button goes down this far, and pushes back with one newton at the top and two at the bottom.
+TRAVEL = 0.004
+PUSH_BACK = 1.0
+
+PEN = "pen"
+INK = "ink/"
+# How many dots of ink there are to draw with, how wide one is, and how far apart they are.
+DOTS, DOT, APART = 600, 0.0025, 0.002
+UNUSED = (0, 0, -0.1)  # where it waits, under the table
+
 DENSITY = 770  # kg/m3, about that of a wooden toy block: a 25 mm cube weighs 12 g
-GRIP_FORCE = 10.0  # newtons, for an arm whose model has no motors of its own
+GRIP_FORCE = 10.0  # newtons, for an arm whose model has no motors of its own, or very weak ones
+CUBE = 0.025  # and that is for something this wide
 
 # Hue, saturation and brightness, from 0 to 1.
 PAINT: dict[Colour, tuple[float, float, float]] = {
@@ -59,15 +70,23 @@ def build(
 ) -> mujoco.MjSpec:
     """The arm on its table. `chance` varies the light, the colours and how slippery things are."""
     scene = mujoco.MjSpec()
-    # The settings that MuJoCo's documentation recommends for holding things.
+    # The settings that MuJoCo's documentation recommends for holding things. With its other
+    # integrators, a thing creeps out of a hand whose arm has strongly damped motors.
     option = scene.option
     option.timestep, option.cone, option.impratio = STEP, mujoco.mjtCone.mjCONE_ELLIPTIC, 10
-    option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
+    option.integrator = mujoco.mjtIntegrator.mjINT_DISCRETE
 
     _add_table_and_light(scene, robot, chance)
     for thing in objects:
-        _add_object(scene, thing, chance)
+        if thing.shape != PEN:
+            _add_object(scene, thing, chance)
     robot.add_to(scene)
+    for linkage in scene.equalities:
+        # Rods or gears move these fingers together. They don't give way when they hold a cube.
+        linkage.solimp[:2] = 0.99, 0.999
+    for thing in objects:
+        if thing.shape == PEN:
+            _add_pen(scene, robot, thing)
     _let_the_arm_turn_on_its_base(scene)
     _add_motors(scene, robot)
     _add_cameras(scene, robot)
@@ -86,6 +105,16 @@ def paint(picture: mujoco.MjvScene, colour: Colour, area: Area) -> None:
         rgba=np.array([*colorsys.hsv_to_rgb(*PAINT[colour]), 0.35], np.float32),
     )
     picture.ngeom += 1
+
+
+def trace(picture: mujoco.MjvScene, line: Array) -> None:
+    """Mark where a line should be drawn, in one picture."""
+    for start, end in itertools.pairwise(line):
+        geom = picture.geoms[picture.ngeom]
+        capsule, grey = mujoco.mjtGeom.mjGEOM_CAPSULE, np.array([0.3, 0.3, 0.3, 0.6], np.float32)
+        mujoco.mjv_initGeom(geom, capsule, np.zeros(3), np.zeros(3), np.eye(3).ravel(), grey)
+        mujoco.mjv_connector(geom, capsule, 0.001, np.array([*start, 0]), np.array([*end, 0]))
+        picture.ngeom += 1
 
 
 def _add_table_and_light(scene: mujoco.MjSpec, robot: Robot, chance: np.random.Generator) -> None:
@@ -137,22 +166,66 @@ def _add_object(scene: mujoco.MjSpec, thing: SceneObject, chance: np.random.Gene
         saturation * chance.uniform(0.9, 1.05),
         brightness * chance.uniform(0.85, 1.05),
     )
-    ball = thing.shape == "ball"
+    ball, button = thing.shape == "ball", thing.shape == "button"
     body = scene.worldbody.add_body(
         name=name,
         pos=thing.position,
         quat=(math.cos(thing.turn / 2), 0, 0, math.sin(thing.turn / 2)),
     )
-    body.add_freejoint(name=name)
+    shape, size = mujoco.mjtGeom.mjGEOM_BOX, [side / 2 for side in thing.size]
+    if button:
+        # It goes down into the table, as a real one goes into its case.
+        body.add_joint(
+            name=name,
+            type=mujoco.mjtJoint.mjJNT_SLIDE,
+            axis=(0, 0, 1),
+            limited=True,
+            range=(-TRAVEL, 0),
+            stiffness=PUSH_BACK / TRAVEL,
+            springref=TRAVEL,
+            damping=5,
+        )
+        scene.add_exclude(bodyname1=TABLE, bodyname2=name)
+        shape, size = mujoco.mjtGeom.mjGEOM_CYLINDER, [size[0], size[2], 0]
+    else:
+        body.add_freejoint(name=name)
     body.add_geom(
         name=name,
-        type=mujoco.mjtGeom.mjGEOM_SPHERE if ball else mujoco.mjtGeom.mjGEOM_BOX,
-        size=[side / 2 for side in thing.size],
+        type=mujoco.mjtGeom.mjGEOM_SPHERE if ball else shape,
+        size=size,
         rgba=(*paint, 1),
         density=DENSITY,
         condim=6,  # with friction against rolling, or a ball would never lie still
         friction=(chance.uniform(0.6, 1.2), 0.005, 0.0005),
     )
+
+
+def _add_pen(scene: mujoco.MjSpec, robot: Robot, pen: SceneObject) -> None:
+    """A pen that is part of the hand, and ink that waits under the table until it is needed.
+
+    Nothing can push this pen. A real one gives way a little when it touches the paper.
+    """
+    tool, ink = scene.site(TOOL), (*colorsys.hsv_to_rgb(*PAINT[pen.colour]), 1)
+    forward = frames.matrix(tuple(tool.quat))[:, 2]
+    tip = np.array(tool.pos) + (robot.fingertips + pen.size[2]) * forward
+    looks = {"contype": 0, "conaffinity": 0, "mass": 0}
+    tool.parent.add_geom(
+        type=mujoco.mjtGeom.mjGEOM_CAPSULE,
+        fromto=[*(tip - 0.12 * forward), *(tip - pen.size[0] / 2 * forward)],
+        size=(pen.size[0] / 2, 0, 0),
+        rgba=(0.2, 0.2, 0.22, 1),
+        **looks,
+    )
+    tool.parent.add_site(name=PEN, pos=tip, size=[pen.size[0] / 4] * 3, rgba=ink)
+    for number in range(DOTS):
+        # "mocap" is MuJoCo's word for something that the program puts in its place.
+        dot = scene.worldbody.add_body(name=f"{INK}{number}", mocap=True, pos=UNUSED)
+        dot.add_geom(
+            type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+            size=(DOT / 2, 0.0002, 0),
+            rgba=ink,
+            **looks,
+        )
 
 
 def _let_the_arm_turn_on_its_base(scene: mujoco.MjSpec) -> None:
@@ -185,7 +258,9 @@ def _add_motors(scene: mujoco.MjSpec, robot: Robot) -> None:
     joints = (*robot.joints, robot.gripper)
     missing = set(joints)
     # Nothing else on the table has a motor, so these are the arm's, in the same order.
-    for motor, moves_gripper in zip(list(scene.actuators), _moves_gripper(robot), strict=True):
+    for number, (motor, moves_gripper) in enumerate(
+        zip(list(scene.actuators), _moves_gripper(robot), strict=True)
+    ):
         joint = robot.gripper if moves_gripper else motor.target
         holds_position = motor.biastype == mujoco.mjtBias.mjBIAS_AFFINE and (
             motor.gainprm[0] * motor.biasprm[1] < 0
@@ -196,6 +271,8 @@ def _add_motors(scene: mujoco.MjSpec, robot: Robot) -> None:
         if holds_position and joint in missing:
             missing.remove(joint)
             motor.name = joint
+            if moves_gripper:
+                _strengthen(motor, robot, number)
         else:
             scene.delete(motor)
     if not missing:
@@ -215,6 +292,23 @@ def _add_motors(scene: mujoco.MjSpec, robot: Robot) -> None:
     for body in scene.bodies:
         if body.name != "world" and not body.name.startswith(OBJECT):
             body.gravcomp = 1
+
+
+def _strengthen(motor: mujoco.MjsActuator, robot: Robot, number: int) -> None:
+    """Some models have a hand that can hardly hold a cube. Its real one is much stronger."""
+    ajar = CUBE / robot.profile.gripper.max_opening
+    lengths = [motor_lengths(robot, robot.model, opening)[number] for opening in (0, ajar)]
+    pulled = abs(lengths[1] - lengths[0])
+    moved = abs(robot.finger(ajar) - robot.finger(0))
+    if robot.model.joint(robot.gripper).type != mujoco.mjtJoint.mjJNT_SLIDE:
+        moved *= _finger_length(robot)
+    # Its own force, times how much further it moves than the finger.
+    force = abs(motor.biasprm[1]) * pulled * pulled / moved
+    if force < GRIP_FORCE:
+        more = GRIP_FORCE / force
+        motor.gainprm[0] *= more
+        motor.biasprm[:2] *= more
+        motor.biasprm[2] *= math.sqrt(more)  # so that it still doesn't overshoot
 
 
 def _moves_gripper(robot: Robot) -> list[bool]:

@@ -9,11 +9,11 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ropaca import checks, frames, objects, perception, protocol
-from ropaca.kinematics import plan
+from ropaca.kinematics import Motion, plan
 from ropaca.objects import Thing
 from ropaca.protocol import ParamValue, Pose, Refused, Result, Target
 from ropaca.runtime.controller import Controller
-from ropaca.runtime.planner import Planner
+from ropaca.runtime.planner import Held, Planner
 from ropaca.runtime.story import tell
 from ropaca.schemas import Skill
 from ropaca.schemas.skill import Completed, FailureCode, ObjectLifted
@@ -31,6 +31,18 @@ HELD = 0.003
 
 # Two postures count as the same if no joint differs by more than this.
 SAME_PLACE = math.radians(1)
+
+# A thing is in the hand if the skill has asked how to hold it, and the fingers closed this near.
+IN_HAND = 0.04
+
+# The hand counts as high enough if it is at most this far below where it should be.
+LOW = 0.01
+
+# Something that is this near to where it should be pushed is there already.
+CLOSE_ENOUGH = 0.004
+
+# How long the fingers stay down on something that they press.
+PRESSING = 0.2
 
 
 class Session:
@@ -65,9 +77,11 @@ class Session:
         self._simulation = simulation
         self._true_positions = true_positions
         self._robot = planner.robot
-        # What the skill looked for last.
-        self._wanted: Thing | None = None
         self._way_down: tuple[Pose, list[Array]] | None = None
+        # What the skill has seen and not touched since, and what it has asked how to hold.
+        self._seen: dict[Thing, tuple[Target, ...]] = {}
+        self._asked: list[Target] = []
+        self._held: Held | None = None
         self._has_held = False
         self._verdict: Result | None = None
 
@@ -91,11 +105,21 @@ class Session:
             case protocol.TakeImage():
                 return self._share(self._look(request.camera).image)
             case protocol.PlanGrasp():
-                return self._planner.grasp(request.target, protocol.HOVER, self._joints)
+                self._asked.append(request.target)
+                others = self._others(request.target.position)
+                return self._planner.grasp(request.target, protocol.HOVER, self._joints, others)
             case protocol.CanReach():
                 return self._can_reach(request.pose, request.above)
             case protocol.Move():
                 return self._move(request)
+            case protocol.PutDown():
+                return self._put_down(request)
+            case protocol.Push():
+                return self._push(request)
+            case protocol.Press():
+                return self._press(request)
+            case protocol.Draw():
+                return self._draw(request)
             case protocol.GoHome():
                 return self._go([[self._joints, self._robot.home]], request.speed)
             case protocol.WhereIsTool():
@@ -136,41 +160,56 @@ class Session:
 
     def _find(self, description: str) -> tuple[Target, ...]:
         try:
-            thing = self._wanted = objects.parse(description)
+            thing = objects.parse(description)
         except objects.UnknownThing as error:
             raise Refused("object_not_found", str(error)) from None
         if self._true_positions and self._simulation:
-            return _find_without_looking(self._simulation, thing)
-        # The camera that the skill needs, or else whichever there is.
-        needs = [camera.role for camera in self._skill.requires.cameras]
-        role = next(iter([*needs, *self._cameras]), "front")
-        return tuple(perception.find(self._look(role), thing))
+            found = _find_without_looking(self._simulation, thing)
+        else:
+            # The camera that the skill needs, or else whichever there is.
+            needs = [camera.role for camera in self._skill.requires.cameras]
+            role = next(iter([*needs, *self._cameras]), "front")
+            found = tuple(perception.find(self._look(role), thing))
+        self._seen[thing] = found
+        return found
+
+    def _others(self, *places: Sequence[float]) -> list[Target]:
+        """What the skill has seen, but nothing at these places."""
+        return [
+            each
+            for seen in self._seen.values()
+            for each in seen
+            if all(math.dist(each.position[:2], place[:2]) > each.size[1] / 2 for place in places)
+        ]
 
     # --- Moving ---
 
     def _can_reach(self, pose: Pose, above: float) -> bool:
-        gripper = self._controller.sent.gripper
+        gripper, start = self._controller.sent.gripper, self._joints
         try:
             if above:
-                self._planner.way_down(pose, above, self._joints, gripper)
+                there = self._planner.way_down(pose, above, start, gripper)[0]
             else:
-                self._planner.reach(pose, self._joints, gripper)
+                there = self._planner.reach(pose, start, gripper)
+            self._motion(self._ways(there), 1)
         except Refused:
             return False
         return True
+
+    def _ways(self, there: Array) -> list[list[Array]]:
+        return self._planner.ways(self._joints, there)
 
     def _move(self, move: protocol.Move) -> None:
         gripper, start = self._controller.sent.gripper, self._joints
         if move.above:
             way = self._planner.way_down(move.pose, move.above, start, gripper)
-            self._go([[start, way[0]], [start, self._robot.home, way[0]]], move.speed)
+            self._go(self._ways(way[0]), move.speed)
             # Remember it: this way down was checked before the arm went above it.
             self._way_down = (move.pose, way)
         elif move.straight:
             self._go([self._straight_to(move.pose)], move.speed)
         else:
-            there = self._planner.reach(move.pose, start, gripper)
-            self._go([[start, there], [start, self._robot.home, there]], move.speed)
+            self._go(self._ways(self._planner.reach(move.pose, start, gripper)), move.speed)
 
     def _straight_to(self, pose: Pose) -> list[Array]:
         start = self._joints
@@ -181,27 +220,104 @@ class Session:
         return self._planner.line(start, pose, self._controller.sent.gripper)
 
     def _go(self, ways: Sequence[Sequence[Array]], speed: float) -> None:
-        """Take the first of these ways on which the arm hits nothing."""
+        motion = self._motion(ways, speed)
+        if motion.duration > self._controller.left:
+            raise Refused(
+                "timeout",
+                f"That movement would take {motion.duration:.1f} seconds, and the run may only "
+                f"last {self._controller.left:.1f} more.",
+            )
+        self._controller.follow(motion)
+
+    def _motion(self, ways: Sequence[Sequence[Array]], speed: float) -> Motion:
+        """The first of these ways on which the arm hits nothing."""
         why: str | None = None
         for way in ways:
             motion = plan(self._planner.kinematics, way, speed * self._speed)
-            if motion.duration > self._controller.left:
-                raise Refused(
-                    "timeout",
-                    f"That movement would take {motion.duration:.0f} seconds, and the run may only "
-                    f"last {self._controller.left:.0f} more.",
-                )
             times = np.arange(0, motion.duration + TICK, TICK)
             gripper = self._controller.sent.gripper
             found = (self._planner.obstacle(motion.at(time), gripper) for time in times)
             blocked = next((what for what in found if what), None)
             if blocked is None:
-                return self._controller.follow(motion)
+                return motion
             why = why or blocked
         raise Refused("collision_risk", f"The arm can't go there safely, because {why}.")
 
     def go_home(self, speed: float) -> None:
         self._go([[self._joints, self._robot.home]], speed)
+
+    # --- Longer steps ---
+
+    def _put_down(self, wanted: protocol.PutDown) -> None:
+        held = self._held
+        if held is None:
+            raise Refused(
+                "grasp_missed",
+                "The hand holds nothing that could be put down. Close it on something first, where "
+                "`ctx.grasp` says.",
+            )
+        self._still_there()
+        # Up first, so that it doesn't drag what it holds over the table or into something.
+        x, y, z = self._planner.kinematics.tool(self._joints).position
+        high = held.tool.position[2] + wanted.height + protocol.HOVER
+        if z < high - LOW:
+            up = Pose(position=(x, y, high))
+            gripper = self._controller.sent.gripper
+            self._go([self._planner.line(self._joints, up, gripper)], wanted.speed)
+        place, others = (wanted.x, wanted.y, wanted.height), self._others((wanted.x, wanted.y))
+        gripper = self._controller.sent.gripper
+        way, opening = self._planner.put_down(
+            held, place, wanted.turn, self._joints, gripper, others
+        )
+        self._go(self._ways(way[0]), wanted.speed)
+        self._still_there()
+        self._go([way], wanted.speed / 2)
+        self._grip(opening)
+        self._go([way[::-1]], wanted.speed)
+
+    def _still_there(self) -> None:
+        if self._is_holding() is False:
+            raise Refused("dropped", "The thing that it held isn't in the hand any more.")
+
+    def _push(self, wanted: protocol.Push) -> None:
+        self._needs_an_empty_hand("push")
+        target, to = wanted.target, (wanted.x, wanted.y)
+        if math.dist(target.position[:2], to) < CLOSE_ENOUGH:
+            return
+        down, on, opening = self._planner.push(target, to, self._joints)
+        self._grip(opening)
+        self._go(self._ways(down[0]), wanted.speed)
+        self._go([down], wanted.speed)
+        self._go([on], wanted.speed)
+        self._go([self._up_from(on[-1])], wanted.speed)
+        self._forget(target)
+
+    def _press(self, wanted: protocol.Press) -> None:
+        self._needs_an_empty_hand("press")
+        down = self._planner.press(wanted.target, wanted.depth, self._joints)
+        self._grip(0)
+        self._go(self._ways(down[0]), wanted.speed)
+        self._go([down], wanted.speed / 2)
+        self._controller.wait(PRESSING)
+        self._go([down[::-1]], wanted.speed)
+
+    def _draw(self, wanted: protocol.Draw) -> None:
+        gripper = self._controller.sent.gripper
+        down, strokes = self._planner.draw(wanted.points, wanted.pen, self._joints, gripper)
+        self._go(self._ways(down[0]), wanted.speed)
+        self._go([down], wanted.speed)
+        for stroke in strokes:
+            self._go([stroke], wanted.speed)
+        self._go([self._up_from(self._joints)], wanted.speed)
+
+    def _up_from(self, joints: Array) -> list[Array]:
+        x, y, z = self._planner.kinematics.tool(joints).position
+        above = Pose(position=(x, y, z + protocol.HOVER))
+        return self._planner.line(joints, above, self._controller.sent.gripper)
+
+    def _needs_an_empty_hand(self, verb: str) -> None:
+        if self._held and self._is_holding() is not False:
+            raise Refused("collision_risk", f"It can't {verb} while the hand holds something.")
 
     # --- Holding ---
 
@@ -212,6 +328,20 @@ class Session:
             raise Refused("collision_risk", f"The gripper can't {verb} here, because {why}.")
         self._controller.grip(opening, self._robot.profile.gripper.seconds_to_close / self._speed)
         self._has_held = self._has_held or bool(self._is_holding())
+        if opening > now.gripper:
+            self._held = None
+        elif opening < now.gripper and self._is_holding() is not False:
+            tool = self._planner.kinematics.tool(now.joints)
+            away = {math.dist(each.position, tool.position): each for each in self._asked}
+            if away and min(away) < IN_HAND:
+                self._held = Held(away[min(away)], tool)
+                self._forget(self._held.target)
+
+    def _forget(self, target: Target) -> None:
+        """It isn't there any more."""
+        thing = Thing(target.colour, target.shape)
+        seen = self._seen.get(thing, ())
+        self._seen[thing] = tuple(each for each in seen if each != target)
 
     def _is_holding(self) -> bool | None:
         state = self._controller.state
@@ -266,7 +396,9 @@ class Session:
 
     def _judge_by_truth(self, simulation: Simulation) -> Result:
         now, touching = simulation.truth(), simulation.touching()
-        things = {each.name: Thing(each.colour, each.shape) for each in simulation.objects}
+        things = {
+            each.name: objects.parse(f"{each.colour} {each.shape}") for each in simulation.objects
+        }
         known = [
             checks.Known(
                 things[each.name], each.size, each.position, now[each.name], each.name in touching
@@ -274,7 +406,10 @@ class Session:
             for each in simulation.objects
         ]
         touched = [things[name] for name in simulation.touched]
-        return checks.judge(self._skill.success, self._params, known, touched, self._wanted)
+        pressed = [things[name] for name in simulation.pressed]
+        return checks.judge(
+            self._skill.success, self._params, known, touched, pressed, simulation.drawn
+        )
 
 
 def _find_without_looking(simulation: Simulation, thing: Thing) -> tuple[Target, ...]:

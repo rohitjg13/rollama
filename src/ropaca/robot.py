@@ -4,8 +4,11 @@ Model files put their origin, directions and tool point wherever their author li
 only place that knows about that. Everything after it uses the frames in docs/conventions.md.
 """
 
+import copy
+import functools
 import logging
 import math
+from collections.abc import Iterable
 from pathlib import Path
 
 import mujoco
@@ -82,6 +85,55 @@ class Robot:
             moved = state[leader] - self.model.qpos0[leader]
             state[follower] = self.model.qpos0[follower] + np.polyval(curve, moved)
         return state
+
+    @functools.cached_property
+    def fingertips(self) -> float:
+        """How far the closed fingers stick out beyond the tool point, where the hand points."""
+        near = np.linspace(-0.01, 0.01, 5)
+        return self.sticks_out(0, (0, 0, 1), [(x, y, 0) for x in near for y in near])
+
+    def sticks_out(
+        self,
+        gripper: float,
+        way: tuple[float, float, float],
+        seen: Iterable[Array | tuple[float, ...]],
+    ) -> float:
+        """How far the hand goes on from the tool point in this direction, which is minus that far
+        if it ends before. All of it is in the tool's own frame.
+
+        It looks back at the hand from outside, along lines through the points in `seen`. 0 if it
+        sees nothing there.
+        """
+        model, data, tool = self._hand, mujoco.MjData(self._hand), TOOL
+        data.qpos[:] = self.qpos(self.home, gripper)
+        mujoco.mj_kinematics(model, data)
+        middle, turned = data.site(tool).xpos, data.site(tool).xmat.reshape(3, 3)
+        outside, back = 0.3, turned @ np.negative(way)
+        only_the_hand, hit = np.array([1, 0, 0, 0, 0, 0], np.uint8), np.zeros(1, np.int32)
+        distances = [
+            mujoco.mj_ray(
+                model,
+                data,
+                middle + turned @ point - outside * back,
+                back,
+                only_the_hand,
+                1,
+                -1,
+                hit,
+            )
+            for point in np.array(list(seen), dtype=float)
+        ]
+        return outside - min((each for each in distances if each >= 0), default=outside)
+
+    @functools.cached_property
+    def _hand(self) -> mujoco.MjModel:
+        """The model, with all that moves with the last joint in group 0, and nothing else in it."""
+        model = copy.copy(self.model)
+        last = model.joint(self.joints[-1]).bodyid[0]
+        model.geom_group[:] = [
+            0 if _hangs_from(model, int(body), last) else 1 for body in model.geom_bodyid
+        ]
+        return model
 
     @property
     def _finger_range(self) -> tuple[float, float]:

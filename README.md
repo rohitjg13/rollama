@@ -114,7 +114,7 @@ We publish the numbers, including the bad ones.
 |---|---|---|---|
 | pick-cube, red cube | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, red cube | WidowX 250 S | 100 of 100 (100%, likely 96-100%) | not tried yet |
-| pick-cube, red cube | Franka Panda | 97 of 100 (97%, likely 92-99%) | not tried yet |
+| pick-cube, red cube | Franka Panda | 98 of 100 (98%, likely 93-99%) | not tried yet |
 | pick-cube, red cube | Kinova Gen3 lite | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, red cube | ReactorX-200 | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, green block | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |

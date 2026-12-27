@@ -2,6 +2,20 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
+## Not released yet
+
+- Four new steps for robot skills: `ctx.arm.put_down`, `push`, `press` and `draw`. ropaca plans them for each arm.
+- Buttons to press and a pen to draw with, in simulation. Two more ways to tell whether a robot skill worked go with
+  them: `buttons_pressed` and `lines_drawn`.
+- In a scene, `world.place` can put something at an exact place, `world.keep_free` keeps a place empty, and
+  `world.give_pen` gives the hand a pen.
+- `ropaca logs` says where everything ended up in a simulated run.
+- `object_lifted` now needs `object:`, so that it is clear what has to be in the hand. **If your robot skill uses this
+  check, add that line to its `skill.yaml`.**
+- What a simulated hand holds no longer slides through its fingers. All success rates were measured again.
+- The arm picks a posture that it can get to without hitting anything. Before, it sometimes chose one that it
+  couldn't, and gave up.
+
 ## 0.3.0, 27 December 2026
 
 Real arms, and everything about them is **untested on hardware**. All results so far are simulated.

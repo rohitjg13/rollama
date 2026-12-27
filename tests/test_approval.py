@@ -55,7 +55,7 @@ def change(file: Path, old: str, new: str) -> None:
         ("skill.yaml", "version: 0", "version: 9", True),
         ("skill.yaml", "min_joints: 3", "min_joints: 4", True),
         ("table.py", "red", "blue", False),
-        ("skill.yaml", "check: completed", "check: object_lifted", False),
+        ("skill.yaml", "check: completed", "check: object_lifted\n  object: red cube", False),
         ("skill.yaml", "timeout_s: ", "timeout_s: 1", False),
         (
             "skill.yaml",

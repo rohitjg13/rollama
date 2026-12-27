@@ -15,9 +15,9 @@ from collections.abc import Iterator
 import numpy as np
 from numpy.typing import NDArray
 
-from ropaca.objects import BLOCK_LENGTH, SHAPES, Colour, Shape, Thing
+from ropaca.objects import SHAPES, SIDES, Colour, Shape, Thing
 from ropaca.perception import pictures
-from ropaca.protocol import Target
+from ropaca.protocol import Target, sized
 from ropaca.types import Array, View
 
 # Where one name ends and the next begins, in degrees of hue: there, people change their mind in the
@@ -48,7 +48,13 @@ CLEARLY = 0.6
 SMALLEST, LARGEST = 0.012, 0.07
 
 # A shape looks the same again after this much of a turn. A ball always does, so one try is enough.
-SAME_AGAIN: dict[Shape, float] = {"cube": math.pi / 2, "block": math.pi, "ball": math.pi / 6}
+SAME_AGAIN: dict[Shape, float] = {
+    "cube": math.pi / 2,
+    "block": math.pi,
+    "ball": math.pi / 6,
+    "button": math.pi / 6,
+}
+ROUND = ("ball", "button")
 
 # How many points an outline has, and where to look near each: in pixels, from inside to outside.
 POINTS = 64
@@ -56,9 +62,21 @@ STEP = 0.5
 LOOKS = np.arange(-3, 3 + STEP, STEP)
 INSIDE, OUTSIDE = LOOKS <= -1.5, LOOKS >= 1.5
 
-# The corners of a box on the table, 1 long, wide and high, and which two each of its edges joins.
-CORNERS = np.array([(i & 1, i >> 1 & 1, i >> 2) for i in range(8)]) - (0.5, 0.5, 0)
-STARTS, ENDS = np.array([(i, i | bit) for bit in (1, 2, 4) for i in range(8) if not i & bit]).T
+
+def _prism(sides: int) -> tuple[Array, NDArray[np.intp], NDArray[np.intp]]:
+    """The corners of a prism on the table, 1 high, and which two each of its edges joins. It has
+    this many sides, and each goes as far in as out from a circle that is 1 wide."""
+    around = (np.arange(sides) + 0.5) * math.tau / sides
+    radius = 1 / (1 + math.cos(math.pi / sides)) if sides > 4 else math.sqrt(0.5)
+    ring = radius * np.column_stack([np.cos(around), np.sin(around)])
+    corners = np.array([(x, y, z) for z in (0, 1) for x, y in ring])
+    low = np.arange(sides)
+    after = (low + 1) % sides
+    starts = np.concatenate([low, low + sides, low])
+    return corners, starts, np.concatenate([after, after + sides, low + sides])
+
+
+BOX, DISC = _prism(4), _prism(24)
 
 # Tiny changes of x, y, turn and size, to see what each of them does to the outline.
 TRIES = np.vstack([np.zeros(4), np.diag([1e-5, 1e-5, 1e-4, 1e-5])])
@@ -79,9 +97,9 @@ def find(view: View, thing: Thing) -> list[Target]:
                 Target(
                     colour=thing.colour,
                     shape=thing.shape,
-                    position=(x, y, size / 2),
-                    size=(size * BLOCK_LENGTH if thing.shape == "block" else size, size, size),
-                    turn=0 if thing.shape == "ball" else turn - again * round(turn / again),
+                    position=(x, y, SIDES[thing.shape][2] * size / 2),
+                    size=sized(thing.shape, size),
+                    turn=0 if thing.shape in ROUND else turn - again * round(turn / again),
                 )
             )
     return sorted(found, key=lambda target: math.hypot(*target.position[:2]))
@@ -181,8 +199,8 @@ def _fit(view: View, rays: Array, shape: Shape) -> tuple[float, Array]:
     far = view.position[2] / -middle[2]
     # A first guess: how large something is that looks as large as this and stands there.
     size = np.linalg.norm(rays - middle, axis=1).mean() * far
-    size *= {"cube": 1.5, "block": 1.0, "ball": 2.0}[shape]
-    x, y, _ = view.position + middle * far * (1 - size / 2 / view.position[2])
+    size *= {"cube": 1.5, "block": 1.0, "ball": 2.0, "button": 2.0}[shape]
+    x, y, _ = view.position + middle * far * (1 - SIDES[shape][2] * size / 2 / view.position[2])
     places = np.array([(x, y, turn, size) for turn in np.arange(0, SAME_AGAIN[shape], math.pi / 6)])
     for _ in range(12):
         # Gauss-Newton, from every turn at once.
@@ -210,9 +228,8 @@ def _miss(view: View, rays: Array, shape: Shape, places: Array) -> Array:
         across = np.arccos(np.minimum(centre / far @ rays.T, 1))
         outside = across - np.arcsin(np.minimum(size / 2 / far, 1))
     else:
-        length, width, height = CORNERS.T
-        if shape == "block":
-            length = length * BLOCK_LENGTH
+        ideal, starts, ends = DISC if shape == "button" else BOX
+        length, width, height = (ideal * SIDES[shape]).T
         corners = np.stack(
             [
                 x + size * (np.cos(turn) * length - np.sin(turn) * width),
@@ -224,7 +241,7 @@ def _miss(view: View, rays: Array, shape: Shape, places: Array) -> Array:
         corners -= view.position
         # Each edge lies in a plane with the camera. If the whole box is on one side of that plane,
         # the edge belongs to the outline.
-        planes = np.cross(corners[..., STARTS, :], corners[..., ENDS, :])
+        planes = np.cross(corners[..., starts, :], corners[..., ends, :])
         planes /= np.linalg.norm(planes, axis=-1, keepdims=True) + 1e-12
         planes = np.concatenate([planes, -planes], axis=-2)
         beyond = planes @ rays.T

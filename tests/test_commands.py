@@ -319,7 +319,10 @@ def test_ctrl_c_just_before_a_question_ends_it_too(monkeypatch: pytest.MonkeyPat
 )
 def test_a_scene_cannot_lift_things_by_itself(tmp_path: Path, scene: str, why: str) -> None:
     path = changed_skill(
-        tmp_path, "wave", ("check: completed", "check: object_lifted"), file="skill.yaml"
+        tmp_path,
+        "wave",
+        ("check: completed", "check: object_lifted\n  object: red cube"),
+        file="skill.yaml",
     )
     (Path(path) / "scene.py").write_text(
         "from ropaca.protocol import SceneObject\nfrom ropaca.sdk import World, scene\n\n\n"

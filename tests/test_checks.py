@@ -1,10 +1,12 @@
 """The checks that say whether a run worked. Each has to say no to nothing, and to almost."""
 
+import itertools
 import math
 import shutil
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 import yaml
 from pydantic import TypeAdapter
@@ -16,6 +18,9 @@ from ropaca.protocol import Pose
 from ropaca.runtime.run import Options, simulate
 from ropaca.schemas import FileError, load_skill
 from ropaca.schemas.skill import Success
+
+LIFTED = 'object_lifted\n  object: "{object}"'
+SIDE = "[[[200, 0], [250, 0]]]"
 
 TASKS = Path(__file__).parents[1] / "experiments/skill-maker"
 CHECK: TypeAdapter[Success] = TypeAdapter(Success)
@@ -37,6 +42,8 @@ timeout_s: 90
 STACK = "{check: objects_stacked, order: [blue cube, red cube], timeout_s: 90}"
 TOWER = "{check: objects_stacked, order: [red cube, red cube, red cube], timeout_s: 90}"
 ROW = "{check: objects_in_row, objects: [red cube, green cube, blue cube], timeout_s: 90}"
+PRESS = "{check: buttons_pressed, order: [red button, blue button, red button], timeout_s: 90}"
+CORNER = "{check: lines_drawn, drawings: {corner: [[[200, 0], [250, 0], [250, 40]]]}, timeout_s: 9}"
 TOUCH = "{check: objects_touched, order: [red cube, green cube, blue cube], timeout_s: 90}"
 LIFT = "{check: object_lifted, object: red cube, timeout_s: 30}"
 
@@ -147,6 +154,65 @@ def test_the_order_of_touching(colours: list[str], message: str) -> None:
     assert (result.success, result.message) == (not message, message)
 
 
+@pytest.mark.parametrize(
+    ("colours", "message"),
+    [
+        (["red", "blue", "red"], ""),
+        ([], "The arm pressed nothing."),
+        (["red", "blue"], "The arm pressed the red button, then the blue button."),
+        (
+            ["red", "red", "blue"],
+            "The arm pressed the red button, then the red button, then the blue button.",
+        ),
+    ],
+)
+def test_the_order_of_pressing(colours: list[str], message: str) -> None:
+    pressed = [parse(f"{colour} button") for colour in colours]
+    result = checks.judge(check(PRESS), {}, [], pressed=pressed)
+    assert (result.success, result.message) == (not message, message)
+
+
+def dots(*corners: tuple[float, float], off: float = 0) -> list[tuple[float, float]]:
+    """A line of dots through these corners, in metres, and how far it is beside them."""
+    parts = [np.linspace(*pair, 40) for pair in itertools.pairwise(corners)]
+    return [(x, y + off) for x, y in np.concatenate(parts).tolist()]
+
+
+A, B, C = (0.2, 0.0), (0.25, 0.0), (0.25, 0.04)
+
+
+@pytest.mark.parametrize(
+    ("drawn", "message"),
+    [
+        (dots(A, B, C), ""),
+        (dots(C, B, A, off=0.004), ""),
+        (dots(B, C) + dots(A, B), ""),
+        ([], "Nothing was drawn."),
+        (dots(A, B, C, off=0.007), "There is a line 7 mm away from where the corner should be."),
+        (dots(A, B), "A part of the corner is missing."),
+        (dots(A, B)[:-12] + dots(B, C)[12:], "A part of the corner is missing."),
+        (dots(A, C), "There is a line 22 mm away from where the corner should be."),
+        (
+            dots(A, B, C, (0.2, 0.04)),
+            "There is a line 40 mm away from where the corner should be.",
+        ),
+    ],
+)
+def test_what_has_to_be_drawn(drawn: list[tuple[float, float]], message: str) -> None:
+    result = checks.judge(check(CORNER), {}, [], drawn=drawn)
+    assert (result.success, result.message) == (not message, message)
+
+
+def test_the_user_names_the_drawing() -> None:
+    success = check(
+        "{check: lines_drawn, drawings: {long: [[[200, 0], [250, 0]]], short: [[[200, 0], "
+        "[220, 0]]]}, drawing: '{shape}', timeout_s: 9}"
+    )
+    drawn = dots(A, B)
+    assert checks.judge(success, {"shape": "long"}, [], drawn=drawn).success
+    assert not checks.judge(success, {"shape": "short"}, [], drawn=drawn).success
+
+
 def test_the_user_names_the_thing() -> None:
     success = check("{check: object_lifted, object: '{what}', timeout_s: 30}")
     held = [cube("blue", 0.2, 0, 0.07, touched=True)]
@@ -186,6 +252,16 @@ def test_the_user_names_the_thing() -> None:
             "the arm touched the red cube, then the green cube, then the blue cube, and nothing "
             "else",
         ),
+        (
+            PRESS,
+            "the arm pressed the red button, then the blue button, then the red button, and "
+            "nothing else",
+        ),
+        (
+            CORNER,
+            "the corner is drawn on the table as one line, at most 5 mm away from where it should "
+            "be, and nothing else is",
+        ),
         ("{check: completed, timeout_s: 30}", "the skill ran to its end"),
     ],
 )
@@ -196,13 +272,19 @@ def test_someone_who_watches_knows_what_to_look_for(text: str, meaning: str) -> 
 @pytest.mark.parametrize(
     ("old", "new", "why"),
     [
-        ("object_lifted", "object_lifted\n  object: red sock", 'can\'t look for "red sock"'),
-        ("object_lifted", 'object_lifted\n  object: "{thing}"', "no such option"),
-        ("object_lifted", 'object_lifted\n  object: "{speed}"', "no such option with words"),
-        ("object_lifted", "object_in_area", "areas"),
-        ("object_lifted", "object_in_area\n  areas: {}", "at least 1"),
-        ("object_lifted", "objects_touched\n  order: [red cube, red cube]", "Name each thing once"),
-        ("object_lifted", "object_thrown", "object_thrown"),
+        (LIFTED, "object_lifted", "`object` is missing"),
+        (LIFTED, "object_lifted\n  object: red sock", 'can\'t look for "red sock"'),
+        (LIFTED, 'object_lifted\n  object: "{thing}"', "no such option"),
+        (LIFTED, 'object_lifted\n  object: "{speed}"', "no such option with words"),
+        (LIFTED, "object_in_area", "areas"),
+        (LIFTED, "object_in_area\n  areas: {}", "at least 1"),
+        (LIFTED, "objects_touched\n  order: [red cube, red cube]", "Name each thing once"),
+        (LIFTED, "buttons_pressed\n  order: [red cube]", "Nobody can press a red cube"),
+        (LIFTED, "lines_drawn\n  drawings: {dot: [[[200, 0]]]}", "at least 2"),
+        (LIFTED, f"lines_drawn\n  drawings: {{a: {SIDE}, b: {SIDE}}}", "which one is right"),
+        (LIFTED, f"lines_drawn\n  drawings: {{a: {SIDE}}}\n  drawing: b", "no drawing called"),
+        (LIFTED, f'lines_drawn\n  drawings: {{a: {SIDE}}}\n  drawing: "{{object}}"', "choices"),
+        (LIFTED, "object_thrown", "object_thrown"),
     ],
 )
 def test_a_manifest_with_a_mistake_in_its_check(

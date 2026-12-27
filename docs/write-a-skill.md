@@ -81,7 +81,8 @@ If your computer doesn't know the command `ropaca`, run `uv tool update-shell` a
 work on a copy of our repository, write `uv run --no-dev ropaca` in its folder instead.
 
 `run` prints the seed of its scene. `--seed` with that number gives the same scene again, which helps
-when something goes wrong in only one scene out of twenty.
+when something goes wrong in only one scene out of twenty. `ropaca logs 7` says what happened in run 7 and where
+everything ended up.
 
 ## What a robot skill can do
 
@@ -90,13 +91,18 @@ left and +z up. Speeds go from 0 to 1, where 1 is as fast as the arm is allowed 
 
 | | |
 |---|---|
-| `ctx.vision.find("red cube")` | The nearest match, or `None`. It has a `position`, `size` and `turn` |
+| `ctx.vision.find("red cube")` | The nearest match, or `None`. What it is like is [below](#what-you-get-back) |
 | `ctx.vision.find_all(...)`, `is_visible(...)`, `image("front")` | Every match, yes or no, or the picture itself |
 | `ctx.grasp.top_down(target)` | Where this arm's hand should go to pick it up |
-| `ctx.arm.can_reach(pose_or_grasp)` | Yes or no, without moving |
-| `ctx.arm.move_above(...)`, `move_to(...)`, `move_line(...)` | Go above it, to it, or to it in a straight line |
+| `ctx.arm.can_reach(pose_or_grasp)` | Whether `move_to` would work from here, without moving |
+| `ctx.arm.move_above(...)`, `move_to(...)`, `move_line(...)` | Go 6 cm above it, to it, or to it in a straight line |
 | `ctx.arm.lift(0.06)`, `home()`, `pose` | Straight up, back to rest, and where the hand is now |
-| `ctx.gripper.open()`, `close()`, `set(0.5)` | 0 is closed and 1 is open, on every arm |
+| `ctx.arm.put_down((0.2, 0.1))` | Put what the hand holds there, let go and come up |
+| `ctx.arm.put_down(target)` | The same, on top of another thing |
+| `ctx.arm.push(target, (0.2, 0.1))` | Push it over the table until its middle is there |
+| `ctx.arm.press(target)` | Press on it from above with closed fingers, and come up |
+| `ctx.arm.draw([(0.2, 0), (0.25, 0)])` | Draw one line through these points with a pen. A robot skill can draw several |
+| `ctx.gripper.open()`, `close()`, `set(0.5)` | 0 is closed and 1 is as wide as it goes, on every arm |
 | `ctx.gripper.is_holding()` | `True`, `False`, or `None` if this arm can't tell |
 | `ctx.robot` | Facts, such as `reach` and `max_opening` |
 | `ctx.wait(1)`, `ctx.log("...")` | Seconds of the arm's own time, and a line for `ropaca logs` |
@@ -107,10 +113,45 @@ real part first, as in the [conventions](conventions.md). Without a rotation, th
 
 What you `print` isn't shown anywhere, so use `ctx.log`.
 
-ropaca can recognise a red, orange, yellow, green, blue or purple `cube`, `block` or `ball`.
+ropaca can recognise a red, orange, yellow, green, blue or purple `cube`, `block`, `ball` or `button`. It tells things
+apart by their colour, so two of the same colour that touch each other look like one strange thing, and it finds
+neither. In simulation, what it sees is typically 3 to 6 mm off, and sometimes a centimetre. So leave 1 or 2 cm of room
+wherever something has to fit.
 
-If the arm can't do something, the call raises `Refused`. You can catch it and try something else. If
-you don't, the run ends as a failure, with the reason.
+### What you get back
+
+- A **target**, from `find`: `position` (its middle), `size` (length, width and height), `turn` (of its length, in
+  radians, anticlockwise from straight ahead), `colour` and `shape`.
+- A **grasp**, from `top_down`: `pose`, and `width`, which is how wide the thing is between the fingers. You can give a
+  grasp to everything that wants a pose.
+- A **pose**: `position` and `rotation`. `pose.moved(z=0.05)` is the same one, 5 cm higher.
+
+### When something can't be done
+
+If the arm can't do something, the call raises `Refused`, with a `code`. You can catch it and try something else. If
+you don't, the run ends as a failure, with the reason. Your own `ctx.fail("...", "why")` takes the same codes:
+`object_not_found`, `out_of_reach`, `grasp_missed`, `dropped`, `collision_risk`, `timeout`, `stopped_by_user` and
+`hardware_fault`.
+
+`push`, `press` and `draw` plan the whole step before the arm begins it. So if there is no way to do it, nothing has
+moved yet. An arm can push things to fewer places than it can pick them up from, above all close to its own
+base.
+
+### Setting the table
+
+| In `scene.py` | |
+|---|---|
+| `world.place("red cube")` | Something at a random spot where this arm can use it, turned at random |
+| `world.place("red cube", size=0.03, at=(0.2, 0.1), turn=0.5)` | 3 cm wide, exactly there, and turned by half a radian |
+| `world.keep_free((0.2, 0.1))` | Nothing that you place at random after this gets in the way there |
+| `world.give_pen("blue")` | The hand holds a pen from the beginning. It sticks out 4 cm beyond the fingers |
+| `world.random` | For your own chance, such as `world.random.choice(...)`. It repeats with the seed |
+
+Without a `size`, a button is 35 mm wide and everything else 25 mm.
+
+A real pen for `draw` has to stick out as far as you say: 4 cm, or 3 with `ctx.arm.draw(points, pen=0.03)`. If it is
+longer than that, the arm presses it into the table. Only `draw` knows about the pen. In all other movements, keep the
+hand far enough above the table yourself. Drawing with a real pen is untested on hardware, like everything else.
 
 ## Three rules
 
@@ -138,8 +179,10 @@ Under `success`, name one of these checks. They go by where things really are at
 | `objects_stacked` | they stand on each other | `order: [blue cube, red cube]`, from the bottom up |
 | `objects_in_row` | they lie in a straight line, at most 12 cm from one to the next | `objects: [red cube, green cube, blue cube]` |
 | `objects_touched` | the arm touched them for the first time in this order, and nothing else | `order: [red cube, green cube]` |
+| `buttons_pressed` | the arm pressed exactly these buttons, in this order | `order: [red button, blue button, red button]` |
+| `lines_drawn` | there is a line wherever one should be, and nowhere else. 5 mm off is still fine | `drawings:`, see below |
 
-For the three in the middle, the arm also has to have let go. An option in braces stands for what the user asked
+For an area, a stack and a row, the arm also has to have let go. An option in braces stands for what the user asked
 for, as in `object: "{object}"`. Areas are rectangles in millimetres, measured from the middle of the arm's base:
 
 ```yaml
@@ -149,6 +192,17 @@ success:
     red cube: {x_mm: [150, 250], y_mm: [50, 150]}    # forward, and to the left
     blue cube: {x_mm: [150, 250], y_mm: [-150, -50]}  # and to the right
   timeout_s: 60
+```
+
+A drawing is a list of lines, and each line goes through points in the same millimetres. If there are several drawings,
+`drawing` says which one is right, for example the one that the user asked for:
+
+```yaml
+  check: lines_drawn
+  drawings:
+    corner: [[[200, 0], [250, 0], [250, 40]]]
+    cross: [[[200, 0], [240, 0]], [[220, -20], [220, 20]]]
+  drawing: "{shape}"    # an option that allows only `corner` and `cross`, with `choices`
 ```
 
 A real arm can't see where things really are. With `object_lifted` it feels whether something is between its

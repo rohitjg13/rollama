@@ -18,9 +18,9 @@ import pytest
 
 from conftest import SKETCH
 from ropaca import frames
-from ropaca.objects import BLOCK_LENGTH, COLOURS, SHAPES, Colour, Shape, Thing
+from ropaca.objects import COLOURS, SHAPES, Colour, Shape, Thing
 from ropaca.perception import find, pictures
-from ropaca.protocol import Target
+from ropaca.protocol import Target, sized
 from ropaca.robot import Robot
 from ropaca.types import Array, Lens, View
 
@@ -53,14 +53,16 @@ ROUND, DOWN = (
 BALL = 0.5 * np.column_stack(
     [np.sin(DOWN) * np.cos(ROUND), np.sin(DOWN) * np.sin(ROUND), np.cos(DOWN)]
 )
+RING = np.linspace(0, 2 * np.pi, 73)
+DISC = 0.5 * np.array([(np.cos(a), np.sin(a), end) for end in (-1, 1) for a in RING])
 
 
 def thing(
     colour: Colour, shape: Shape, x: float, y: float, size: float = 0.03, turn: float = 0
 ) -> Target:
-    length = size * BLOCK_LENGTH if shape == "block" else size
-    turn = 0 if shape == "ball" else turn
-    position, sides = (x, y, size / 2), (length, size, size)
+    turn = 0 if shape in ("ball", "button") else turn
+    sides = sized(shape, size)
+    position = x, y, sides[2] / 2
     return Target(colour=colour, shape=shape, position=position, size=sides, turn=turn)
 
 
@@ -77,8 +79,8 @@ def look(distance: float = 0.75, angle: float = 50, side: float = 0, lens: Lens 
 
 
 def surface(item: Target) -> Array:
-    """The corners of a box, or a great many points on a ball."""
-    points = (BALL if item.shape == "ball" else BOX) * item.size
+    """The corners of a box, or a great many points on something round."""
+    points = {"ball": BALL, "button": DISC}.get(item.shape, BOX) * item.size
     there: Array = points @ frames.matrix(frames.from_rpy(0, 0, item.turn)).T + item.position
     return there
 
@@ -101,7 +103,9 @@ def draw(view: View, things: Sequence[Target], table: str = "white", light: floa
         paint = np.array(colorsys.hsv_to_rgb(sum(HUES[item.colour]) / 720 % 1, 0.85, 0.85)) * 255
         points = surface(item)
         sides = [(points, 1.0)]
-        if item.shape != "ball":
+        if item.shape == "button":
+            sides = [(points, 0.7), (points[len(RING) :], 1.0)]
+        elif item.shape != "ball":
             sides = [
                 (points[BOX[:, axis] == end], bright)
                 for axis, bright in enumerate((0.5, 0.7, 1.0))
@@ -109,7 +113,8 @@ def draw(view: View, things: Sequence[Target], table: str = "white", light: floa
             ]
         for corners, bright in sides:
             middle = corners.mean(axis=0)
-            if item.shape == "ball" or (view.position - middle) @ (middle - item.position) > 0:
+            faces_us = (view.position - middle) @ (middle - item.position) > 0
+            if item.shape in ("ball", "button") or faces_us:
                 seen = (pixels(view, corners) + 0.5) * fine - 0.5
                 hull = cv2.convexHull(seen.round().astype(np.int32))
                 cv2.fillConvexPoly(canvas, hull, (paint * bright).tolist())
@@ -145,7 +150,7 @@ class Score:
                 left.remove(real)
                 self.centre.append(1000 * math.dist(real.position, found.position))
                 # A cube looks the same again after a quarter of a turn, a block after half of one.
-                again = {"cube": 90, "block": 180, "ball": 1e9}[real.shape]
+                again = {"cube": 90, "block": 180}.get(real.shape, 1e9)
                 turn = math.degrees(found.turn - real.turn)
                 self.turn.append(abs(turn - again * round(turn / again)))
         self.clear += len(clear)
@@ -164,14 +169,14 @@ class Score:
 
 
 def six(shift: int) -> list[Target]:
-    """One thing of every colour. With shift 0, 1 and 2, every colour has had every shape."""
+    """One thing of every colour. With every shift, every colour has had every shape."""
     return [
         thing(
             colour,
-            SHAPES[(i + shift) % 3],
+            SHAPES[(i + shift) % len(SHAPES)],
             0.15 + 0.12 * (i // 3),
             0.13 * (i % 3 - 1),
-            0.02 + 0.004 * i,
+            0.022 + 0.004 * i,
             0.3 * i - 0.7,
         )
         for i, colour in enumerate(COLOURS)
@@ -186,7 +191,7 @@ def check(view: View, things: Sequence[Target]) -> None:
     assert max(score.turn, default=0) < 3
 
 
-@pytest.mark.parametrize("shift", [0, 1, 2])
+@pytest.mark.parametrize("shift", range(len(SHAPES)))
 def test_every_colour_and_shape_and_nothing_that_is_not_there(shift: int) -> None:
     check(draw(look(), six(shift)), six(shift))
 
@@ -332,7 +337,9 @@ def scatter(chance: np.random.Generator) -> list[Target]:
             shape,
             far * math.cos(side),
             far * math.sin(side),
-            chance.uniform(0.015, 0.04 if shape == "block" else 0.06),
+            chance.uniform(
+                0.025 if shape == "button" else 0.015, 0.04 if shape == "block" else 0.06
+            ),
             chance.uniform(-math.pi / 2, math.pi / 2),
         )
         if all(
@@ -395,8 +402,10 @@ def render(
         )
         world.add_geom(
             name=f"thing {i}",
-            type=geom.mjGEOM_SPHERE if item.shape == "ball" else geom.mjGEOM_BOX,
-            size=np.array(item.size) / 2,
+            type={"ball": geom.mjGEOM_SPHERE, "button": geom.mjGEOM_CYLINDER}.get(
+                item.shape, geom.mjGEOM_BOX
+            ),
+            size=np.array(item.size)[[0, 2, 1] if item.shape == "button" else [0, 1, 2]] / 2,
             pos=item.position,
             quat=frames.from_rpy(0, 0, item.turn),
             material=f"thing {i}",

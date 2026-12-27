@@ -126,6 +126,51 @@
       "title": "Area",
       "type": "object"
     },
+    "ButtonsPressed": {
+      "additionalProperties": false,
+      "description": "The arm pressed them in this order, each as often as it is named, and no others.",
+      "properties": {
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "check": {
+          "const": "buttons_pressed",
+          "title": "Check",
+          "type": "string"
+        },
+        "order": {
+          "examples": [
+            [
+              "red button"
+            ]
+          ],
+          "items": {
+            "description": "A thing, or an option of the skill that names one.",
+            "examples": [
+              "red cube",
+              "{object}"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Order",
+          "type": "array"
+        }
+      },
+      "required": [
+        "timeout_s",
+        "check",
+        "order"
+      ],
+      "title": "ButtonsPressed",
+      "type": "object"
+    },
     "CameraNeeds": {
       "additionalProperties": false,
       "properties": {
@@ -260,7 +305,9 @@
         "success": {
           "discriminator": {
             "mapping": {
+              "buttons_pressed": "#/$defs/ButtonsPressed",
               "completed": "#/$defs/Completed",
+              "lines_drawn": "#/$defs/LinesDrawn",
               "object_in_area": "#/$defs/ObjectInArea",
               "object_lifted": "#/$defs/ObjectLifted",
               "objects_in_row": "#/$defs/ObjectsInRow",
@@ -287,6 +334,12 @@
             },
             {
               "$ref": "#/$defs/ObjectsTouched"
+            },
+            {
+              "$ref": "#/$defs/ButtonsPressed"
+            },
+            {
+              "$ref": "#/$defs/LinesDrawn"
             }
           ],
           "title": "Success"
@@ -520,7 +573,9 @@
         "success": {
           "discriminator": {
             "mapping": {
+              "buttons_pressed": "#/$defs/ButtonsPressed",
               "completed": "#/$defs/Completed",
+              "lines_drawn": "#/$defs/LinesDrawn",
               "object_in_area": "#/$defs/ObjectInArea",
               "object_lifted": "#/$defs/ObjectLifted",
               "objects_in_row": "#/$defs/ObjectsInRow",
@@ -547,6 +602,12 @@
             },
             {
               "$ref": "#/$defs/ObjectsTouched"
+            },
+            {
+              "$ref": "#/$defs/ButtonsPressed"
+            },
+            {
+              "$ref": "#/$defs/LinesDrawn"
             }
           ],
           "title": "Success"
@@ -593,6 +654,81 @@
         "trained_on"
       ],
       "title": "LearnedSkill",
+      "type": "object"
+    },
+    "LinesDrawn": {
+      "additionalProperties": false,
+      "description": "There is a line on the table wherever one should be, and nowhere else.",
+      "properties": {
+        "timeout_s": {
+          "examples": [
+            30
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout S",
+          "type": "number"
+        },
+        "check": {
+          "const": "lines_drawn",
+          "title": "Check",
+          "type": "string"
+        },
+        "drawings": {
+          "description": "Each drawing has a name and one or more lines. A line goes through points in millimetres: forward from the middle of the arm's base, and to its left.",
+          "minProperties": 1,
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "items": {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "minItems": 2,
+                "type": "array"
+              },
+              "type": "array"
+            }
+          },
+          "propertyNames": {
+            "description": "Lower-case letters, digits and single hyphens.",
+            "maxLength": 64
+          },
+          "title": "Drawings",
+          "type": "object"
+        },
+        "drawing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name of the right one, or an option of the skill with that name. Only needed if there are several.",
+          "examples": [
+            "{shape}"
+          ],
+          "title": "Drawing"
+        }
+      },
+      "required": [
+        "timeout_s",
+        "check",
+        "drawings"
+      ],
+      "title": "LinesDrawn",
       "type": "object"
     },
     "ModelInputs": {
@@ -712,27 +848,19 @@
           "type": "string"
         },
         "object": {
-          "anyOf": [
-            {
-              "description": "A thing, or an option of the skill that names one.",
-              "examples": [
-                "red cube",
-                "{object}"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+          "description": "A thing, or an option of the skill that names one.",
+          "examples": [
+            "red cube",
+            "{object}"
           ],
-          "default": null,
-          "description": "Without it: what the skill looked for last.",
-          "title": "Object"
+          "title": "Object",
+          "type": "string"
         }
       },
       "required": [
         "timeout_s",
-        "check"
+        "check",
+        "object"
       ],
       "title": "ObjectLifted",
       "type": "object"

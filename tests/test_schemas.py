@@ -93,6 +93,7 @@ simulation:
   scene: scene.py
 success:
   check: object_lifted
+  object: "{object}"
   timeout_s: 30
 """
 

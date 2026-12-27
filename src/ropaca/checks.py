@@ -15,6 +15,8 @@ from ropaca.objects import Thing, parse
 from ropaca.protocol import ParamValue, Pose, Result, Vector
 from ropaca.schemas.skill import (
     Area,
+    ButtonsPressed,
+    LinesDrawn,
     ObjectInArea,
     ObjectLifted,
     ObjectsInRow,
@@ -30,6 +32,8 @@ LIFTED = 0.03
 FLAT = 0.003
 # A row: how crooked it may be, and how far apart the middles of two neighbours.
 STRAIGHT, TOGETHER = 0.010, 0.12
+# How far a drawn line may be from where it should be.
+OFF_LINE = 0.005
 
 CORNERS: Array = np.array(list(itertools.product((-0.5, 0.5), repeat=3)))
 
@@ -69,22 +73,31 @@ def meant(words: str, params: Mapping[str, ParamValue]) -> Thing:
     return parse(str(params[words.strip("{}")]) if words.startswith("{") else words)
 
 
+def lines(success: LinesDrawn, params: Mapping[str, ParamValue]) -> tuple[str, list[Array]]:
+    """The name of the right drawing, and its lines in metres."""
+    name = success.drawing or next(iter(success.drawings))
+    if name.startswith("{"):
+        name = str(params[name.strip("{}")])
+    return name, [np.array(line) / 1000 for line in success.drawings[name]]
+
+
 def judge(
     success: Success,
     params: Mapping[str, ParamValue],
     known: Sequence[Known],
-    touched: Sequence[Thing],
-    wanted: Thing | None = None,
+    touched: Sequence[Thing] = (),
+    pressed: Sequence[Thing] = (),
+    drawn: Sequence[tuple[float, float]] = (),
 ) -> Result:
-    """`touched` is what the arm touched, in the order of the first time. `wanted` is what the skill
-    looked for last. Raises UnknownThing."""
+    """`touched` is what the arm touched, in the order of the first time, and `pressed` is every
+    time that a button went down. `drawn` is where the pen was on the table. Raises UnknownThing."""
 
     def thing(words: str) -> Thing:
         return meant(words, params)
 
     match success:
         case ObjectLifted():
-            return _lifted(known, thing(success.object) if success.object else wanted)
+            return _lifted(known, thing(success.object))
         case ObjectInArea():
             why = _in_area(known, {thing(name): area for name, area in success.areas.items()})
         case ObjectsStacked():
@@ -92,18 +105,22 @@ def judge(
         case ObjectsInRow():
             why = _in_a_row(known, [thing(name) for name in success.objects])
         case ObjectsTouched():
-            why = _touched(touched, [thing(name) for name in success.order])
+            why = _in_order("touched", touched, [thing(name) for name in success.order])
+        case ButtonsPressed():
+            why = _in_order("pressed", pressed, [thing(name) for name in success.order])
+        case LinesDrawn():
+            why = _drawn(np.array(drawn), *lines(success, params))
         case _:
             why = ""
     return Result(success=not why, message=why)
 
 
-def _lifted(known: Sequence[Known], wanted: Thing | None) -> Result:
+def _lifted(known: Sequence[Known], wanted: Thing) -> Result:
     for each in known:
         height = each.now.position[2] - each.before[2]
-        if height > LIFTED and each.touched and wanted in (None, each.thing):
+        if height > LIFTED and each.touched and each.thing == wanted:
             return Result(success=True, message=f"The {each.thing} is {height * 100:.0f} cm up.")
-    return Result(success=False, message=f"The {wanted or 'object'} is still on the table.")
+    return Result(success=False, message=f"The {wanted} is still on the table.")
 
 
 def _in_area(known: Sequence[Known], areas: Mapping[Thing, Area]) -> str:
@@ -163,10 +180,35 @@ def _in_a_row(known: Sequence[Known], things: Sequence[Thing]) -> str:
     return ""
 
 
-def _touched(touched: Sequence[Thing], order: Sequence[Thing]) -> str:
-    if list(touched) == list(order):
-        return ""
-    return f"The arm touched {_listed(touched, 'then') or 'nothing'}."
+def _in_order(verb: str, done: Sequence[Thing], order: Sequence[Thing]) -> str:
+    return (
+        "" if list(done) == list(order) else f"The arm {verb} {_listed(done, 'then') or 'nothing'}."
+    )
+
+
+def _drawn(drawn: Array, name: str, wanted: list[Array]) -> str:
+    if not len(drawn):
+        return "Nothing was drawn."
+    off = np.min([_from_line(drawn, line) for line in wanted], axis=0).max()
+    if off > OFF_LINE:
+        return f"There is a line {off * 1000:.0f} mm away from where the {name} should be."
+    # The other way round: how far each millimetre of what should be there is from what is.
+    missing = max(
+        np.linalg.norm(point - drawn, axis=1).min()
+        for line in wanted
+        for start, end in itertools.pairwise(line)
+        for point in np.linspace(start, end, max(2, round(_apart(start, end) * 1000)))
+    )
+    return f"A part of the {name} is missing." if missing > OFF_LINE else ""
+
+
+def _from_line(points: Array, line: Array) -> Array:
+    """How far each point is from the nearest place on a line of several parts."""
+    starts, ways = line[:-1], np.diff(line, axis=0)
+    away = points[:, None] - starts
+    along = (away * ways).sum(axis=2) / np.maximum((ways**2).sum(axis=1), 1e-12)
+    off: Array = np.linalg.norm(away - along.clip(0, 1)[..., None] * ways, axis=2).min(axis=1)
+    return off
 
 
 def _apart(one: Array, other: Array) -> float:
@@ -188,7 +230,7 @@ def meaning(success: Success, params: Mapping[str, ParamValue]) -> str:
 
     match success:
         case ObjectLifted():
-            return f"the arm holds {the(success.object) if success.object else 'the object'} up"
+            return f"the arm holds {the(success.object)} up"
         case ObjectInArea():
             return " and ".join(
                 f"every {meant(name, params)} lies completely in the area {_measured(area)}"
@@ -203,6 +245,15 @@ def meaning(success: Success, params: Mapping[str, ParamValue]) -> str:
             )
         case ObjectsTouched():
             return f"the arm touched {listed(success.order, 'then')}, and nothing else"
+        case ButtonsPressed():
+            return f"the arm pressed {listed(success.order, 'then')}, and nothing else"
+        case LinesDrawn():
+            name, parts = lines(success, params)
+            count = "one line" if len(parts) == 1 else f"{len(parts)} lines"
+            return (
+                f"the {name} is drawn on the table as {count}, at most {OFF_LINE * 1000:.0f} mm "
+                "away from where it should be, and nothing else is"
+            )
     return "the skill ran to its end"
 
 
