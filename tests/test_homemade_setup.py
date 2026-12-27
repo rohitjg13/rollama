@@ -45,6 +45,9 @@ ENDS = {
     "hand": (-88, 87),
 }
 CLOSED, OPEN = 1900.0, 1200.0
+# Degrees. A person stops up to 15 microseconds before an end (1.4), and is up to 4 off at 0 (0.4)
+# and at both places that show the scale (1.4 at the far end). The result is rounded towards 0 (1).
+ROUGHLY = 4.5
 
 # This arm is eight times as fast as a real one, and nobody has to get out of its way. A tap still
 # turns a joint by about as much.
@@ -71,9 +74,12 @@ class Person:
         time.sleep(0.05)
         self.terminal.type(f"{answer}\n")
 
+    def steers(self, question: str) -> None:
+        """Until the keys work after this. Those that were pressed before don't count."""
+        self.terminal.until(question, then="µs")
+
     def turn(self, output: int, to: float, off_by: float = 4) -> None:
         """Hold the key that brings the servo there, and tap it in the end."""
-        time.sleep(0.2)  # it has to read first
         begun = time.monotonic()
         while abs(off := to - self.board.pulse(output)) > off_by:
             part = min(1, (time.monotonic() - begun) / GAINING)  # of its full speed
@@ -109,13 +115,13 @@ class Person:
         self.terminal.type("\n")
 
     def measure(self, name: str, angle: int = 90) -> None:
-        self.terminal.until(f"The {name}. Turn it until")
+        self.steers(f"The {name}. Turn it until")
         self.joint(name, 0)
         self.answer("Which one?", {90: "1", 45: "2", -90: "3"}[angle])
-        self.terminal.until(f"Turn the {name} by")
+        self.steers(f"Turn the {name} by")
         self.joint(name, angle)
         for way, end in zip(("one way", "the other way"), ENDS[name], strict=True):
-            self.terminal.until(f"turn it {way} as far as")
+            self.steers(f"turn it {way} as far as")
             self.joint(name, end, 15)
         self.terminal.until("It turns back by itself now.")
 
@@ -165,8 +171,7 @@ def test_an_arm_that_nobody_has_measured(
         person.answer("Watch, and press Enter.")
         person.answer("What moved?", moved, 60)
     person.measure("shoulder", 45)
-    terminal.until("The elbow. Turn it until")
-    time.sleep(0.2)
+    person.steers("The elbow. Turn it until")
     terminal.type(" ")
     assert terminal.ends() == 130, terminal.shown
     assert "You stopped it." in terminal.shown
@@ -179,7 +184,7 @@ def test_an_arm_that_nobody_has_measured(
     assert kept["measured places"] == "0 2 1 3 4 5"
     zero, per_deg, low, high = map(float, kept["measured shoulder"].split())
     assert (zero, per_deg) == pytest.approx(MOUNTED["shoulder"][1:], abs=5)
-    assert (low, high) == pytest.approx(ENDS["shoulder"], abs=2)
+    assert (low, high) == pytest.approx(ENDS["shoulder"], abs=ROUGHLY)
 
 
 def keep(home: Path, *measured: str) -> None:
@@ -307,10 +312,10 @@ def test_going_on_where_someone_stopped(
     person = Person(board, terminal)
     go_on(person, "shoulder", "elbow", "wrist", "base")
     person.measure("hand", 45)
-    terminal.until("Close it until the fingers just touch")
+    person.steers("Close it until the fingers just touch")
     person.turn(5, CLOSED)
     terminal.type("\n")
-    terminal.until("Open it as wide as it should go")
+    person.steers("Open it as wide as it should go")
     person.turn(5, OPEN, 15)
     terminal.type("\n")
     terminal.until("Clear the space in front of it")
@@ -321,7 +326,7 @@ def test_going_on_where_someone_stopped(
     assert kept["measured wrist"] == "1050.0 10.9 -30 121"
     zero, per_deg, low, high = map(float, kept["measured hand"].split())
     assert (zero, per_deg) == pytest.approx(MOUNTED["hand"][1:], abs=5)
-    assert (low, high) == pytest.approx(ENDS["hand"], abs=2)
+    assert (low, high) == pytest.approx(ENDS["hand"], abs=ROUGHLY)
     closed, opened = map(float, kept["measured gripper"].split())
     assert (closed, opened) == pytest.approx((CLOSED, OPEN), abs=16)
 
@@ -349,7 +354,7 @@ def test_the_check_with_a_sheet_of_paper_and_then_a_skill(
     robot = library.arm("tin-man")
     kinematics, joints = Kinematics(robot), robot.home
     for corner, (deep, side) in A4.items():
-        terminal.until(f"Bring the closed fingertips to the {corner} corner")
+        person.steers(f"Bring the closed fingertips to the {corner} corner")
         place = Pose(
             position=(0.13 + 0.297 / 2 * deep, 0.21 / 2 * side, 0),  # it is folded
             rotation=frames.pointing_down(math.pi / 2),
@@ -360,7 +365,8 @@ def test_the_check_with_a_sheet_of_paper_and_then_a_skill(
             terminal.type(str(i + 1))
             person.turn(i, zero + per_deg * math.degrees(joints[i]))
         terminal.type("\n")
-    person.answer("Bring the arm to one side of the sheet")
+    person.steers("Bring the arm to one side of the sheet")
+    terminal.type("\n")
     person.answer("Press Enter.")
     assert terminal.ends() == 0, terminal.shown
     assert not any(board.pulse(i) for i in range(6))  # it is limp

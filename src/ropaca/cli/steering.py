@@ -201,6 +201,11 @@ class Line:
         self.said = text
         self._write(f"\r\x1b[2K  {text}\n{self._text}")
 
+    def end(self) -> None:
+        """Leave it there. The next one begins on a line of its own, even if it says the same."""
+        self._write("\n")
+        self._text = ""
+
     def _write(self, text: str) -> None:
         sys.stdout.write(text)
         sys.stdout.flush()

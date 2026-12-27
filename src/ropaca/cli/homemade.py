@@ -603,7 +603,7 @@ class Bench:
         with keys.pressed(key):
             self._controller.steer(steering.step, goes_on)
         self._controller.wait(0)  # from now on it stands still
-        typer.echo("")
+        self._line.end()
 
     def _now(self) -> Array:
         return bare.pulses(self._robot, self._fits, self._controller.sent)

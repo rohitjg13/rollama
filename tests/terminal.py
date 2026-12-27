@@ -57,8 +57,9 @@ class Terminal:
         self._reader = threading.Thread(target=self._read, daemon=True)
         self._reader.start()
 
-    def until(self, text: str, seconds: float = 30) -> None:
-        self._wait(lambda: text in self.shown, seconds)
+    def until(self, text: str, seconds: float = 30, *, then: str = "") -> None:
+        """Until it says this, and `then` that."""
+        self._wait(lambda: then in self.shown.partition(text)[2] and text in self.shown, seconds)
 
     def type(self, keys: str) -> None:
         try:
