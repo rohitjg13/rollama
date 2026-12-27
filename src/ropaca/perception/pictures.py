@@ -4,6 +4,8 @@ OpenCV does all of this too, but it would be more than half of the whole install
 its ready-made packages need macOS 15. The tests compare the results with OpenCV's.
 """
 
+import struct
+import zlib
 from collections.abc import Iterator
 
 import numpy as np
@@ -13,6 +15,25 @@ from ropaca.types import Array, Lens
 
 type Picture = NDArray[np.float32]
 type Mask = NDArray[np.bool_]
+
+
+def png(image: NDArray[np.uint8]) -> bytes:
+    """A file that every program can open, from height x width x 3."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        )
+
+    height, width, _ = image.shape
+    rows = np.insert(image.reshape(height, -1), 0, 0, axis=1)  # 0: the row is stored as it is
+    head = struct.pack(">2I5B", width, height, 8, 2, 0, 0, 0)  # 8 bits each of red, green and blue
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", head)
+        + chunk(b"IDAT", zlib.compress(rows.tobytes(), 6))
+        + chunk(b"IEND", b"")
+    )
 
 
 def blur(planes: Picture) -> Picture:

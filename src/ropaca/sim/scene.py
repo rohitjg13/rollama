@@ -16,6 +16,7 @@ from ropaca import frames
 from ropaca.objects import Colour
 from ropaca.protocol import SceneObject
 from ropaca.robot import TOOL, Robot
+from ropaca.schemas.skill import Area
 from ropaca.types import Array
 
 # Seconds. At twice this, things slowly slip out of the fingers.
@@ -71,6 +72,20 @@ def build(
     _add_motors(scene, robot)
     _add_cameras(scene, robot)
     return scene
+
+
+def paint(picture: mujoco.MjvScene, colour: Colour, area: Area) -> None:
+    """Mark an area on the table in one picture. The arm's cameras don't see it."""
+    (near, far), (right, left) = np.array([area.x_mm, area.y_mm]) / 1000
+    mujoco.mjv_initGeom(
+        picture.geoms[picture.ngeom],
+        type=mujoco.mjtGeom.mjGEOM_BOX,
+        size=np.array([(far - near) / 2, (left - right) / 2, 0.0005]),
+        pos=np.array([(near + far) / 2, (left + right) / 2, 0]),
+        mat=np.eye(3).ravel(),
+        rgba=np.array([*colorsys.hsv_to_rgb(*PAINT[colour]), 0.35], np.float32),
+    )
+    picture.ngeom += 1
 
 
 def _add_table_and_light(scene: mujoco.MjSpec, robot: Robot, chance: np.random.Generator) -> None:

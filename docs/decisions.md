@@ -155,5 +155,13 @@ simulation, the checks go by where things really are. So a robot skill that coul
 again would do better there than on any real arm, which can't know. Whoever needs another check has to add it
 to ropaca, with such tests.
 
+**Someone agrees to the scenes and the check before a final test.** ropaca keeps a fingerprint of them: the check, the
+region in which things are put, the options, and every file of the robot skill except `skill.py`, the README and the
+licence. If the fingerprint no longer fits, there is no final test. ropaca draws the seeds of a final test itself,
+leaves out those that this robot skill has seen, allows three on each arm, and always lists all of them. The scene
+runs in a process of its own, and neither side can import the other. Without that, a change to the robot skill could
+change its scene, and the robot skill's process would know where things are. All this is kept as plain files on the
+user's computer. So it prevents mistakes and shortcuts, and no fraud.
+
 **The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
 The page will be replaced before that is worth solving.

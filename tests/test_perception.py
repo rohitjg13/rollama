@@ -526,3 +526,9 @@ def measure(seeds: Iterable[int]) -> None:
 if __name__ == "__main__":
     count, first = (int(word) for word in sys.argv[1:])
     measure(range(first, first + count))
+
+
+def test_a_picture_becomes_a_file() -> None:
+    picture = np.random.default_rng(1).integers(0, 256, (7, 11, 3), np.uint8)
+    read = cv2.imdecode(np.frombuffer(pictures.png(picture), np.uint8), cv2.IMREAD_COLOR_RGB)
+    np.testing.assert_array_equal(read, picture)

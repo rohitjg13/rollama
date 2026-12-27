@@ -28,6 +28,13 @@ class Event(Message):
     text: str
 
 
+class Final(Message):
+    """A test that shows how well a finished skill works, in scenes that nobody has seen before."""
+
+    approval: str  # the mark of what someone agreed to before
+    trials: int  # how many there should be, for one that was stopped
+
+
 class Run(Message):
     schema_version: Literal[1] = 1
     id: int = 0
@@ -47,6 +54,7 @@ class Run(Message):
     # The skill was told where things are, so the result says nothing about how well it sees.
     true_positions: bool = False
     test: AwareDatetime | None = None  # when the test began that this is a trial of
+    final: Final | None = None
     objects: tuple[SceneObject, ...] = ()
     events: tuple[Event, ...] = ()
     result: Result | None = None  # None if the run never ended, such as after a power cut

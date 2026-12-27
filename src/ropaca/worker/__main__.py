@@ -64,14 +64,22 @@ def _load(folder: Path, file: str, kind: str) -> Callable[..., Any]:
     return function
 
 
+def _hide(module: str) -> None:
+    """From now on, importing it fails. A skill mustn't know how its scenes are made. And if a scene
+    could depend on the skill, changing the skill could make its test easier."""
+    sys.modules[module] = None  # type: ignore[assignment]
+
+
 def _do(job: protocol.BuildScene | protocol.RunSkill, runtime: Runtime, folder: Path) -> Any:
     if isinstance(job, protocol.BuildScene):
+        _hide("skill")
         world = sdk.World(runtime, job.seed)
         try:
             _load(folder, job.file, "scene")(world, **job.params)
         except sdk.Refused as refused:
             return _failed(refused)
         return protocol.SceneBuilt(objects=tuple(world.objects))
+    _hide("scene")
     function = _load(folder, "skill.py", "skill")
     try:
         result = function(sdk.Context(runtime, job.robot), **job.params)

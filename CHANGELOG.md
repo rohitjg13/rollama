@@ -24,6 +24,11 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - More ways to tell whether a robot skill worked: things that lie in an area, are stacked, stand in a row or were
   touched in the right order. A robot skill names one of them in its `skill.yaml`. ropaca's first answer to
   `ctx.check_success()` now counts, and asking again doesn't change it.
+- `ropaca skill scene` shows a picture of the scenes that a robot skill is tested in and says when a run counts as a
+  success. Once you agree to that with `--approve`, `ropaca test --final` does 100 trials in new scenes and lists
+  every final test so far.
+- A trial doesn't count if everything already is as it should be before the arm has moved.
+- 199 of 200 is no longer called 100%.
 - Closing the terminal while a robot skill runs counts as stopping it, and no longer as a mistake.
 
 ## 0.2.0, 27 December 2026

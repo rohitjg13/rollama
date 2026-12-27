@@ -69,6 +69,10 @@ def ending(run: Run) -> str:
     return "\n".join(lines)
 
 
+# Why a trial that was cut short doesn't count.
+STOPPED_EARLY = "The test was stopped."
+
+
 def verdict(result: Result) -> str:
     if result.success:
         return paint("It worked.", "green")

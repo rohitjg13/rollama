@@ -2,15 +2,17 @@
 
 import math
 import weakref
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 import mujoco
 import numpy as np
 from numpy.typing import NDArray
 
 from ropaca import frames
+from ropaca.objects import Thing
 from ropaca.protocol import Pose, SceneObject
 from ropaca.robot import PREFIX, Robot
+from ropaca.schemas.skill import Area
 from ropaca.sim import scene
 from ropaca.types import TICK, Array, JointTargets, Lens, RobotInfo, RobotState, StopMode, View
 
@@ -137,17 +139,24 @@ class Simulation:
         found = pairs[pairs.min(axis=1, initial=0) < 0].max(axis=1, initial=0)
         return [self.objects[number - 1].name for number in np.unique(found) if number]
 
-    def picture(self, width: int = 1280, height: int = 960) -> NDArray[np.uint8]:
-        """The scene from its best side, for people."""
-        return self.render(scene.SHOW, width, height)
+    def picture(
+        self, width: int = 1280, height: int = 960, areas: Mapping[Thing, Area] | None = None
+    ) -> NDArray[np.uint8]:
+        """The scene from its best side, for people. `areas` are painted on the table, each in the
+        colour of what belongs there."""
+        return self.render(scene.SHOW, width, height, areas)
 
-    def render(self, camera: str, width: int, height: int) -> NDArray[np.uint8]:
+    def render(
+        self, camera: str, width: int, height: int, areas: Mapping[Thing, Area] | None = None
+    ) -> NDArray[np.uint8]:
         """Always call this from the same thread. On a Mac, MuJoCo hangs if you don't."""
         size = (width, height)
         if size not in self._renderers:
             self._renderers[size] = mujoco.Renderer(self.model, height, width)
         renderer = self._renderers[size]
         renderer.update_scene(self.data, camera)
+        for thing, area in (areas or {}).items():
+            scene.paint(renderer.scene, thing.colour, area)
         image: NDArray[np.uint8] = renderer.render()
         return image
 

@@ -1,5 +1,6 @@
 """One run of a skill. It answers what the skill asks for, and judges how the run went."""
 
+import contextlib
 import math
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
@@ -219,6 +220,15 @@ class Session:
         return bool(gap > HELD)
 
     # --- Judging ---
+
+    def nothing_to_do(self) -> bool:
+        """Whether a simulated scene looks from the start as it should in the end. Then even a skill
+        that does nothing would count as a success."""
+        if self._simulation is None or isinstance(self._skill.success, Completed):
+            return False
+        with contextlib.suppress(objects.UnknownThing):  # the skill gets to hear that
+            return bool(self._judge_by_truth(self._simulation).success)
+        return False
 
     def verdict(self) -> Result:
         """Did it work? `success` is None if only a person can tell.

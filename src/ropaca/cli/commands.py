@@ -22,7 +22,20 @@ import typer
 
 from ropaca import APP_NAME, folders, library, matcher, own, recorder
 from ropaca import doctor as ropaca_doctor
-from ropaca.cli import ROADMAP, Arm, Headless, Json, Paper, Sim, keys, real, steering, wizard, words
+from ropaca.cli import (
+    ROADMAP,
+    Arm,
+    Headless,
+    Json,
+    Paper,
+    Sim,
+    approving,
+    keys,
+    real,
+    steering,
+    wizard,
+    words,
+)
 from ropaca.cli import trials as by_hand
 from ropaca.library import NotFound
 from ropaca.matcher import Level, Trials
@@ -42,9 +55,6 @@ ARM_VARIABLE = f"{APP_NAME.upper()}_ARM"
 
 # Seconds that a stop gets before a second Ctrl+C may end the whole program.
 AGAIN = 2.0
-
-# Why a trial that was cut short doesn't count.
-TEST_STOPPED = "The test was stopped."
 
 # What `ropaca demo` shows, with the seed that sets the table.
 DEMO: tuple[tuple[str, Params, int], ...] = (
@@ -129,8 +139,19 @@ def test(
     *,
     arm: Arm = None,
     sim: Sim = False,
-    trials: Annotated[int, typer.Option(min=1, help="How often to try.")] = 20,
+    trials: Annotated[
+        int | None,
+        typer.Option(min=1, help="How often to try. 20 if left out, and 100 in a final test."),
+    ] = None,
     seed: Seed = None,
+    final: Annotated[
+        bool,
+        typer.Option(
+            "--final",
+            help="Show how well the finished skill works, in simulated scenes that nobody has seen "
+            "before. All final tests are listed, also the bad ones.",
+        ),
+    ] = False,
     true_positions: Annotated[
         bool,
         typer.Option(
@@ -146,8 +167,9 @@ def test(
     robot = _arm(arm)
     config = _config()
     if config and config.arm == arm and not sim:
-        if true_positions:
-            raise words.stop("Only a simulation knows the true positions.", words.WRONG_USAGE)
+        if true_positions or final:
+            what = "A final test is a simulation" if final else "Only a simulation knows them"
+            raise words.stop(f"{what}. Add --sim.", words.WRONG_USAGE)
         mine = real.mine(robot, config)
         # Whoever starts a real arm has to see what happens, whatever the output is for.
         loud = functools.partial(typer.echo, err=say is _nothing)
@@ -155,7 +177,7 @@ def test(
         first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         with _stoppable(real=True) as stop:
             runs = by_hand.test(
-                arm, mine, folder, skill, params, config, level, trials, first, loud, stop
+                arm, mine, folder, skill, params, config, level, trials or 20, first, loud, stop
             )
         recorder.tidy()
         if json:
@@ -166,6 +188,16 @@ def test(
     _refuse_unless_it_can_be_simulated(skill)
     _refuse_unless_it_fits(skill, robot, say)
     first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
+    goal = None
+    if final:
+        if seed is not None or true_positions:
+            why = "The seeds of a final test are drawn anew, and its trials use the camera."
+            raise words.stop(f"{why} Leave out --seed and --true-positions.", words.WRONG_USAGE)
+        trials = trials or approving.FINAL
+        goal, first = approving.begin(folder, skill, params, arm, trials)
+    elif changed := approving.warn(folder, skill):
+        say(f"\n{changed}")
+    trials = trials or 20
     began = datetime.now(UTC)
     say(f"\n{trials} simulated trials, each with its own scene. The seeds start at {first}.")
     # Each trial is quick but needs one core, so do several at a time.
@@ -177,7 +209,7 @@ def test(
         ProcessPoolExecutor(at_once, helpers, _trials_end_with, (over,)) as pool,
     ):
         options = [
-            Options(seed=first + number, true_positions=true_positions, test=began)
+            Options(seed=first + number, true_positions=true_positions, test=began, final=goal)
             for number in range(trials)
         ]
         with _deaf_to_ctrl_c():  # and so are the helpers, which start here
@@ -194,7 +226,7 @@ def test(
     if stop.is_set():
         for run in list(recorder.newest()):
             if run.test == began and run.result is None:
-                recorder.leave_out(run.id, TEST_STOPPED)
+                recorder.leave_out(run.id, words.STOPPED_EARLY)
     runs = sorted((run for run in recorder.newest() if run.test == began), key=lambda run: run.seed)
     recorder.tidy()
     if json:
@@ -203,10 +235,32 @@ def test(
     if skill.requires.cameras:
         how += ", true positions" if true_positions else ", seen by camera"
     say(f"\n{skill.name} on {robot.profile.display_name}, {how}: {words.count(runs)}")
+    if final:
+        say(f"\n{approving.all_of_them(folder, skill, list(recorder.newest()))}\n")
     say(_only_simulated(skill, robot))
     if stop.is_set():
         raise typer.Exit(words.STOPPED)
     raise typer.Exit(words.FAILED if all(ended.invalid for ended in runs) else words.WORKED)
+
+
+def scene(
+    name: str,
+    folder: Path,
+    skill: Skill,
+    params: Params,
+    *,
+    arm: Arm = None,
+    out: Annotated[Path | None, typer.Option(help="Where to write the picture.")] = None,
+    approve: Annotated[
+        bool,
+        typer.Option(
+            "--approve", help="Agree to these scenes and to this check, before a final test."
+        ),
+    ] = False,
+) -> None:
+    _refuse_unless_it_can_be_simulated(skill)
+    out = out or Path(f"{skill.name}-scenes.png")
+    approving.show(name, folder, skill, params, _arm(_which(arm)), out, approve=approve)
 
 
 def demo(arm: str | None, *, headless: bool) -> None:
@@ -615,7 +669,7 @@ def _trial(arm: str, name: str, params: Params, options: Options) -> Run:
     folder, skill = library.skill(name)
     ended = runtime.simulate(arm, _cached_arm(arm), folder, skill, params, options, stop=_over)
     if ended.result and ended.result.code == "stopped_by_user":
-        recorder.leave_out(ended.id, TEST_STOPPED)
+        recorder.leave_out(ended.id, words.STOPPED_EARLY)
     return ended
 
 
@@ -643,6 +697,7 @@ def _list_runs(count: int, *, json: bool) -> None:
         when = first.started.astimezone().strftime("%d %b %H:%M")
         what = f"{first.skill} on {_on_what(first)}"
         if first.test:
+            what += " (final test)" if first.final else ""
             typer.echo(f"{first.id}-{last.id}  {when}  {what}: {words.count(runs)}")
         else:
             typer.echo(f"{first.id}  {when}  {what}: {_short(first)}")

@@ -3,6 +3,7 @@
 import ast
 import difflib
 import hashlib
+from collections.abc import Collection
 from pathlib import Path
 
 from ropaca import folders
@@ -37,13 +38,16 @@ def arm(name: str) -> Robot:
     return Robot.load(_find("profiles", "arm", name, "profile.yaml"))
 
 
-def fingerprint(folder: Path) -> str:
-    """The same for the same files, wherever they are. Any change to a file changes it."""
+def fingerprint(folder: Path, without: Collection[str] = ()) -> str:
+    """The same for the same files, wherever they are. Any change to a file changes it, except to
+    those that you leave out."""
     total = hashlib.sha256()
     files = (path for path in folder.rglob("*") if path.is_file() and IGNORED not in path.parts)
     for path in sorted(files):
-        content = hashlib.sha256(path.read_bytes()).hexdigest()
-        total.update(f"{content} {path.relative_to(folder).as_posix()}\n".encode())
+        name = path.relative_to(folder).as_posix()
+        if name not in without:
+            content = hashlib.sha256(path.read_bytes()).hexdigest()
+            total.update(f"{content} {name}\n".encode())
     return total.hexdigest()
 
 

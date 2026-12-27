@@ -428,7 +428,7 @@ def test_no_skill_can_take_the_name_of_a_built_in_option() -> None:
 
     from ropaca.cli import commands
 
-    for function in (commands.run, commands.test):
+    for function in (commands.run, commands.test, commands.scene):
         for parameter in inspect.signature(function).parameters.values():
             if parameter.kind is inspect.Parameter.KEYWORD_ONLY:
                 assert parameter.name.replace("_", "-") in RESERVED_OPTIONS

@@ -153,8 +153,34 @@ success:
 A real arm can't see where things really are. With `object_lifted` it feels whether something is between its
 fingers, if it can. In all other cases, ropaca says what to look for and asks you whether it worked.
 
+## Show how well it works
+
+While you improve a robot skill, you see the same scenes again and again, and you may end up with one that only works
+there. A final test shows what it can do in new ones. First agree to what is being tested:
+
+```bash
+ropaca skill scene ./point-at --object "red cube"            # makes a picture of four scenes
+ropaca skill scene ./point-at --object "red cube" --approve  # that is what you want
+```
+
+From then on, change only `skill.py`. If the scenes, the check or the options change, `ropaca test` says so, and you
+have to agree again before a final test.
+
+```bash
+ropaca test ./point-at --object "red cube" --final
+```
+
+That is 100 trials, in scenes that ropaca draws anew and that this robot skill has never seen. ropaca lists every
+final test there has been, also the bad ones and those that you stopped, and does at most three on each arm. All of
+it is simulated. It says nothing about a real arm.
+
+This helps honest people not to fool themselves. It can't stop anyone who wants to cheat on their own computer.
+
 ## Good to know
 
+- `skill.py` and `scene.py` can't import each other. What both need goes in a third file, which then counts as part
+  of the scene.
+- A trial doesn't count if everything already is as it should be before the arm has moved.
 - Your code runs in a process of its own. If it crashes or hangs, the arm still stops safely.
 - That is no protection against bad intentions. A robot skill can read your files like any other program, so
   only run robot skills you trust.

@@ -1,0 +1,132 @@
+"""Show the scenes of a robot skill, agree to them, and test the finished skill in new ones."""
+
+import itertools
+import random
+import threading
+from pathlib import Path
+
+import numpy as np
+import typer
+
+from ropaca import APP_NAME, approval, checks, library, recorder
+from ropaca.cli import words
+from ropaca.cli.trials import where
+from ropaca.objects import UnknownThing
+from ropaca.perception import pictures
+from ropaca.protocol import Refused
+from ropaca.recorder import Final, Run
+from ropaca.robot import Robot
+from ropaca.runtime import run as runtime
+from ropaca.runtime.run import Params
+from ropaca.runtime.worker import WorkerFailed
+from ropaca.schemas import Skill
+from ropaca.schemas.skill import Completed, ObjectInArea
+from ropaca.sim import Simulation
+
+# How many trials a final test has at least, and how many final tests someone may do for what was
+# agreed to. With more, one of them would sooner or later look good by chance.
+FINAL, MOST = 100, 3
+
+SEEDS = range(4)  # of the scenes in the picture
+
+
+def show(
+    name: str, folder: Path, skill: Skill, params: Params, robot: Robot, out: Path, *, approve: bool
+) -> None:
+    """Make a picture of four scenes, and say what has to be so in the end."""
+    try:
+        meaning = checks.meaning(skill.success, params)
+        scenes = runtime.lay_out(robot, folder, skill, params, SEEDS, threading.Event())
+    except (Refused, WorkerFailed, UnknownThing) as error:
+        raise words.stop(str(error), words.WRONG_USAGE) from None
+    areas = {}
+    if isinstance(skill.success, ObjectInArea):
+        areas = {checks.meant(what, params): area for what, area in skill.success.areas.items()}
+    images = []
+    for seed, objects in zip(SEEDS, scenes, strict=True):
+        simulation = Simulation(robot, objects, seed=seed)
+        simulation.connect()
+        images.append(simulation.picture(640, 480, areas))
+        simulation.disconnect()
+    out.write_bytes(pictures.png(np.vstack([np.hstack(images[:2]), np.hstack(images[2:])])))
+
+    typer.echo(f"{out} shows four scenes of {skill.name}. Each trial gets another one.")
+    typer.echo("In the first of them:")
+    for thing in scenes[0]:
+        typer.echo(f"  The {thing.name} is {where(thing)}.")
+    if not scenes[0]:
+        typer.echo("  The table is empty.")
+    typer.echo(f"\nA run counts as a success if {meaning}.")
+    if isinstance(skill.success, Completed):
+        typer.echo("So a test can't tell whether it did what you want.")
+    if approve:
+        approval.approve(folder, skill, params)
+        typer.echo("\nYou agreed to this. From now on, change only skill.py.")
+    elif (known := approval.of(folder)) and known.mark == approval.mark(folder, skill, params):
+        typer.echo("\nYou have agreed to this before.")
+    else:
+        typer.echo("\nIf that is what you want, run the same command again with --approve.")
+
+
+def warn(folder: Path, skill: Skill) -> str:
+    """What to say if a test isn't the one that someone agreed to."""
+    known = approval.of(folder)
+    if known is None or approval.holds(known, folder, skill):
+        return ""
+    return (
+        "The scenes or the check have changed since you agreed to them. Look at them again with\n"
+        f"`{APP_NAME} skill scene`."
+    )
+
+
+def begin(folder: Path, skill: Skill, params: Params, arm: str, trials: int) -> tuple[Final, int]:
+    """What a final test is a test of, and its first seed. Stops if there can't be one."""
+    if trials < FINAL:
+        raise words.stop(f"A final test has at least {FINAL} trials.", words.WRONG_USAGE)
+    known, mark = approval.of(folder), approval.mark(folder, skill, params)
+    look = f"`{APP_NAME} skill scene` shows them."
+    if known is None:
+        why = "Nobody has agreed to its scenes and its check yet."
+        raise words.stop(f"{why} {look}", words.WRONG_USAGE)
+    if known.mark != mark:
+        why = "Its scenes, its check or its options aren't the ones that you agreed to."
+        raise words.stop(f"{why} {look}", words.WRONG_USAGE)
+    before = list(recorder.newest())
+    same = {
+        run.test for run in before if run.arm == arm and run.final and run.final.approval == mark
+    }
+    if len(same) >= MOST:
+        raise words.stop(
+            f"There have been {MOST} final tests on this arm, and more would only wait for a lucky "
+            f"one.\n\n{all_of_them(folder, skill, before)}",
+            words.WRONG_USAGE,
+        )
+    used = {run.seed for run in before if run.skill == skill.name}
+    while True:
+        first = random.SystemRandom().randrange(10**9)
+        if used.isdisjoint(range(first, first + trials)):
+            return Final(approval=mark, trials=trials), first
+
+
+def all_of_them(folder: Path, skill: Skill, runs: list[Run]) -> str:
+    """Every final test, also the bad ones and those that were stopped. The oldest comes first."""
+    finals = [run for run in runs if run.final and run.skill == skill.name]
+    known, now = approval.of(folder), library.fingerprint(folder)
+    lines = [f"All final tests of {skill.name}, in simulation:"]
+    for _, group in itertools.groupby(reversed(finals), key=lambda run: run.test):
+        trials = list(group)
+        first = trials[0]
+        assert first.final  # noqa: S101
+        line = (
+            f"  {first.started.astimezone():%d %b %H:%M}  {first.arm_name}: {words.count(trials)}"
+        )
+        if len(trials) < first.final.trials or any(
+            run.invalid == words.STOPPED_EARLY for run in trials
+        ):
+            line += f", stopped before all {first.final.trials} trials were done"
+        if known is None or first.final.approval != known.mark:
+            line += ", with other scenes or another check"
+        elif first.skill_hash != now:
+            line += ", before its files were changed"
+        lines.append(line)
+    return "\n".join(lines)

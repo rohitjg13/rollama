@@ -26,11 +26,14 @@ from ropaca.schemas.profile import Feedback
 # Options that `ropaca run` has for every skill. A parameter can't take one of these names.
 RESERVED_OPTIONS = frozenset(
     {
+        "approve",
         "arm",
         "device",
+        "final",
         "headless",
         "help",
         "json",
+        "out",
         "quiet",
         "record-video",
         "seed",

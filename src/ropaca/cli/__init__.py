@@ -10,7 +10,7 @@ from ropaca import APP_NAME, __version__
 # People will read about these and try them before they exist.
 PLANNED = (
     "finetune", "flash", "profile", "publish", "pull", "record",
-    "report", "rm", "search", "show", "skill", "submit", "update",
+    "report", "rm", "search", "show", "submit", "update",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
@@ -38,15 +38,18 @@ class PerSkill(TyperGroup):
 
 
 app = typer.Typer(name=APP_NAME, cls=Commands, no_args_is_help=True, pretty_exceptions_enable=False)
-for _name, _help in (
-    ("run", "Run a skill."),
-    ("test", "Run a skill many times, and count how often it works."),
+making = typer.Typer(no_args_is_help=True)
+for _where, _name, _help in (
+    (app, "run", "Run a skill."),
+    (app, "test", "Run a skill many times, and count how often it works."),
+    (making, "scene", "Show the scenes that a skill is tested in, and agree to them."),
 ):
-    app.add_typer(
+    _where.add_typer(
         typer.Typer(cls=PerSkill, no_args_is_help=True, subcommand_metavar="SKILL [OPTIONS]"),
         name=_name,
         help=_help,
     )
+app.add_typer(making, name="skill", help="Make your own skills.")
 
 Arm = Annotated[
     str | None,

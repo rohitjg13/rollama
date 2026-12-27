@@ -25,7 +25,7 @@ from ropaca.protocol import (
     Spot,
     Target,
 )
-from ropaca.recorder import Recording, Run
+from ropaca.recorder import Final, Recording, Run
 from ropaca.robot import Robot
 from ropaca.runtime.controller import Controller, Flag, Hangs
 from ropaca.runtime.planner import TILT, Planner
@@ -63,6 +63,7 @@ class Options:
     speed: float = 1.0  # caps every movement
     true_positions: bool = False  # tell the skill where things are, and don't use a camera
     test: datetime | None = None  # when the test began that this is a trial of
+    final: Final | None = None
     calibration: str = ""  # a fingerprint of a real arm's, to tell its runs apart from others'
 
 
@@ -93,9 +94,11 @@ def simulate(
     planner = planner_for(robot, skill)
 
     def attempt(ending: _Ending, recording: Recording, tell: Callable[[str], None]) -> None:
-        with Worker(folder) as worker:
+        # A process of its own for the scene, so that nothing in the skill's knows where things are.
+        with Worker(folder) as worker, Worker(folder) as scene:
+            scene.hello()
+            ending.objects = _set_the_table(scene, planner, skill, params, options.seed, stop)
             worker.hello()
-            ending.objects = _set_the_table(worker, planner, skill, params, options.seed, stop)
             simulation = Simulation(robot, ending.objects, seed=options.seed)
             safety = SafetyLayer(simulation, robot, speed=options.speed, on_event=tell)
             try:
@@ -123,6 +126,8 @@ def simulate(
                         )
                         controller.wait(SETTLING)
                         _nothing_moves_by_itself(simulation)
+                        if session.nothing_to_do():
+                            raise WorkerFailed("Everything is already as it should be in the end.")
                         facts = _facts(planner, simulation.cameras, simulated=True)
                         _let_it_try(ending, worker, session, controller, params, facts)
                         safety.stop()
@@ -193,17 +198,16 @@ def perform(
 
 
 def lay_out(
-    robot: Robot, folder: Path, skill: Skill, params: Params, seed: int, stop: Flag
-) -> tuple[SceneObject, ...]:
-    """Where a person should put things for a trial, chosen in the same way as in simulation.
-
-    Raises Refused or WorkerFailed.
-    """
+    robot: Robot, folder: Path, skill: Skill, params: Params, seeds: Iterable[int], stop: Flag
+) -> list[tuple[SceneObject, ...]]:
+    """What is on the table in the scenes with these seeds, and where. Without a simulation, a
+    person can put it there. Raises Refused or WorkerFailed."""
     if not skill.simulation.scene:
-        return ()
+        return [() for _ in seeds]
+    planner = planner_for(robot, skill)
     with Worker(folder) as worker:
         worker.hello()
-        return _set_the_table(worker, planner_for(robot, skill), skill, params, seed, stop)
+        return [_set_the_table(worker, planner, skill, params, seed, stop) for seed in seeds]
 
 
 def let_go(backend: Backend, robot: Robot, *, say: Callable[[str], None], stop: Flag) -> None:
@@ -271,6 +275,7 @@ def _new_run(
         params=dict(params),
         true_positions=options.true_positions,
         test=options.test,
+        final=options.final,
         calibration=options.calibration,
     )
 

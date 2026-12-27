@@ -62,7 +62,7 @@ def test(
                     break
                 say(f"\nTrial {len(ended) + 1} of {number}")
                 try:
-                    objects = runtime.lay_out(robot, folder, skill, params, seed, stop)
+                    objects = runtime.lay_out(robot, folder, skill, params, [seed], stop)[0]
                     if ended and objects:
                         keys.ask("The gripper opens now. Catch what it holds, and press Enter.")
                         runtime.let_go(mine.backend, robot, say=say, stop=stop)

@@ -65,8 +65,11 @@ class Trials:
         if not self.total:
             return "no trials"
         low, high = self.likely
+        share = 100 * self.successes / self.total
+        # 199 of 200 isn't 100%, and 1 of 200 isn't 0%.
+        rounded = min(max(round(share), 1), 99) if 0 < share < 100 else round(share)
         return (
-            f"{self.successes} of {self.total} ({self.successes / self.total:.0%}, "
+            f"{self.successes} of {self.total} ({rounded}%, "
             f"likely {low * 100:.0f}-{high * 100:.0f}%)"
         )
 

@@ -39,6 +39,8 @@ def test_levels(checks: list[Check], worked: int, total: int, expected: Level) -
         (18, 20, "18 of 20 (90%, likely 70-97%)"),  # the example in the specification
         (0, 20, "0 of 20 (0%, likely 0-16%)"),
         (20, 20, "20 of 20 (100%, likely 84-100%)"),
+        (199, 200, "199 of 200 (99%, likely 97-100%)"),
+        (1, 300, "1 of 300 (1%, likely 0-2%)"),
         (90, 100, "90 of 100 (90%, likely 83-94%)"),
         (0, 0, "no trials"),
     ],
