@@ -19,7 +19,7 @@ from ropaca.ros2 import RosArm
 from ropaca.safety import SafetyLayer, SafetyStop
 from ropaca.types import TICK, Array, JointTargets, now
 from rosarm import CYCLE, ArmInRos
-from servos import Clock
+from servos import RealClock
 
 AWAY = np.radians([40, 10, -20, -15, 90])
 
@@ -172,18 +172,10 @@ def test_only_one_program_at_a_time(arm: ArmInRos, sketch: Robot) -> None:
 # --- With the bridge's real server, on a real connection ------------------------------------------
 
 
-class RealClock(Clock):
-    def __call__(self) -> float:
-        return now()
-
-    def sleep(self, seconds: float) -> None:
-        threading.Event().wait(seconds)
-
-
 @pytest.fixture
 def real(home: Path, sketch: Robot) -> Iterator[tuple[ArmInRos, Server]]:
     arm = ArmInRos.like(sketch, RealClock())
-    with Server(lambda: Driving(arm.ros), "jazzy", home) as server:
+    with Server(lambda *_: Driving(arm.ros), "jazzy", home) as server:
         thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)
         thread.start()
         yield arm, server

@@ -12,7 +12,7 @@ import pytest
 import typer
 
 from boards import BoardArm
-from conftest import at_a_port, set_up
+from conftest import at_a_port, calibration, set_up
 from ropaca import cameras, frames, library, own
 from ropaca.calibration.sheet import CHECK, POINTS
 from ropaca.cameras import Image
@@ -24,7 +24,6 @@ from ropaca.runtime import controller, run
 from ropaca.types import Array, View, now
 from servos import ServoArm, SlowClock, steps
 from test_calibration import Trouble, World, lay_down, show_lens
-from test_homemade import calibration
 from test_perception import look, pixels
 
 pytestmark = [pytest.mark.usefixtures("home"), pytest.mark.rendering]

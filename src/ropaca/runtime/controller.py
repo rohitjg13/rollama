@@ -9,11 +9,10 @@ from typing import Protocol, Self
 
 import numpy as np
 
-from ropaca.kinematics import Motion
 from ropaca.protocol import Refused
 from ropaca.runtime.realtime import punctual
 from ropaca.safety import SafetyLayer, SafetyStop
-from ropaca.types import TICK, JointTargets, RobotState, now
+from ropaca.types import TICK, Array, JointTargets, RobotState, now
 
 # A real arm is told to stop if a tick comes this late, because then something is badly wrong with
 # the computer.
@@ -48,6 +47,14 @@ class _Script:
     seconds: float
     exact: bool = True  # whether the run is over if the arm can't do it
     elapsed: float = 0.0
+
+
+class Path(Protocol):
+    """A movement that ends at rest."""
+
+    duration: float  # seconds
+
+    def at(self, time: float, /) -> Array: ...
 
 
 class Flag(Protocol):
@@ -112,7 +119,7 @@ class Controller:
         """Seconds until the time of the run is up."""
         return max(0.0, self._end - self.state.time)
 
-    def follow(self, motion: Motion) -> None:
+    def follow(self, motion: Path) -> None:
         """Move, and come back once the arm has arrived and stands still."""
         gripper = self.sent.gripper
         self._play(motion.duration, lambda t: JointTargets(motion.at(t), gripper))

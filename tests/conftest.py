@@ -1,4 +1,5 @@
 import contextlib
+import math
 import os
 import shutil
 import sys
@@ -9,11 +10,14 @@ from pathlib import Path
 
 import hypothesis
 import pytest
+import yaml
 
+from boards import BoardArm
 from ropaca import library, own
+from ropaca.firmware import link
 from ropaca.robot import Robot
 from ropaca.serial_bus import bus
-from servos import RealClock, ServoArm
+from servos import RealClock, ServoArm, SlowClock
 from terminal import Terminal
 
 # Typer looks for this when it is imported, and then writes in colour even if nobody is looking.
@@ -120,6 +124,39 @@ def arm(plugged_in: tuple[str, ServoArm]) -> ServoArm:
     """A fake SO-101 that is set up already."""
     set_up(*plugged_in)
     return plugged_in[1]
+
+
+def calibration(arm: BoardArm) -> own.Calibration:
+    joints, zeros = arm.robot.profile.joints, arm.pulses.zeros
+    scales = [math.radians(scale) for scale in arm.pulses.per_radian]
+    return own.Calibration(
+        arm_model=arm.robot.profile.model,
+        made=datetime(2026, 12, 27, 12, tzinfo=UTC),
+        zeros={joint.name: round(zero) for joint, zero in zip(joints, zeros, strict=True)},
+        us_per_deg={joint.name: scale for joint, scale in zip(joints, scales, strict=True)},
+        gripper_closed=round(arm.pulses.closed),
+        gripper_open=round(arm.pulses.open),
+        ends_deg={joint.name: joint.limits_deg for joint in joints},
+    )
+
+
+@pytest.fixture
+def homemade(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[BoardArm]:
+    """An SO-101 with hobby servos in it, that is set up already."""
+    monkeypatch.setattr(link, "PATIENCE", 0.2)
+    arm = BoardArm.like(library.arm("so101"), SlowClock())
+    folder = tmp_path / "my-arm"
+    shutil.copytree(arm.robot.file.parent, folder)
+    (folder / "profile.yaml").write_text(yaml.safe_dump(arm.robot.profile.model_dump(mode="json")))
+
+    def answer(data: bytes) -> bytes:
+        arm.board.hear(data)
+        return arm.board.say()
+
+    with at_a_port(answer) as port:
+        own.save(own.Config(arm=str(folder), port=port))
+        own.save(calibration(arm))
+        yield arm
 
 
 @pytest.fixture

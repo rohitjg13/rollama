@@ -1,7 +1,8 @@
 # ropaca's bridge to ROS 2
 
-**Only half of it is there.** ropaca can move an arm that runs in ROS. The other way round, moving a ropaca arm from ROS, comes next. All of it
-is tested with real ROS controllers, but with motors that are only played. It is untested on hardware.
+ropaca can move an arm that runs in ROS, and programs in ROS can move an arm that belongs to ropaca. Both are tested with real ROS
+programs, but with motors that are only played or simulated. **All of it is untested on hardware.** Robot skills can't be started from
+ROS yet.
 
 ## Use your ROS arm with ropaca
 
@@ -33,6 +34,44 @@ ropaca run wave
 - Robot skills that have to see don't work with a ROS arm yet, because `ropaca calibrate` can't use one.
 - Meshes in a `.dae` file only work if they are just for looks. For collisions, MuJoCo needs STL or OBJ.
 
+## Use your ropaca arm in ROS
+
+Start the bridge as above. Then, in another terminal on the same computer:
+
+```bash
+ropaca ros                 # ROS sees where the arm is. ropaca doesn't switch its motors on for that
+ropaca ros --allow-moves   # ROS can move it too
+```
+
+Add `--sim` for a simulated arm. This appears in ROS until you press Ctrl+C:
+
+| | |
+|---|---|
+| `/robot_description` | The arm's URDF. Its base link is `ropaca_base`, on the table, and `ropaca_tool` is the point between the fingertips |
+| `/joint_states` | Where its joints and its gripper are, 50 times a second |
+| `/diagnostics` | Whether these positions are measured, or only what the servos were told, and whether ropaca only simulates the arm |
+| `/ropaca_arm/follow_joint_trajectory` | Only with `--allow-moves`: the action that MoveIt and others use to move an arm |
+
+- **ROS has no login.** With `--allow-moves`, every program in the same ROS network can move the arm, also from other computers if your
+  network lets them. It is off unless you ask for it.
+- **Every movement goes through ropaca's safety layer.** Before anything moves, ropaca goes through the whole movement. If the arm would leave its
+  limits, hit the table or itself, or go too fast, the action fails, and `error_string` says why and at which second.
+- The arm only gets a quarter of its full speed unless you say otherwise, such as `--speed 0.5`. The URDF has the same limit, so planners know it.
+- Hobby servos don't say where they are. With such an arm, `/joint_states` is only what it was told, and `error_string` says so after
+  every movement, even if it worked.
+- ropaca doesn't check tolerances. A goal that asks for some is refused, and so is one that is supposed to begin later.
+- The gripper is in `/joint_states`, but ROS can't move it yet.
+- Only one arm at a time fits into a ROS network, because both would use the same names.
+
+RViz also needs to know where each link is. ROS's own program for that works with the URDF that ropaca has written:
+
+```bash
+ros2 run robot_state_publisher robot_state_publisher --ros-args \
+  -p robot_description:="$(cat ~/.local/share/ropaca/ros/so101/arm.urdf)"
+```
+
+The folder `so101` has the name of the arm. `ropaca doctor --config` shows where ropaca keeps its files.
+
 ## How it works
 
 ropaca doesn't need ROS and never imports it. The bridge is a node of its own that runs in ROS's Python, and imports nothing from
@@ -43,7 +82,7 @@ packages:
 - `ropaca_ros_interfaces`, the action `RunSkill`
 
 Both are for ROS 2 Jazzy and Lyrical, and CI builds and tests them in the official containers. `try/start.sh` starts the arm that they are
-tested with. Then `ROPACA_ROS=1 uv run pytest tests/test_ros_live.py` moves it.
+tested with, and then `ROPACA_ROS=1 uv run pytest tests/test_ros_live.py` moves it. `try/offered.py` tests the other direction.
 
 ## Who calls whom
 
@@ -89,8 +128,9 @@ of a `move` is only used for the first one.
 
 ### ROS moves an arm that belongs to ropaca
 
-ropaca sends an `offer` first: the arm's name, URDF and joints, its robot skills, whether ROS may move it (`moves`), and whether its
-positions are only `estimated`. The bridge says `done`, and `state` follows again and again.
+ropaca sends an `offer` first: the arm's name, URDF and joints, its robot skills, whether ROS may move it (`moves`), whether its positions
+are only `estimated`, and whether the arm is `simulated`. The bridge says `done`, and `state` follows again and again. A point of a trajectory can have the speed of
+each joint. If none has, ropaca draws a smooth curve through all points.
 
 | From the bridge | | The answers |
 |---|---|---|

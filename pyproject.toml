@@ -74,6 +74,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PTH", "RUF", "C4", "PT"]
 "tests/**" = ["S101", "S603", "S607"]
 "deploy/**" = ["S310", "S603", "S607"]
 "ros/*/test/**" = ["S101"]
+"ros/try/**" = ["S101", "S603"]
 "src/ropaca/schemas/**" = ["RUF012"] # Pydantic copies defaults, so a list is safe
 
 [tool.mypy]

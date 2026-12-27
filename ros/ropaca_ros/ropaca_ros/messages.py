@@ -58,7 +58,10 @@ def _path(value):
 
 
 def _points(value):
-    if not _many(_object(time=_real, joints=_POSTURE), 1)(value) or value[0]["time"] < 0:
+    point = _object(time=_real, joints=_POSTURE, speeds=_many(_real))
+    if not _many(point, 1)(value) or value[0]["time"] < 0:
+        return False
+    if {len(each["speeds"]) for each in value} not in ({0}, {len(value[0]["joints"])}):
         return False
     later = all(a["time"] < b["time"] for a, b in itertools.pairwise(value))
     return later and len({len(point["joints"]) for point in value}) == 1
@@ -119,7 +122,7 @@ FIELDS = {
         "moves": _yes_or_no,
         "skills": _many(_SKILL),
     },
-    "state": {"time": _real, "joints": _POSTURE, "gripper": _real},
+    "state": {"joints": _POSTURE, "gripper": _real},
     "follow": {"number": _count, "points": _points},
     "run": {"number": _count, "skill": _text, "params": _params},
     "accepted": {"number": _count},

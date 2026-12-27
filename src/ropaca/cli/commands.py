@@ -609,6 +609,29 @@ def control(arm: str | None, *, sim: bool, headless: bool) -> None:
         typer.echo(real.how_to_let_go(robot))
 
 
+def ros(arm: str | None, *, sim: bool, headless: bool, allow_moves: bool, speed: float) -> None:
+    from ropaca.cli import offering
+
+    arm = _which(arm)
+    robot, config = _arm(arm), _config()
+    if sim or not config or config.arm != arm:
+        config = None
+    with (
+        _stoppable(real=bool(config)) as stop,
+        _live(not (headless or config), typer.echo) as show,
+    ):
+        try:
+            offering.offer(robot, config, stop, show, moves=allow_moves, speed=speed)
+        except (Refused, SafetyStop) as error:
+            typer.echo(str(error), err=True)
+            ended = Result(success=False, code=error.code)
+            raise typer.Exit(words.STOPPED if stop.is_set() else words.exit_code(ended)) from None
+        except (OSError, ValueError) as error:
+            raise words.stop(str(error), words.HARDWARE) from None
+    if config and allow_moves:
+        typer.echo(real.how_to_let_go(robot))
+
+
 def stop(*, release: bool, yes: bool) -> None:
     config = _config()
     robot = _arm(config.arm) if config else None

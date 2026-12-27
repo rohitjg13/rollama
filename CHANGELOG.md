@@ -2,6 +2,12 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
+## Not released yet
+
+- `ropaca ros` shows your arm to programs in ROS 2. With `--allow-moves`, they can also move it, through the same action that MoveIt uses. ropaca
+  checks each movement before it begins, and says why it refuses one. Tested with ROS programs in Jazzy and Lyrical and a simulated
+  arm, but **untested on hardware**. See [the guide](ros/README.md).
+
 ## 0.4.1, 27 December 2026
 
 The first version on [PyPI](https://pypi.org/project/ropaca/), so installing it has become shorter: `uv tool install ropaca`.

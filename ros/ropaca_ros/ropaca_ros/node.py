@@ -25,7 +25,9 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from ropaca_ros.driving import Driving, Heard
 from ropaca_ros.messages import PIECE
+from ropaca_ros.offering import Offering
 from ropaca_ros.server import Refused, Server, folder
+from ropaca_ros.shown import ShownArm
 
 PATIENCE = 5.0  # seconds, for others in ROS to answer
 # What moves the motors of an arm that isn't there.
@@ -42,6 +44,7 @@ class Ros:
         self._urdf, self._described = "", threading.Event()
         self._joints = {}  # of each joint: when that was, when we heard of it, and where it is
         self._publishers, self._grippers = {}, {}
+        self._shown = None  # an arm of ropaca's
         once = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         node.create_subscription(String, "/robot_description", self._describe, once)
         node.create_subscription(JointState, "/joint_states", self._hear, 10)
@@ -128,7 +131,11 @@ class Ros:
             for action in ("follow_joint_trajectory", "gripper_cmd"):
                 feedback = f"/{name}/{action}/_action/feedback"
                 there += self._node.get_subscriptions_info_by_topic(feedback)
-        nodes = {f"{each.node_namespace.rstrip('/')}/{each.node_name}" for each in there}
+        return self._names(there)
+
+    def _names(self, endpoints):
+        """Of the nodes that these belong to, apart from the bridge itself."""
+        nodes = {f"{each.node_namespace.rstrip('/')}/{each.node_name}" for each in endpoints}
         return sorted(nodes - {self._node.get_fully_qualified_name()})
 
     # --- The arm ---
@@ -189,6 +196,23 @@ class Ros:
         goal.command.name, goal.command.position = [joint], [float(position)]
         self._grippers[controller].send_goal_async(goal)
 
+    # --- An arm of ropaca's ---
+
+    def show(self, offer, arm):
+        if there := self._names(self._node.get_publishers_info_by_topic("/joint_states")):
+            raise Refused(
+                "in_use",
+                f"There is an arm in ROS already: {', '.join(there)} says where it is. Two arms "
+                "would get mixed up, so end that one first.",
+            )
+        self._shown = ShownArm(offer, arm)
+
+    def publish(self, joints, gripper):
+        self._shown.publish_state(joints, gripper)
+
+    def hide(self):
+        self._shown.close()
+
 
 def _topic(controller):
     return f"/{controller}/joint_trajectory"
@@ -208,7 +232,11 @@ def main():
     rclpy.init()
     node = Node("ropaca_bridge")
     ros = Ros(node)
-    with Server(lambda: Driving(ros), os.environ.get("ROS_DISTRO", "unknown"), folder()) as server:
+
+    def talk(kind, say):
+        return Offering(ros, say) if kind == "offer" else Driving(ros)
+
+    with Server(talk, os.environ.get("ROS_DISTRO", "unknown"), folder()) as server:
         threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
         node.get_logger().info(f"ropaca can connect now. Its files are in {folder()}.")
         with contextlib.suppress(KeyboardInterrupt, ExternalShutdownException):

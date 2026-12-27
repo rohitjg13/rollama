@@ -9,7 +9,7 @@ import json
 import math
 import socket
 from collections.abc import Callable, Sequence
-from typing import Protocol
+from typing import Any, Protocol
 
 import numpy as np
 
@@ -54,7 +54,7 @@ class Connection(Protocol):
     """What is needed of a socket."""
 
     def sendall(self, data: bytes, /) -> None: ...
-    def settimeout(self, seconds: float, /) -> None: ...
+    def settimeout(self, seconds: float | None, /) -> None: ...
     def readline(self, most: int, /) -> bytes: ...
     def close(self) -> None: ...
 
@@ -68,6 +68,8 @@ class _Socket:
         self.readline = self._lines.readline
 
     def close(self) -> None:
+        with contextlib.suppress(OSError):  # or closing would wait for a thread that still reads
+            self._socket.shutdown(socket.SHUT_RDWR)
         self._lines.close()
         self._socket.close()
 
@@ -93,7 +95,7 @@ class Link:
         try:
             self._connection.settimeout(PATIENCE)
             self.tell(Hello(protocol=bridge.VERSION, version=version(APP_NAME), key=key))
-            hello = self._listen()
+            hello = self.listen()
             if not isinstance(hello, Hello):
                 raise ValueError("Something else than the bridge answers there.")
             if hello.protocol != bridge.VERSION:
@@ -109,6 +111,10 @@ class Link:
         with contextlib.suppress(OSError):
             self._connection.close()
 
+    def settimeout(self, seconds: float | None) -> None:
+        """How long `listen` waits. None is for ever."""
+        self._connection.settimeout(seconds)
+
     def ask[T: Message](
         self, answer: type[T], question: Callable[[int], Message], patience: float = PATIENCE
     ) -> T:
@@ -117,7 +123,7 @@ class Link:
         self._number += 1
         self._connection.settimeout(patience)
         self.tell(question(self._number))
-        said = self._listen()
+        said = self.listen()
         if isinstance(said, Refused):
             raise ValueError(said.why)
         if not isinstance(said, answer) or getattr(said, "number", None) != self._number:
@@ -130,9 +136,9 @@ class Link:
         except OSError as error:
             raise OSError(self._lost(error)) from error
 
-    def _listen(self) -> object:
+    def listen(self) -> Any:
         try:
-            said: object = bridge.receive(self._connection)
+            said = bridge.receive(self._connection)
         except (OSError, ProtocolError) as error:
             raise OSError(self._lost(error)) from error
         if said is None:

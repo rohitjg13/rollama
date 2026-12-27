@@ -144,7 +144,7 @@ class Cable:
     def readline(self, most: int) -> bytes:
         return b"" if self.broken else self.answers.popleft()
 
-    def settimeout(self, seconds: float) -> None:
+    def settimeout(self, seconds: float | None) -> None:
         """Every answer is there at once."""
 
     def close(self) -> None:

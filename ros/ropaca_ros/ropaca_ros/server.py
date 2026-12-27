@@ -11,6 +11,7 @@ import secrets
 import socket
 import socketserver
 import sys
+import threading
 from pathlib import Path
 
 from ropaca_ros import messages
@@ -37,8 +38,9 @@ def folder():
 
 
 class Server(socketserver.ThreadingTCPServer):
-    """`talk()` makes a new partner for each program that connects. It has `answer(message)`, which
-    returns the kind and the fields of the answer or None, and `close()`."""
+    """`talk(kind, say)` makes a new partner for each program that connects. It gets the kind of the
+    first message, and `say(kind, **fields)` for what it has to tell unasked. The partner has
+    `answer(message)`, which returns the kind and fields of the answer or None, and `close()`."""
 
     daemon_threads = True
 
@@ -64,6 +66,10 @@ class _Connection(socketserver.StreamRequestHandler):
     # Small messages go out at once. Or else each could wait for the answer to the one before.
     disable_nagle_algorithm = True
 
+    def setup(self):
+        super().setup()
+        self._speaking = threading.Lock()
+
     def handle(self):
         with contextlib.suppress(OSError, messages.Wrong):  # it has gone, or isn't ropaca
             self.connection.settimeout(PATIENCE)
@@ -74,16 +80,20 @@ class _Connection(socketserver.StreamRequestHandler):
             if hello["protocol"] != messages.VERSION:
                 return
             self.connection.settimeout(None)
-            with contextlib.closing(self.server.talk()) as talk:
-                while message := self._next():
+            message = self._next()
+            with contextlib.closing(self.server.talk(message["kind"], self._say)) as talk:
+                while True:
                     self._answer(talk, message)
+                    message = self._next()
 
     def _next(self):
         """Raises Wrong also if there is nothing more."""
         return messages.decode(self.rfile.readline(messages.MAX_LINE + 1))
 
     def _say(self, kind, **fields):
-        self.wfile.write(messages.encode(kind, **fields))
+        data = messages.encode(kind, **fields)
+        with self._speaking:
+            self.wfile.write(data)
 
     def _answer(self, talk, message):
         try:

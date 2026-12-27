@@ -17,27 +17,18 @@ from typer.testing import CliRunner
 from ropaca import bridge, library, own, recorder
 from ropaca.cli import app
 from ropaca.robot import Robot
-from ropaca.types import now
 from rosarm import FakeRos
-from servos import Clock
+from servos import RealClock
 from terminal import Terminal
 
 URDF: str = runpy.run_path(str(Path(__file__).parents[1] / "ros/try/arm.py"))["urdf"]("motors")
-
-
-class RealClock(Clock):
-    def __call__(self) -> float:
-        return now()
-
-    def sleep(self, seconds: float) -> None:
-        threading.Event().wait(seconds)
 
 
 @pytest.fixture
 def ros(home: Path, sketch: Robot, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeRos]:
     monkeypatch.setattr(driving, "LATE", 5)  # this computer may be busy
     ros = FakeRos(sketch, RealClock(), urdf=URDF)
-    with Server(lambda: Driving(ros), "jazzy", home) as server:
+    with Server(lambda *_: Driving(ros), "jazzy", home) as server:
         threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
         yield ros
         server.shutdown()

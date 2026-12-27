@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 trap 'kill $(jobs -p) 2>/dev/null; wait' EXIT
+trap 'exit 1' INT TERM # or else `kill` would leave the others behind
 params=$(mktemp)
 urdf=$(python3 arm.py mock_components/GenericSystem)
 printf 'robot_state_publisher:\n  ros__parameters:\n    robot_description: |-\n      %s\n' "$urdf" >"$params"

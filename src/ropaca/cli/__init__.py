@@ -268,6 +268,25 @@ def control(arm: Arm = None, sim: Sim = False, headless: Headless = False) -> No
 
 
 @app.command()
+def ros(
+    arm: Arm = None,
+    sim: Sim = False,
+    headless: Headless = False,
+    allow_moves: Annotated[
+        bool,
+        typer.Option("--allow-moves", help="Let every program in the ROS network move the arm."),
+    ] = False,
+    speed: Annotated[
+        float, typer.Option(min=0.01, max=1, help="A share of the arm's full speed.")
+    ] = 0.25,
+) -> None:
+    """Let programs in ROS 2 see an arm, and move it if you allow that. Needs our bridge."""
+    from ropaca.cli import commands
+
+    commands.ros(arm, sim=sim, headless=headless, allow_moves=allow_moves, speed=speed)
+
+
+@app.command()
 def stop(
     release: Annotated[
         bool, typer.Option("--release", help="Also switch the motors off. The arm goes limp.")

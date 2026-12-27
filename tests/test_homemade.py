@@ -1,66 +1,27 @@
 """Homemade arms from beginning to end: a program in its own terminal, and the simulated board of an
 arm with hobby servos on a serial port."""
 
-import math
-import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Iterator
-from datetime import UTC, datetime
-from pathlib import Path
+from collections.abc import Callable
 
 import numpy as np
 import pytest
-import yaml
 from typer.testing import CliRunner
 
 from boards import BoardArm
-from conftest import at_a_port
-from ropaca import library, own, recorder
+from conftest import calibration
+from ropaca import own, recorder
 from ropaca.cli import app
-from ropaca.firmware import FirmwareArm, link
+from ropaca.firmware import FirmwareArm
 from ropaca.firmware.messages import Kind, Phase, Status
 from ropaca.robot import Robot
 from ropaca.schemas import FileError
-from servos import SlowClock
 from terminal import PROGRAM, Terminal
 
 pytestmark = pytest.mark.usefixtures("home")
 
 PARTS = ["shoulder pan", "shoulder lift", "elbow flex", "wrist flex", "wrist roll", "gripper"]
-
-
-def calibration(arm: BoardArm) -> own.Calibration:
-    joints, zeros = arm.robot.profile.joints, arm.pulses.zeros
-    scales = [math.radians(scale) for scale in arm.pulses.per_radian]
-    return own.Calibration(
-        arm_model=arm.robot.profile.model,
-        made=datetime(2026, 12, 27, 12, tzinfo=UTC),
-        zeros={joint.name: round(zero) for joint, zero in zip(joints, zeros, strict=True)},
-        us_per_deg={joint.name: scale for joint, scale in zip(joints, scales, strict=True)},
-        gripper_closed=round(arm.pulses.closed),
-        gripper_open=round(arm.pulses.open),
-        ends_deg={joint.name: joint.limits_deg for joint in joints},
-    )
-
-
-@pytest.fixture
-def homemade(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[BoardArm]:
-    """An SO-101 with hobby servos in it, that is set up already."""
-    monkeypatch.setattr(link, "PATIENCE", 0.2)
-    arm = BoardArm.like(library.arm("so101"), SlowClock())
-    folder = tmp_path / "my-arm"
-    shutil.copytree(arm.robot.file.parent, folder)
-    (folder / "profile.yaml").write_text(yaml.safe_dump(arm.robot.profile.model_dump(mode="json")))
-
-    def answer(data: bytes) -> bytes:
-        arm.board.hear(data)
-        return arm.board.say()
-
-    with at_a_port(answer) as port:
-        own.save(own.Config(arm=str(folder), port=port))
-        own.save(calibration(arm))
-        yield arm
 
 
 def on(arm: BoardArm) -> list[bool]:

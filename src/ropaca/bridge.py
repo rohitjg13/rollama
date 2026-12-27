@@ -173,7 +173,6 @@ class State(Message):
     """Where the arm is, again and again. The joints are in the order of the `Offer`."""
 
     kind: Literal["state"] = "state"
-    time: float  # in seconds, from the arm's own clock
     joints: Positions
     gripper: float
 
@@ -181,6 +180,7 @@ class State(Message):
 class Point(Message):
     time: Annotated[float, Field(ge=0)]  # seconds from the start
     joints: Positions
+    speeds: tuple[float, ...]  # of each joint at that time, or none
 
 
 class Follow(Message):
@@ -194,6 +194,8 @@ class Follow(Message):
     def _in_order(self) -> "Follow":
         if len({len(point.joints) for point in self.points}) > 1:
             raise ValueError("the points have different numbers of joints")
+        if {len(point.speeds) for point in self.points} not in ({0}, {len(self.points[0].joints)}):
+            raise ValueError("either all points have a speed for each joint, or none has")
         if any(a.time >= b.time for a, b in zip(self.points, self.points[1:], strict=False)):
             raise ValueError("each point has to be later than the one before it")
         return self
