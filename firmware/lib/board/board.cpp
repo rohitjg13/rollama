@@ -29,7 +29,7 @@ constexpr uint16_t kShortest = 400, kLongest = 2700;
 uint16_t two(const uint8_t* bytes) { return static_cast<uint16_t>(bytes[0] | bytes[1] << 8); }
 
 void put_two(uint8_t* bytes, uint16_t value) {
-  bytes[0] = value & 0xFF;
+  bytes[0] = static_cast<uint8_t>(value & 0xFF);
   bytes[1] = static_cast<uint8_t>(value >> 8);
 }
 

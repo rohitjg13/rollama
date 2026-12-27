@@ -5,7 +5,6 @@ import functools
 import math
 import shutil
 import subprocess
-import sys
 import tempfile
 import weakref
 from collections.abc import Callable
@@ -32,8 +31,7 @@ def _library() -> ctypes.CDLL:
     folder = tempfile.TemporaryDirectory()
     built = Path(folder.name) / "board.so"
     strict = ["-std=c++17", "-O1", "-Wall", "-Wextra", "-Wconversion", "-Werror"]
-    if sys.platform == "linux":  # Python itself isn't built for it on a Mac
-        strict += ["-fsanitize=undefined", "-fno-sanitize-recover"]
+    strict += ["-fsanitize=undefined", "-fsanitize-trap=undefined"]  # or else it goes unnoticed
     sources = [FIRMWARE / "lib/board/board.cpp", FIRMWARE / "host/host.cpp"]
     include = f"-I{FIRMWARE / 'lib/board'}"
     subprocess.run(
