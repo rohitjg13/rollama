@@ -5,9 +5,11 @@ all arms of its type have in common is in its profile.
 """
 
 import math
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
+import numpy as np
 import yaml
 from pydantic import AwareDatetime, Field, TypeAdapter, ValidationError, model_validator
 
@@ -18,6 +20,7 @@ from ropaca.schemas import FileError, files
 from ropaca.schemas.base import Model, Pair, Positive, Range, Slug, Text, Triple, mistake
 from ropaca.schemas.profile import Profile
 from ropaca.serial_bus import Encoders, SerialBus
+from ropaca.types import Array
 
 HEAD = f"# Only about the arm on this computer. `{APP_NAME} setup` writes this file.\n"
 
@@ -97,6 +100,19 @@ class Calibration(Model):
                     *where,
                 )
         return self
+
+    def shifted(self, zeros: Iterable[float], shift: Array) -> Self:
+        """The same arm with better zero points, after its joints turned out to read this much less,
+        in radians. It stops at the same places as before, but these have other names now."""
+        ends = {
+            name: (math.ceil(10 * (low + more)) / 10, math.floor(10 * (high + more)) / 10)
+            for (name, (low, high)), more in zip(
+                self.ends_deg.items(), np.degrees(shift).tolist(), strict=True
+            )
+        }
+        return self.model_copy(
+            update={"zeros": dict(zip(self.zeros, zeros, strict=True)), "ends_deg": ends}
+        )
 
     def backend(self, robot: Robot, port: str) -> tuple[Robot, SerialBus | FirmwareArm]:
         """This one arm, and what moves it. Raises FileError as `fit` does."""

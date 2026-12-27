@@ -37,6 +37,15 @@ def skill(name: str) -> tuple[Path, Skill]:
     return file.parent, manifest
 
 
+def arms() -> list[str]:
+    return _names("profiles", "profile.yaml")
+
+
+def own_arms() -> Path:
+    """The folder with the arms that someone has built and set up on this computer."""
+    return folders.data() / "arms"
+
+
 def arm(name: str) -> Robot:
     """Raises NotFound or FileError."""
     return Robot.load(_find("profiles", "arm", name, "profile.yaml"))
@@ -48,7 +57,7 @@ def arm_name(said: str) -> str:
         path = Path(said).expanduser().resolve()
         return str(path.parent if path.name == "profile.yaml" else path)
     short = "".join(filter(str.isalnum, said.lower()))
-    return short if short in _names("profiles", "profile.yaml") else said
+    return short if short in arms() else said
 
 
 def fingerprint(folder: Path, without: Collection[str] = ABOUT) -> str:
@@ -81,7 +90,12 @@ def _is_python(file: Path) -> None:
 
 
 def _names(kind: str, file: str) -> list[str]:
-    return sorted(path.parent.name for path in folders.built_in(kind).glob(f"*/{file}"))
+    return sorted(path.parent.name for place in _places(kind) for path in place.glob(f"*/{file}"))
+
+
+def _places(kind: str) -> list[Path]:
+    built_in = folders.built_in(kind)
+    return [built_in, own_arms()] if kind == "profiles" else [built_in]
 
 
 def _is_path(name: str) -> bool:
@@ -100,7 +114,8 @@ def _find(kind: str, what: str, name: str, file: str) -> Path:
         raise NotFound(f"There is no {file} in {path.parent}.")
     names = _names(kind, file)
     if name in names:
-        return folders.built_in(kind) / name / file
+        files = (place / name / file for place in _places(kind))
+        return next(path for path in files if path.is_file())
     if (Path(name) / file).is_file():
         raise NotFound(f"To use the folder that is here, write `./{name}`.")
     if close := difflib.get_close_matches(name, names, 1):

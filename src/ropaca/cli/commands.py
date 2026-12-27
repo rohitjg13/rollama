@@ -22,7 +22,7 @@ import numpy as np
 import typer
 from numpy.typing import NDArray
 
-from ropaca import APP_NAME, folders, library, matcher, own, recorder
+from ropaca import APP_NAME, folders, library, matcher, own, recorder, template
 from ropaca import doctor as ropaca_doctor
 from ropaca.cli import (
     ROADMAP,
@@ -43,12 +43,12 @@ from ropaca.cli import trials as by_hand
 from ropaca.library import NotFound
 from ropaca.matcher import Level, Trials
 from ropaca.perception import pictures
-from ropaca.protocol import ParamValue
+from ropaca.protocol import ParamValue, Refused, Result
 from ropaca.recorder import Run, Unreadable
 from ropaca.robot import Robot
 from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options
-from ropaca.safety import NO_REACTION
+from ropaca.safety import NO_REACTION, SafetyStop
 from ropaca.schemas import FileError, Skill
 from ropaca.sim import Simulation
 from ropaca.types import TICK
@@ -57,6 +57,14 @@ type Params = Mapping[str, ParamValue]
 type Show = Callable[[Simulation], contextlib.AbstractContextManager[Any]]
 
 USUAL = "so101"
+HOMEMADE = "homemade"
+ADD_YOUR_ARM = f"What it has to be like: {wizard.FILES}/docs/add-your-arm.md"
+WHICH_ARM = """
+Which arm do you have?
+
+  1  an SO-101, with smart servos that say where they are
+  2  a homemade one, with hobby servos on an ESP32 board
+"""
 FRAMES = 10  # a second, in a clip
 GUIDE = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/docs/first-skill.md"
 ARM_VARIABLE = f"{APP_NAME.upper()}_ARM"
@@ -103,7 +111,7 @@ def run(
         with _stoppable(real=True) as stop:
             ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop)
         lost = ended.result and NO_REACTION in ended.result.message
-        after = "" if lost else real.LET_GO
+        after = "" if lost else real.how_to_let_go(robot)
     else:
         _refuse_unless_it_can_be_simulated(skill)
         _refuse_unless_it_fits(skill, robot, say)
@@ -193,7 +201,7 @@ def test(
         if json:
             typer.echo("[" + ",\n".join(ended.model_dump_json() for ended in runs) + "]")
         say(f"\n{skill.name} on a real {robot.profile.display_name}: {words.count(runs)}")
-        say(real.LET_GO)
+        say(real.how_to_let_go(robot))
         if stop.is_set():
             raise typer.Exit(words.STOPPED)
         if all(ended.invalid for ended in runs):
@@ -413,15 +421,40 @@ def doctor(*, json: bool) -> None:
 
 
 def setup(arm: str | None, *, port: str | None) -> None:
-    robot = _arm(name := _which(arm))
+    if arm is None and _config() is None:
+        _needs_a_keyboard()
+        typer.echo(WHICH_ARM)
+        arm = USUAL if wizard.choose("Which one?", ["1", "2"]) == "1" else HOMEMADE
+    name = _which(arm)
+    if name == HOMEMADE:
+        _setup_homemade(None, None, port)
+        return
+    robot = _arm(name)
     _needs_a_keyboard()
-    if robot.profile.controller is None or robot.profile.controller.backend != "serial_bus":
+    if robot.profile.controller.backend == "firmware":
+        if not template.is_like_ours(robot):
+            raise words.stop(
+                f"{APP_NAME} can only simulate {robot.profile.display_name}. Its joints aren't "
+                f"like those of the arms that it can measure. {ADD_YOUR_ARM}",
+                words.NOT_COMPATIBLE,
+            )
+        _setup_homemade(name, robot, port)
+        return
+    if robot.profile.controller.backend != "serial_bus":
         raise words.stop(
             f"{APP_NAME} can only simulate {robot.profile.display_name} so far. {ROADMAP}",
             words.NOT_COMPATIBLE,
         )
     with _hardware_problems("Nothing was saved."):
         wizard.setup(name, robot, port)
+
+
+def _setup_homemade(name: str | None, given: Robot | None, port: str | None) -> None:
+    from ropaca.cli import homemade
+
+    _needs_a_keyboard()
+    with _with_servos_on(f"{homemade.HOLDS} {homemade.KEPT}") as stop:
+        homemade.setup(name, given, port, stop)
 
 
 def flash(port: str | None, *, yes: bool) -> None:
@@ -433,7 +466,7 @@ def flash(port: str | None, *, yes: bool) -> None:
 
 
 def calibrate(role: str, *, sheet: Paper | None) -> None:
-    from ropaca.cli import calibrating
+    from ropaca.cli import calibrating, homemade
 
     if sheet:
         with _hardware_problems("There is no sheet now."):
@@ -452,13 +485,32 @@ def calibrate(role: str, *, sheet: Paper | None) -> None:
         known = f"Those it can have: {', '.join(roles)}." if roles else "It has none."
         raise words.stop(f"This arm has no camera called {role}. {known}", words.WRONG_USAGE)
     _needs_a_keyboard()
-    with _hardware_problems("Nothing was saved."):
-        calibrating.calibrate(role, robot, config, before, open_browser=True)
+    after = "Nothing was saved."
+    if robot.profile.controller.guesses:
+        with _with_servos_on(f"{after} {homemade.HOLDS}") as stop:
+            calibrating.calibrate(role, robot, config, before, stop, open_browser=True)
+        return
+    with _hardware_problems(after):
+        calibrating.calibrate(role, robot, config, before, threading.Event(), open_browser=True)
 
 
 def _needs_a_keyboard() -> None:
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise words.stop("This needs a keyboard. Run it in a terminal.", words.WRONG_USAGE)
+
+
+@contextlib.contextmanager
+def _with_servos_on(after: str) -> Iterator[threading.Event]:
+    """Someone moves the arm with the keys, and it can stop for many reasons."""
+    with _hardware_problems(after), _stoppable(real=True) as stop:
+        try:
+            yield stop
+        except FileError as error:
+            raise words.stop(f"\n{error}\n{after}", words.HARDWARE) from None
+        except (Refused, SafetyStop) as error:
+            ended = words.exit_code(Result(success=False, code=error.code))
+            code = words.STOPPED if stop.is_set() else ended
+            raise words.stop(f"\n{error} {after}", code) from None
 
 
 @contextlib.contextmanager
@@ -481,7 +533,7 @@ def control(arm: str | None, *, sim: bool, headless: bool) -> None:
         steering.control(robot, config, stop, show)
     typer.echo("")
     if config:
-        typer.echo(real.LET_GO)
+        typer.echo(real.how_to_let_go(robot))
 
 
 def stop(*, release: bool, yes: bool) -> None:

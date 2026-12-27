@@ -2,22 +2,29 @@
 
 import contextlib
 import math
+import threading
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import numpy as np
 import pytest
 import typer
 
-from conftest import set_up
+from boards import BoardArm
+from conftest import at_a_port, set_up
 from ropaca import cameras, frames, library, own
 from ropaca.calibration.sheet import CHECK, POINTS
 from ropaca.cameras import Image
 from ropaca.cli import calibrating, keys, real, trials
+from ropaca.cli.homemade import Bench
+from ropaca.firmware import bare, link
 from ropaca.protocol import SceneObject
+from ropaca.runtime import controller, run
 from ropaca.types import Array, View, now
-from servos import ServoArm, steps
+from servos import ServoArm, SlowClock, steps
 from test_calibration import Trouble, World, lay_down, show_lens
+from test_homemade import calibration
 from test_perception import look, pixels
 
 pytestmark = [pytest.mark.usefixtures("home"), pytest.mark.rendering]
@@ -49,7 +56,7 @@ def scene() -> Scene:
 class Person:
     """Shows the sheet to the camera, puts it on the table and moves the arm."""
 
-    def __init__(self, scene: Scene, arm: ServoArm) -> None:
+    def __init__(self, scene: Scene, arm: ServoArm | BoardArm) -> None:
         self.scene, self.arm = scene, arm
         self.asked: list[str] = []
         self.touching = iter([*(point for point in POINTS if point != CHECK), CHECK])
@@ -64,6 +71,7 @@ class Person:
 
     @contextlib.contextmanager
     def pressed(self, handle: Callable[[str], None]) -> Iterator[None]:
+        assert isinstance(self.arm, ServoArm)
         letter = next(self.touching)
         for i, angle in enumerate(self.scene.flat[letter == CHECK][1][letter]):
             slip = self.slip if (letter == CHECK and i == 0) else 0
@@ -76,7 +84,7 @@ class Person:
         return self
 
     def picture(self, after: float = -math.inf) -> tuple[Image, float]:
-        if "Press Enter once you hold it." in self.asked:
+        if "Then press Enter." in self.asked:
             return self.scene.flat[self.lies][0], now()
         return next(self.film, self.scene.lens[-1]), now()
 
@@ -101,11 +109,59 @@ def person(
     return person
 
 
+@pytest.fixture
+def with_keys(
+    scene: Scene, home: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[tuple[Person, BoardArm]]:
+    """The same with hobby servos in the arm, which someone moves with the keys."""
+    monkeypatch.setattr(link, "PATIENCE", 0.2)
+    monkeypatch.setattr(run, "WARNING", 0.05)
+    monkeypatch.setattr(controller, "LATEST", 2)
+    monkeypatch.setattr(bare, "SPEED_DPS", 480)
+    monkeypatch.setattr(bare, "ACCEL_DPS2", 1920)
+    arm = BoardArm.like(library.arm("so101"), SlowClock())
+    person = Person(scene, arm)
+    letters = iter([*(point for point in POINTS if point != CHECK), None, CHECK, None])
+    names = [joint.name for joint in arm.robot.profile.joints]
+
+    def steer(bench: Bench, joint: int | None, part: str) -> None:
+        assert all(arm.board.pulse(output) for output in range(6))
+        if letter := next(letters):  # or else the arm only has to get out of the way
+            angles = scene.flat[letter == CHECK][1][letter]
+            pulses = np.array(arm.pulses.zeros) + np.array(arm.pulses.per_radian) * angles
+            bench.move(dict(zip(names, pulses, strict=True)))
+
+    def nobody_reaches_under_it(question: str) -> str:
+        if question == "Then press Enter.":
+            assert not any(arm.board.pulse(output) for output in range(6))
+        return person.ask(question)
+
+    monkeypatch.setattr(Bench, "_steer", steer)
+    monkeypatch.setattr(keys, "ask", nobody_reaches_under_it)
+    monkeypatch.setattr(real, "ask_to_begin", lambda: None)
+    monkeypatch.setattr(cameras, "found", lambda: {4: "a webcam"})
+    monkeypatch.setattr(cameras, "Webcam", person.camera)
+
+    def answer(data: bytes) -> bytes:
+        arm.board.hear(data)
+        return arm.board.say()
+
+    with at_a_port(answer) as port:
+        ours = calibration(arm)
+        off = {name: 2 * (-1) ** i * ours.us_per_deg[name] for i, name in enumerate(ours.zeros)}
+        zeros = {name: round(zero + off[name]) for name, zero in ours.zeros.items()}
+        own.save(own.Config(arm="so101", port=port))
+        own.save(ours.model_copy(update={"zeros": zeros}))
+        yield person, arm
+
+
 def calibrate(person: Person) -> None:
     config, before = own.config(), own.calibration()
     assert config
     assert before
-    calibrating.calibrate("front", person.arm.robot, config, before, open_browser=False)
+    calibrating.calibrate(
+        "front", person.arm.robot, config, before, threading.Event(), open_browser=False
+    )
 
 
 def test_a_camera_from_beginning_to_end(person: Person, capsys: pytest.CaptureFixture[str]) -> None:
@@ -122,6 +178,7 @@ def test_a_camera_from_beginning_to_end(person: Person, capsys: pytest.CaptureFi
 
     # It knows where things are. The zero point of the first joint may still be wrong, but then the
     # camera's place is wrong by the same angle, and the arm goes to the right place all the same.
+    assert isinstance(person.arm, ServoArm)
     _, encoders = saved.fit(person.arm.robot)
     left = (np.array(encoders.zeros) - person.arm.encoders.zeros) / steps(1)
     assert np.degrees(abs(left[1:4])).max() < 2  # which it was before
@@ -129,6 +186,24 @@ def test_a_camera_from_beginning_to_end(person: Person, capsys: pytest.CaptureFi
     turned = points @ frames.matrix(frames.from_rpy(0, 0, left[0]))
     here = cameras.view(np.zeros((480, 640, 3), np.uint8), 0, place)
     assert trials.pixels(here, points) == pytest.approx(pixels(truth, turned), abs=5)
+
+
+@pytest.mark.keeps_time
+def test_an_arm_that_has_to_be_on_while_it_touches(with_keys: tuple[Person, BoardArm]) -> None:
+    person, arm = with_keys
+    before = own.calibration()
+    calibrate(person)
+    saved = own.calibration()
+    assert before
+    assert saved
+    assert saved.cameras["front"].error_mm < 6
+    # The camera only shows errors of the three joints that lift the hand and tip it.
+    truth = calibration(arm)
+    for name in list(truth.zeros)[1:4]:
+        scale = truth.us_per_deg[name]
+        assert abs(before.zeros[name] - truth.zeros[name]) == pytest.approx(abs(2 * scale), abs=1)
+        assert abs(saved.zeros[name] - truth.zeros[name]) < abs(2 * scale)
+    assert not any(arm.board.pulse(output) for output in range(6))
 
 
 def test_a_skill_gets_the_calibrated_camera(

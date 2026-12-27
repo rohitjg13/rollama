@@ -16,16 +16,16 @@ from ropaca.kinematics import Kinematics, plan
 from ropaca.protocol import Refused, Result
 from ropaca.robot import Robot
 from ropaca.runtime.controller import Controller
-from ropaca.runtime.run import HOLDS_ITSELF, connected, switch_on
+from ropaca.runtime.run import HOLDS_ITSELF, STANDS_BY_ITSELF, connected, switch_on
 from ropaca.safety import NO_REACTION, SafetyStop
 from ropaca.sim import Simulation
 from ropaca.types import TICK, Array, Backend, JointTargets, now
 
 SPEED = 0.25
 
-# Seconds that one press counts for. A key that is held down repeats itself faster than that, but
-# only after a pause, so one tap is a small nudge.
-HOLD = 0.15
+# Seconds that one press counts for. A key that is held down repeats itself faster than HOLD, but
+# only after a pause. A single tap counts for less, because exact places need small nudges.
+TAP, HOLD = 0.05, 0.15
 
 UP, DOWN, RIGHT, LEFT = "\x1b[A", "\x1b[B", "\x1b[C", "\x1b[D"
 
@@ -40,7 +40,8 @@ class Steering:
         self._fastest = robot.max_speed * SPEED * TICK * _ways(robot)
         self._brakes = robot.max_accel * TICK**2 / 2
         self._grip = SPEED * TICK / robot.profile.gripper.seconds_to_close
-        self._pressed = ("", -math.inf)
+        self._pressed = ("", -math.inf)  # and until when it counts
+        self._tapped = -math.inf
         self._before: JointTargets | None = None
 
     def begin(self) -> None:
@@ -50,7 +51,9 @@ class Steering:
     def press(self, key: str) -> None:
         """Called from the thread that reads the keyboard."""
         if key in (UP, DOWN, LEFT, RIGHT):
-            self._pressed = (key, self._clock())
+            before, self._tapped = self._tapped, self._clock()
+            held = key == self._pressed[0] and self._tapped - before <= HOLD
+            self._pressed = (key, self._tapped + (HOLD if held else TAP))
         elif key == "\t":
             self.joint = (self.joint + 1) % self._count
         elif key.isdecimal() and 1 <= int(key) <= self._count:
@@ -62,8 +65,8 @@ class Steering:
 
     def step(self, sent: JointTargets) -> JointTargets:
         """The next target, a little past the last one. Without a key, the arm slows down."""
-        key, when = self._pressed
-        if self._clock() - when > HOLD or self.over or self.home:
+        key, until = self._pressed
+        if self._clock() > until or self.over or self.home:
             key = ""
         wish = np.zeros(self._count)
         wish[self.joint] = {RIGHT: 1, LEFT: -1}.get(key, 0) * self._fastest[self.joint]
@@ -101,8 +104,9 @@ def control(
     else:
         backend = simulation = Simulation(robot, ())
         watching = show(simulation)
-    steering, line = Steering(robot), _Line()
-    typer.echo(_help(names, robot, config))
+    steering, line = Steering(robot), Line()
+    holds = real.still_holds(robot, config.port) if config else False
+    typer.echo(_help(names, robot, config, holds=holds))
     if config:
         real.ask_to_begin()
 
@@ -141,7 +145,8 @@ def control(
         ):
             switch_on(safety, stop, line.say)
             if config:
-                line.say(f"{HOLDS_ITSELF} Now the keys work.")
+                now_what = STANDS_BY_ITSELF if safety.read().estimated else HOLDS_ITSELF
+                line.say(f"{now_what} Now the keys work.")
             itself.set()
             with Controller(
                 safety,
@@ -160,7 +165,7 @@ def control(
         if str(error) != line.said:  # the safety layer has often said it already
             line.say(str(error))
         if config and NO_REACTION not in str(error):
-            line.say(real.LET_GO)
+            line.say(real.how_to_let_go(robot))
         ended = Result(success=False, code=error.code)
         raise typer.Exit(words.STOPPED if stop.is_set() else words.exit_code(ended)) from None
 
@@ -181,7 +186,7 @@ def _go_home(
     say("It is home.")
 
 
-class _Line:
+class Line:
     """One line at the bottom that changes, and messages that stay above it."""
 
     def __init__(self) -> None:
@@ -201,12 +206,12 @@ class _Line:
         sys.stdout.flush()
 
 
-def _help(names: list[str], robot: Robot, config: own.Config | None) -> str:
+def _help(names: list[str], robot: Robot, config: own.Config | None, *, holds: bool) -> str:
     where = f"on {config.port}. This one is real" if config else "simulated"
     joints = "\n".join(f"  {i + 1}            the {name}" for i, name in enumerate(names))
     note = "The keys only work while this window is in front."
     if config:
-        note = f"{real.stay(robot)}\nIf it moves the wrong way, let go of the key."
+        note = f"{real.stay(robot, holds=holds)}\nIf it moves the wrong way, let go of the key."
     return f"""
 Move the {robot.profile.display_name}, {where}. Choose a joint, and hold an arrow key to turn it.
 

@@ -12,6 +12,7 @@ import typer
 
 from ropaca import APP_NAME, own
 from ropaca.calibration import NotGoodEnough, touch
+from ropaca.calibration.touch import Mistaken
 from ropaca.cli import keys, words
 from ropaca.kinematics import Kinematics
 from ropaca.robot import Robot
@@ -25,6 +26,14 @@ FORGOTTEN = 0.6
 
 # Metres, with the long side first.
 PAPER = {"A4": (0.297, 0.210), "Letter": (0.2794, 0.2159)}
+# A small arm can't reach all corners of a whole sheet. This is how far away the sheet lies, and how
+# much of the arm's reach is easy to use.
+HAND_WIDTH, EASY = 0.12, 0.9
+FOLDED = (
+    "",
+    "Fold it in half, because the whole one is too large for this arm. ",
+    "Fold it in half twice, because the whole one is too large for this arm. ",
+)
 
 FILES = f"https://github.com/rohitjg13/{APP_NAME}/blob/main"
 BEFORE = f"""
@@ -72,7 +81,7 @@ def setup(name: str, robot: Robot, port: str | None) -> None:
         volts = fitting.begin()
         typer.echo(f"All {len(fitting.parts)} servos answer, and get {volts:.1f} V.")
         encoders = _measure(fitting)
-        encoders, errors = _touch_a_sheet(fitting, robot, encoders)
+        encoders, errors = _check_with_a_sheet(fitting, robot, encoders)
         ends = fitting.ends(encoders)
         save(fitting, encoders, ends)
     finally:
@@ -214,45 +223,67 @@ def _been_everywhere(part: Part) -> bool:
     return choose("Is that really as far as it goes?", ["yes", "no"]) == "yes"
 
 
-def _touch_a_sheet(
+def _check_with_a_sheet(
     fitting: Fitting, robot: Robot, encoders: Encoders
 ) -> tuple[Encoders, Iterable[float]]:
     """Its corners show whether all of that is right, and make it more exact."""
-    typer.echo(
-        "\nNow a check, for which you need an empty sheet of paper. Lay it in front of the arm, a "
-        "hand's\nwidth away, with a long side towards the arm. Tape it to the table."
-    )
+
+    def touch(corner: str) -> Array:
+        typer.echo(f"\nTouch {corner}, and hold still.")
+        watch(fitting, lambda: ["Then press Enter."])
+        return fitting.angles(encoders)
+
+    try:
+        found = touch_corners(robot, lay_a_sheet(robot), touch)
+    except Mistaken as error:
+        raise words.stop(f"\n{error}\nNothing was saved. Begin again.", words.HARDWARE) from None
+    return shifted(encoders, fitting, found.shift), found.errors_mm.values()
+
+
+def lay_a_sheet(robot: Robot) -> dict[str, tuple[float, float]]:
+    """Has someone lay an empty sheet of paper in front of the arm, and returns its corners."""
+    typer.echo("\nNow a check, for which you need an empty sheet of paper.")
     wide, deep = PAPER[choose("Which paper is it?", list(PAPER))]
+    folds, reach = 0, EASY * Kinematics(robot).furthest()
+    while math.hypot(HAND_WIDTH + deep, wide / 2) > reach and folds + 1 < len(FOLDED):
+        wide, deep, folds = deep, wide / 2, folds + 1
+    typer.echo(
+        f"\n{FOLDED[folds]}Lay it in front of the arm, a hand's width away,\nwith a long side "
+        "towards the arm. Tape it to the table."
+    )
     left, right = wide / 2, -wide / 2
-    corners = {
+    return {
         "the near left corner": (0.0, left),
         "the near right corner": (0.0, right),
         "the far right corner": (deep, right),
         "the far left corner": (deep, left),
     }
+
+
+def touch_corners(
+    robot: Robot, corners: Mapping[str, tuple[float, float]], touch_it: Callable[[str], Array]
+) -> touch.Touched:
+    """`touch_it` lets someone touch a corner, and returns the angles of the joints. Raises Mistaken
+    if one of the joints was measured the wrong way round."""
+    kinematics, touches = Kinematics(robot), dict[str, Array]()
     typer.echo(
         "\nKeep the gripper closed, and put its fingertips exactly on each corner. Left and right "
         "are as\nseen from behind the arm."
     )
-    kinematics, touches = Kinematics(robot), dict[str, Array]()
     again = list(corners)
     while True:
         for corner in again:
-            typer.echo(f"\nTouch {corner}, and hold still.")
-            watch(fitting, lambda: ["Then press Enter."])
-            touches[corner] = fitting.angles(encoders)
+            touches[corner] = touch_it(corner)
         try:
-            found = touch.fit(kinematics, touches, corners)
-            break
-        except touch.Mistaken as error:
-            typer.echo(f"\n{error}")
+            return touch.fit(kinematics, touches, corners)
+        except Mistaken as error:
             if error.joint is not None:
-                raise words.stop("Nothing was saved. Begin again.", words.HARDWARE) from None
+                raise
+            typer.echo(f"\n{error}")
             again = [error.letter] if error.letter else list(corners)
         except NotGoodEnough as error:
             typer.echo(f"\n{error}")
             again = list(corners)
-    return shifted(encoders, fitting, found.shift), found.errors_mm.values()
 
 
 def shifted(encoders: Encoders, fitting: Fitting, shift: Array) -> Encoders:

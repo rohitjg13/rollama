@@ -126,8 +126,8 @@ def arm(plugged_in: tuple[str, ServoArm]) -> ServoArm:
 def start() -> Iterator[Callable[..., Terminal]]:
     started: list[Terminal] = []
 
-    def start(*words: str) -> Terminal:
-        started.append(Terminal(*words))
+    def start(*words: str, first: str = "") -> Terminal:
+        started.append(Terminal(*words, first=first))
         return started[-1]
 
     yield start

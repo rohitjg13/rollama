@@ -38,7 +38,7 @@ def desk(monkeypatch: pytest.MonkeyPatch) -> Desk:
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
     monkeypatch.setattr(subprocess, "run", run)
     monkeypatch.setattr(
-        flashing, "_version", lambda port: desk.after if desk.commands else desk.before
+        flashing, "version", lambda port: desk.after if desk.commands else desk.before
     )
     monkeypatch.setattr(keys, "ask", lambda question: desk.answer)
     return desk

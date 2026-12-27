@@ -39,7 +39,7 @@ def flash(port: str | None, *, yes: bool) -> None:
     port = port or choose_port("board")
     new = _dotted(firmware.SHIPPED)
     typer.echo(BEFORE.format(port=port))
-    if old := _version(port):
+    if old := version(port):
         typer.echo(f"It has {APP_NAME}'s program already, version {old}. You would get {new}.")
     if not yes and keys.ask("Go on? [y/N]").strip().lower()[:1] != "y":
         raise words.stop("Nothing has changed.", words.STOPPED)
@@ -51,7 +51,7 @@ def flash(port: str | None, *, yes: bool) -> None:
             "button BOOT on the board while it tries.",
             words.HARDWARE,
         )
-    if _version(port) != new:
+    if version(port) != new:
         raise words.stop(
             "\nThe program is on the board, but it doesn't answer. Unplug the board, plug it in "
             f"again, and see whether `{APP_NAME} flash` finds it now.",
@@ -60,7 +60,7 @@ def flash(port: str | None, *, yes: bool) -> None:
     typer.echo(f"\nDone. The board answers, with version {new}.")
 
 
-def _version(port: str) -> str | None:
+def version(port: str) -> str | None:
     """Of our firmware on this board. None if something else is on it."""
     with contextlib.suppress(OSError), contextlib.closing(firmware.Link(port)) as link:
         return _dotted(link.meet().firmware)

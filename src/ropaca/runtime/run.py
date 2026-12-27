@@ -63,6 +63,11 @@ WARNING = 2.0
 # A limp arm has to be held until its motors do that. Then someone needs some seconds to let go.
 HOLDS_ITSELF = "The arm holds itself now. Let go of it, and step back."
 LETTING_GO = 3
+# One that can't say where it is may jump, so it leans on something soft instead.
+STANDS_BY_ITSELF = (
+    "The arm holds itself now. If it leans on something, pull that out from the side."
+)
+PULLING_OUT = 10
 
 
 @dataclass(frozen=True)
@@ -203,7 +208,10 @@ def perform(
             switch_on(safety, stop, tell)
             # Not written down, so that a replay can begin where the skill does.
             with moving(HOMING, lambda state, sent: None) as controller:
-                if limp:
+                if limp and controller.state.estimated:
+                    tell(f"{STANDS_BY_ITSELF} It moves in {PULLING_OUT} seconds.")
+                    controller.wait(PULLING_OUT)
+                elif limp:
                     tell(f"{HOLDS_ITSELF} It moves in {LETTING_GO} seconds.")
                     controller.wait(LETTING_GO)
                 session(controller).go_home(HOMEWARD)

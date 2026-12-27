@@ -16,7 +16,7 @@ from collections.abc import Callable
 # - It tells the test where it hangs.
 # - macOS refuses the usual speed for a port that isn't real.
 # - A busy computer may be late. How late is too late has tests of its own.
-# - Nobody has to get out of the way of a fake servo.
+# - Nobody has to get out of the way of a fake servo, or to pull a towel out from under it.
 PROGRAM = """
 import faulthandler, fcntl, signal, sys, termios
 faulthandler.register(signal.SIGUSR1)
@@ -29,7 +29,7 @@ from ropaca.firmware import link
 link.PATIENCE = 0.2
 from ropaca.runtime import controller, run
 controller.LATEST, controller.PATIENCE = 2, 10
-run.WARNING = 1.0
+run.WARNING, run.PULLING_OUT = 1.0, 1.0
 from ropaca.cli import main
 main()
 """
@@ -39,12 +39,13 @@ class Terminal:
     """A program in a terminal of its own. What it says is read all the time, or else it would have
     to wait before it can say more."""
 
-    def __init__(self, *words: str) -> None:
+    def __init__(self, *words: str, first: str = "") -> None:
+        """`first` is Python that runs before anything else."""
         import pty
 
         self.ours, theirs = pty.openpty()
         self.program = subprocess.Popen(
-            [sys.executable, "-c", PROGRAM, *words],
+            [sys.executable, "-c", first + PROGRAM, *words],
             stdin=theirs,
             stdout=theirs,
             stderr=theirs,
@@ -60,7 +61,10 @@ class Terminal:
         self._wait(lambda: text in self.shown, seconds)
 
     def type(self, keys: str) -> None:
-        os.write(self.ours, keys.encode())
+        try:
+            os.write(self.ours, keys.encode())
+        except OSError:
+            raise AssertionError(f"It has ended:\n{self.shown}") from None
 
     def ends(self, seconds: float = 30) -> int:
         self._wait(lambda: self.program.poll() is not None, seconds)

@@ -1,12 +1,15 @@
 """Finds out how a camera sees and where it stands, with a printed sheet that the arm touches.
 
-The arm's motors are off.
+Someone moves the arm by hand, with its motors off. An arm with hobby servos couldn't say then where
+it is, so it is on while it touches something, and only then.
 """
 
 import contextlib
 import math
 import threading
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 import typer
@@ -16,6 +19,7 @@ from ropaca import APP_NAME, cameras, own
 from ropaca.calibration import NotGoodEnough, camera, sheet, touch
 from ropaca.calibration.sheet import CHECK, POINTS, Paper, Seen
 from ropaca.cli import keys, words
+from ropaca.cli.homemade import WithKeys
 from ropaca.cli.page import Page
 from ropaca.cli.wizard import choose, save, shifted, watch
 from ropaca.kinematics import Kinematics
@@ -43,12 +47,22 @@ def print_sheet(paper: Paper) -> None:
 
 
 def calibrate(
-    role: str, robot: Robot, config: own.Config, before: own.Calibration, *, open_browser: bool
+    role: str,
+    robot: Robot,
+    config: own.Config,
+    before: own.Calibration,
+    stop: threading.Event,
+    *,
+    open_browser: bool,
 ) -> None:
-    """Raises OSError and ImportError with a sentence for the user."""
+    """Raises OSError, ValueError and ImportError with a sentence for the user. If the arm has hobby
+    servos, also Refused and SafetyStop."""
+    how = "move the arm by hand, with its motors off"
+    if robot.profile.controller.guesses:
+        how = "move the arm with the arrow keys. Its servos are only on while it touches the sheet"
     typer.echo(f"""
 This shows {APP_NAME} what the {role} camera sees and where it stands. It takes about ten minutes,
-and you move the arm by hand, with its motors off.
+and you {how}.
 
 You need the printed sheet: `{APP_NAME} calibrate --print a4` makes it. The camera has to stand
 still, straight ahead of the arm, and look back down at the table where the arm works. From now on,
@@ -64,7 +78,7 @@ neither the camera's stand nor the arm's base may be moved.
             old = before.cameras.get(role)
             lens = _lens_again(webcam, old) if old else None
             lens = lens or _look_at_the_sheet(webcam, page)
-            place, new = _where(webcam, lens, robot, config, before, page)
+            place, new = _where(webcam, lens, robot, config, before, page, stop)
         finally:
             webcam.close()
     # Any other camera was placed with the zero points of before.
@@ -197,6 +211,63 @@ def _collect(webcam: cameras.Webcam, page: Page, kept: list[Seen], wanted: int) 
     typer.echo("")
 
 
+class _Arm(Protocol):
+    """What touches the sheet."""
+
+    robot: Robot  # with its own limits
+
+    def touching(self) -> contextlib.AbstractContextManager[None]:
+        """Outside of this, someone can put the arm aside by hand."""
+
+    def touch(self) -> Array:
+        """Someone moves the arm and presses Enter. Returns the angles that its joints read."""
+
+    def zeros(self, shift: Array) -> list[int]:
+        """The zero points once the joints read this much more, in radians."""
+
+    def save(self, after: own.Calibration) -> None:
+        """If its servos have to know about that."""
+
+
+class _ByHand:
+    """An arm with smart servos."""
+
+    def __init__(self, robot: Robot, fitting: Fitting, encoders: Encoders) -> None:
+        self.robot, self._fitting, self._encoders = robot, fitting, encoders
+        typer.echo("Then hold the arm by its upper arm. If it is stiff, it goes limp now.")
+        keys.ask("Press Enter once you hold it.")
+        fitting.begin()
+
+    def touching(self) -> contextlib.AbstractContextManager[None]:
+        return contextlib.nullcontext()
+
+    def touch(self) -> Array:
+        watch(self._fitting, lambda: ["Then press Enter."])
+        return self._fitting.angles(self._encoders)
+
+    def zeros(self, shift: Array) -> list[int]:
+        return list(shifted(self._encoders, self._fitting, shift).zeros)
+
+    def save(self, after: own.Calibration) -> None:
+        robot, encoders = after.fit(self.robot)
+        assert isinstance(encoders, Encoders)  # noqa: S101 - as before
+        limits = [joint.limits_deg for joint in robot.profile.joints]
+        save(self._fitting, encoders, dict(zip(after.ends_deg, limits, strict=True)))
+
+
+@contextlib.contextmanager
+def _arm(robot: Robot, port: str, before: own.Calibration, stop: threading.Event) -> Iterator[_Arm]:
+    robot, encoders = before.fit(robot)
+    if not isinstance(encoders, Encoders):
+        yield WithKeys(robot, port, before, stop)
+        return
+    fitting = Fitting(robot, port)
+    try:
+        yield _ByHand(robot, fitting, encoders)
+    finally:
+        fitting.close()
+
+
 def _where(
     webcam: cameras.Webcam,
     lens: Lens,
@@ -204,30 +275,25 @@ def _where(
     config: own.Config,
     before: own.Calibration,
     page: Page,
+    stop: threading.Event,
 ) -> tuple[own.CameraPlace, own.Calibration]:
     """The camera's place, and the arm's calibration with better zero points."""
     typer.echo(
         "\nNow the place. Tape the sheet flat to the table, where the arm works and can reach all "
         "of it, and\nwhere the camera sees all of it."
     )
-    robot, encoders = before.fit(robot)
-    if not isinstance(encoders, Encoders):
-        raise ValueError(f"{APP_NAME} can't place the camera of an arm with hobby servos yet.")
-    kinematics, fitting = Kinematics(robot), Fitting(robot, config.port)
-    try:
-        typer.echo("Then hold the arm by its upper arm. If it is stiff, it goes limp now.")
-        keys.ask("Press Enter once you hold it.")
-        fitting.begin()
+    with _arm(robot, config.port, before, stop) as arm:
+        kinematics = Kinematics(arm.robot)
         typer.echo("\nTake the arm out of the camera's way.")
         while True:
             seen = _ask_for_a_place(webcam, lens, page, "Then press Enter.")
-            found = _touch_points(fitting, kinematics, encoders, [p for p in POINTS if p != CHECK])
+            with arm.touching():
+                found = _touch_points(arm, kinematics, [p for p in POINTS if p != CHECK])
             typer.echo("\nTake the arm out of the camera's way again.")
             again = _ask_for_a_place(webcam, lens, page, "Then press Enter.")
             if np.linalg.norm(seen.position - again.position) < 0.003:
                 break
             typer.echo("The sheet or the camera has moved meanwhile. Once more, please.")
-        better = shifted(encoders, fitting, found.shift)
         place = camera.in_base(lens, again, found)
 
         typer.echo(
@@ -242,9 +308,10 @@ def _where(
                 break
             except NotGoodEnough as error:
                 typer.echo(str(error))
-        typer.echo(f"\nNow touch point {CHECK} with the closed fingertips, and hold still.")
-        watch(fitting, lambda: ["Then press Enter."])
-        off = 1000 * math.dist(seen_at, kinematics.tool(fitting.angles(better)).position[:2])
+        with arm.touching():
+            typer.echo(f"\nNow touch point {CHECK} with the closed fingertips, and hold still.")
+            touched = kinematics.tool(arm.touch() + found.shift).position
+        off = 1000 * math.dist(seen_at, touched[:2])
         if off > TOO_FAR:
             raise words.stop(
                 f"The camera sees point {CHECK} {off:.0f} mm away from where the arm touched it. "
@@ -252,22 +319,8 @@ def _where(
                 "on the sheet, and begin again.",
                 words.HARDWARE,
             )
-        after = before.model_copy(
-            update={
-                "zeros": dict(zip(before.zeros, better.zeros, strict=True)),
-                # The arm stops at the same places as before, but these have other names now.
-                "ends_deg": {
-                    name: (round(low + more, 1), round(high + more, 1))
-                    for (name, (low, high)), more in zip(
-                        before.ends_deg.items(), np.degrees(found.shift).tolist(), strict=True
-                    )
-                },
-            }
-        )
-        limits = [joint.limits_deg for joint in after.fit(robot)[0].profile.joints]
-        save(fitting, better, dict(zip(after.ends_deg, limits, strict=True)))
-    finally:
-        fitting.close()
+        after = before.shifted(arm.zeros(found.shift), found.shift)
+        arm.save(after)
     return place.model_copy(update={"error_mm": max(0.1, round(off, 1))}), after
 
 
@@ -286,9 +339,7 @@ def _wait_and_show(webcam: cameras.Webcam, page: Page, question: str) -> None:
         keys.ask(question)
 
 
-def _touch_points(
-    fitting: Fitting, kinematics: Kinematics, encoders: Encoders, letters: list[str]
-) -> touch.Touched:
+def _touch_points(arm: _Arm, kinematics: Kinematics, letters: list[str]) -> touch.Touched:
     typer.echo(
         "\nKeep the gripper closed, and put its fingertips exactly on each point of the sheet."
     )
@@ -296,8 +347,7 @@ def _touch_points(
     while True:
         for letter in again:
             typer.echo(f"\nTouch point {letter}, and hold still.")
-            watch(fitting, lambda: ["Then press Enter."])
-            touches[letter] = fitting.angles(encoders)
+            touches[letter] = arm.touch()
         try:
             return touch.fit(kinematics, touches)
         except NotGoodEnough as error:

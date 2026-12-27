@@ -3,7 +3,7 @@
 import contextlib
 import sys
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -12,9 +12,10 @@ import typer
 
 from ropaca import APP_NAME, cameras, library, own, recorder
 from ropaca.cli import keys, words
+from ropaca.cli.wizard import choose
+from ropaca.firmware import let_go, servos_of
 from ropaca.firmware.link import Link
-from ropaca.firmware.messages import LET_GO as LET
-from ropaca.firmware.messages import Kind
+from ropaca.firmware.messages import Kind, Status
 from ropaca.matcher import Level, Trials
 from ropaca.protocol import SceneObject
 from ropaca.recorder import Run
@@ -24,6 +25,7 @@ from ropaca.runtime import run as runtime
 from ropaca.runtime.run import Options, Params
 from ropaca.safety import SafetyLayer
 from ropaca.schemas import FileError, Skill
+from ropaca.schemas.profile import PwmServo
 from ropaca.serial_bus.fitting import Fitting
 from ropaca.types import Backend, Camera
 
@@ -33,18 +35,33 @@ FIRST_SPEED = 0.25
 GO = "go"
 LIMP = "The arm is limp now. Lower it to the table."
 LET_GO = f"If the arm still holds its position, `{APP_NAME} stop --release` lets go of it."
+# Its board can't notice that, and goes on asking for the old positions.
+POWER_IS_BACK = (
+    "\nIf you switch its servos' power off, run that before you switch it on again. Or else all of "
+    "them jump\nback to where they were, at once."
+)
 STAY = (
     "Keep your hands and face away from it, and a switch for its power in reach. If it is limp, "
     'hold it up by\nthe upper arm with one hand, and type "go" with the other. Let go once '
     f"{APP_NAME} says that the arm holds itself."
 )
+SHOWN = f"`{APP_NAME} control --sim` shows it."
 # Nobody should hold an arm that may jump, so something soft has to do it.
 STAY_AWAY = (
     "Its servos can't say where they are. So put the arm into its home pose now, as exactly as you "
-    f"can:\n`{APP_NAME} control --sim` shows it. The servos switch on one after another, and each "
-    "one jumps to where\nit should be. If the arm doesn't stay up by itself, lean it on something "
-    "soft, such as a rolled towel. Keep\nyour hands and face away from it, and a switch for its "
-    "power in reach."
+    "can:\n{shown} If it doesn't stay up by itself, lean it on something soft,\nsuch as a rolled "
+    "towel. Then switch its servos' power on, and step back. They start one after another,\nand "
+    "each one jumps to where it should be. Keep your hands and face away from it, and a switch for "
+    "its\npower in reach."
+)
+IT_STAYS = (
+    "It holds itself, so nothing jumps now. Keep your hands and face away from it, and a switch "
+    "for its\npower in reach."
+)
+IT_FALLS = (
+    "\nWhen you press Enter, all servos are switched off. If they still hold the arm, it falls "
+    "down. So push\nsomething soft under it first, from the side and without touching it, and step "
+    "back."
 )
 
 
@@ -86,16 +103,18 @@ def run(
     stop: threading.Event,
 ) -> Run:
     """Say what is about to happen, ask, and do it."""
+    holds = still_holds(mine.robot, config.port)
     with looking(skill, config, mine) as eyes:
         speed = speed_for(skill, folder, mine)
-        say(about_to(skill, mine.robot, config, speed, level))
-        if level is Level.VERIFIED and speed == 1:
+        say(about_to(skill, mine.robot, config, speed, level, holds=holds))
+        in_place = holds or not mine.robot.profile.controller.guesses
+        if level is Level.VERIFIED and speed == 1 and in_place:
             need_a_person()
         else:
             ask_to_begin()
         say("")
         options = Options(speed=speed, calibration=mine.calibration)
-        return perform(arm, mine, folder, skill, params, options, eyes, say, stop, limp=True)
+        return perform(arm, mine, folder, skill, params, options, eyes, say, stop, limp=not holds)
 
 
 def perform(
@@ -168,6 +187,37 @@ def need_a_person() -> None:
         )
 
 
+def still_holds(robot: Robot, port: str) -> bool:
+    """Whether an arm with hobby servos holds itself since the last time. If not, it is limp for
+    sure after this, and someone can bring it to its home pose."""
+    if not robot.profile.controller.guesses:
+        return False
+    need_a_person()
+    try:
+        return not make_limp(port, servos_of(robot), unless_it_holds=True)
+    except (OSError, ValueError) as error:
+        raise words.stop(str(error), words.HARDWARE) from None
+    except KeyboardInterrupt:
+        raise words.stop("Nothing has moved.", words.STOPPED) from None
+
+
+def make_limp(port: str, servos: Sequence[PwmServo], *, unless_it_holds: bool = False) -> bool:
+    """Returns whether the arm is limp now. Raises OSError or ValueError."""
+    with contextlib.closing(Link(port)) as board:
+        board.meet()
+        on = Status.read(board.ask(Kind.GET_STATE)).on
+        if on and not any(on):
+            return True
+        # The board can't notice that its servos have lost their power. Someone who looks can.
+        question = "\nThe arm was left switched on the last time. Does it hold itself up now?"
+        if unless_it_holds and on and all(on) and choose(question, ["yes", "no"]) == "yes":
+            return False
+        typer.echo(IT_FALLS)
+        keys.ask("Press Enter.")
+        let_go(board, servos)
+    return True
+
+
 def stop(*, release: bool, yes: bool, config: own.Config | None, robot: Robot | None) -> None:
     """The arm stops first, before any question."""
     at_once = release and (yes or not sys.stdin.isatty())
@@ -176,12 +226,14 @@ def stop(*, release: bool, yes: bool, config: own.Config | None, robot: Robot | 
         typer.echo(f"Stopped {what}. {LIMP if at_once else 'The arm stands still.'}")
     elif not (release and config and robot):
         typer.echo(f"Nothing that {APP_NAME} started is moving an arm.")
-        if config:
-            typer.echo(LET_GO)
+        if config and robot:
+            typer.echo(how_to_let_go(robot))
     if not (release and config and robot) or (what and at_once):
         return
+    guesses = robot.profile.controller.guesses
     if not at_once:
-        typer.echo("The arm goes limp now, and drops what it holds. Hold it by the upper arm.")
+        limp = "The arm goes limp now, and drops what it holds. Hold it by the upper arm."
+        typer.echo(IT_FALLS if guesses else limp)
         keys.ask("Press Enter to let go of it.")
     if at_once or not _order("release"):  # the program that moved it may have ended by now
         # This has to work with a servo that is too hot, and with a wrong calibration. So it asks
@@ -189,7 +241,8 @@ def stop(*, release: bool, yes: bool, config: own.Config | None, robot: Robot | 
         try:
             _let_go(robot, config.port)
         except (OSError, ValueError) as error:
-            why = f"{error} Hold the arm, and switch off its power."
+            first = "Keep your hands away" if guesses else "Hold the arm"
+            why = f"{error} {first}, and switch off its power."
             raise words.stop(why, words.HARDWARE) from None
     typer.echo(LIMP)
 
@@ -198,15 +251,21 @@ def _let_go(robot: Robot, port: str) -> None:
     if robot.profile.controller.guesses:
         with contextlib.closing(Link(port)) as board:
             board.meet()
-            board.ask(Kind.STOP, LET)
+            let_go(board, servos_of(robot))
         return
-    with contextlib.closing(Fitting(robot, port)) as servos:
-        servos.let_go()
+    with contextlib.closing(Fitting(robot, port)) as fitting:
+        fitting.let_go()
 
 
-def stay(robot: Robot) -> str:
-    """What to do while the motors are switched on."""
-    return STAY_AWAY if robot.profile.controller.guesses else STAY
+def how_to_let_go(robot: Robot) -> str:
+    return LET_GO + POWER_IS_BACK if robot.profile.controller.guesses else LET_GO
+
+
+def stay(robot: Robot, *, holds: bool) -> str:
+    """What to do while the motors are switched on, or if it `holds` itself already."""
+    if not robot.profile.controller.guesses:
+        return STAY
+    return IT_STAYS if holds else STAY_AWAY.format(shown=SHOWN)
 
 
 def _order(what: remote.Order) -> str | None:
@@ -273,7 +332,9 @@ def looking(skill: Skill, config: own.Config, mine: Mine) -> Iterator[Mapping[st
             webcam.close()
 
 
-def about_to(skill: Skill, robot: Robot, config: own.Config, speed: float, level: Level) -> str:
+def about_to(
+    skill: Skill, robot: Robot, config: own.Config, speed: float, level: Level, *, holds: bool
+) -> str:
     name = robot.profile.display_name
     slow = "" if speed == 1 else ", until this version of the skill has worked once on this arm"
     if speed > min((run.speed for run in _here(skill, robot)[-1:]), default=speed):
@@ -290,7 +351,7 @@ def about_to(skill: Skill, robot: Robot, config: own.Config, speed: float, level
     often = "It often fails. " if level is Level.UNRELIABLE else ""
     lines += [
         f"{often}{known(skill, robot)} `{APP_NAME} run {skill.name} --sim` shows it in simulation.",
-        f"The arm goes to its home pose, and then the skill begins. {stay(robot)}",
+        f"The arm goes to its home pose, and then the skill begins. {stay(robot, holds=holds)}",
         f"The space bar and Ctrl+C stop it, and so does `{APP_NAME} stop` in another terminal.",
         "",
     ]

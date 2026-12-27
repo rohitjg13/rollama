@@ -83,6 +83,18 @@ def test_a_joint_turns_only_while_its_key_is_held(hand: Hand, sent: list[JointTa
     assert hand.told == []
 
 
+def test_a_tap_is_a_small_step(hand: Hand) -> None:
+    """Small enough to put the fingertips on the corner of a sheet of paper."""
+    for _ in range(3):
+        before = hand.joints
+        hand.steering.press(RIGHT)
+        hand.hold("", 0.3)  # until it has come to rest
+        assert 0.1 < hand.joints[0] - before[0] < 1.2
+    before = hand.joints
+    hand.hold(RIGHT, 0.1)  # the key repeats itself
+    assert hand.joints[0] - before[0] > 2
+
+
 def test_the_table_and_the_end_of_a_joint_end_nothing(hand: Hand) -> None:
     hand.steering.press("2")
     hand.hold(RIGHT, 20)

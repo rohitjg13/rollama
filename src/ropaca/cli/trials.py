@@ -33,6 +33,13 @@ PAINT = {
     "purple": (190, 90, 255),
 }
 
+CATCH = "The gripper opens now. Catch what it holds, and press Enter."
+DROPS = "The gripper opens now, and drops what it holds. Keep your hands away, and press Enter."
+STAYS_ON = (
+    "The arm stays switched on in between, because each start is one more jump. So reach in from "
+    "the side, only\nfor a moment, and never between the arm and the table. Keep your face away."
+)
+
 
 def test(
     arm: str,
@@ -49,10 +56,11 @@ def test(
 ) -> list[Run]:
     """`number` trials, with scenes from the seed `first` on. Stops early if `stop` is set."""
     began, robot = datetime.now(UTC), mine.robot
+    guesses, holds = robot.profile.controller.guesses, real.still_holds(robot, config.port)
     ended: list[Run] = []
     with real.looking(skill, config, mine) as eyes:
         speed = real.speed_for(skill, folder, mine)  # the same for all, whatever happens
-        say(real.about_to(skill, robot, config, speed, level))
+        say(real.about_to(skill, robot, config, speed, level, holds=holds))
         if speed < 1:
             say(
                 f"That goes for all {number} trials. To test it at full speed, run it once first: "
@@ -62,6 +70,8 @@ def test(
             f"There are {number} trials. Before each one, put things on the table exactly where it "
             "says.\nThen take your hands away before you press Enter."
         )
+        if guesses:
+            say(STAYS_ON)
         real.ask_to_begin()
         with contextlib.suppress(KeyboardInterrupt):  # at a question. Then `stop` is set too
             for seed in range(first, first + number):
@@ -72,7 +82,7 @@ def test(
                     objects = runtime.lay_out(robot, folder, skill, params, [seed], stop)[0]
                     # A pen stays in the hand.
                     if ended and any(thing.shape != "pen" for thing in objects):
-                        keys.ask("The gripper opens now. Catch what it holds, and press Enter.")
+                        keys.ask(DROPS if guesses else CATCH)
                         _open(mine, robot, say, stop)
                 except (Refused, WorkerFailed, SafetyStop) as error:
                     say(str(error))
@@ -90,7 +100,7 @@ def test(
                     say,
                     stop,
                     objects,
-                    limp=not ended,
+                    limp=not (ended or holds),
                 )
                 ended.append(run)
                 say(f"  Run {run.id}. {words.ending(run, told=True)}")

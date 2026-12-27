@@ -5,7 +5,7 @@ guess as long as they are off. docs/firmware.md describes the messages.
 """
 
 import math
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -66,10 +66,12 @@ class FirmwareArm:
         port: str,
         pulses: Pulses,
         *,
+        opening: float = 1.0,
         open_port: Callable[[str], Port] = lambda name: open_port(name, BAUD),
         clock: Callable[[], float] = now,
     ) -> None:
-        self._robot, self._name, self._clock = robot, port, clock
+        """`opening` is how far the gripper opens when it is switched on."""
+        self._robot, self._name, self._clock, self._opening = robot, port, clock, opening
         self._open_port = open_port
         self._parts = tuple(_parts(robot, pulses))
         self._link: Link | None = None
@@ -159,7 +161,7 @@ class FirmwareArm:
 
     def _guess(self) -> JointTargets:
         """Where the arm is while its servos are off: where someone was asked to put it."""
-        return JointTargets(self._robot.home, 1.0)
+        return JointTargets(self._robot.home, self._opening)
 
     def _pulses(self, targets: JointTargets) -> list[int]:
         values = (*targets.joints, targets.gripper)
@@ -170,6 +172,36 @@ class FirmwareArm:
         if len(status.on) != len(self._parts):
             raise OSError("The arm's board has started anew. Its power may have dipped.")
         return status
+
+
+def servos_of(robot: Robot) -> list[PwmServo]:
+    """Its hobby servos: those of the joints, and then the gripper's."""
+    actuators = [
+        *(joint.actuator for joint in robot.profile.joints),
+        robot.profile.gripper.actuator,
+    ]
+    return [servo for servo in actuators if isinstance(servo, PwmServo)]
+
+
+def let_go(board: Link, servos: Iterable[PwmServo]) -> None:
+    """No servo gets a pulse after this. Raises OSError or ValueError.
+
+    A board that has restarted doesn't know that its servo board may still be at work. Only new
+    settings end that, whatever they are.
+    """
+    board.ask(Kind.STOP, messages.LET_GO)
+    outputs = [
+        Output(*_place(servo), round(servo.pulse_us[0]), round(servo.pulse_us[1]), fastest=1)
+        for servo in servos
+    ]
+    board.ask(Kind.CONFIGURE, messages.configure(outputs))
+
+
+def _place(servo: PwmServo) -> tuple[bool, int]:
+    """Whether it is on a servo board, and its number there or its pin."""
+    number = servo.pin if servo.channel is None else servo.channel
+    assert number is not None  # noqa: S101 - the profile makes sure
+    return servo.channel is not None, number
 
 
 def _parts(robot: Robot, pulses: Pulses) -> Iterator[_Part]:
@@ -193,10 +225,7 @@ def _parts(robot: Robot, pulses: Pulses) -> Iterator[_Part]:
                 f"The {name} would need pulses from {low:.0f} to {high:.0f} microseconds, and its "
                 f"servo takes {least:g} to {most:g}. Run `{APP_NAME} setup` again."
             )
-        channel = actuator.channel is not None
-        number = actuator.channel if actuator.channel is not None else actuator.pin
-        assert number is not None  # noqa: S101 - as above
         fastest = min(math.ceil(speed * abs(scale) * SPARE), 0xFFFF)
         yield _Part(
-            name, zero, scale, Output(channel, number, math.ceil(low), math.floor(high), fastest)
+            name, zero, scale, Output(*_place(actuator), math.ceil(low), math.floor(high), fastest)
         )

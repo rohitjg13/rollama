@@ -176,7 +176,7 @@ def setup(
         str | None, typer.Option(help="Where the arm is plugged in, if that isn't found.")
     ] = None,
 ) -> None:
-    """Set up a real arm, step by step. Its motors stay off."""
+    """Set up a real arm, step by step. For a homemade one: --arm homemade"""
     from ropaca.cli import commands
 
     commands.setup(arm, port=port)
@@ -204,7 +204,7 @@ def calibrate(
         Paper | None, typer.Option("--print", help="Only make the sheet to print, for this paper.")
     ] = None,
 ) -> None:
-    """Show a real arm's camera where it stands. The motors stay off."""
+    """Show a real arm's camera where it stands."""
     from ropaca.cli import commands
 
     commands.calibrate(camera, sheet=sheet)

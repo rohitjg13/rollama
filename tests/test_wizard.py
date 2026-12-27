@@ -86,6 +86,7 @@ def test_an_arm_that_was_never_set_up(
         servo.save(OFFSET, b"\x00\x00")
     terminal = start("setup", "--port", port)
     person = Person(arm, terminal)
+    person.answer("Which one? [1/2]", "1")
     person.begin()
     terminal.until("All 6 servos answer, and get 12.1 V.")
     person.go_through_every_joint()
@@ -116,7 +117,7 @@ def test_mistakes_on_the_way(
 ) -> None:
     port, arm = plugged_in
     arm.servos.silent.add(3)
-    terminal = start("setup", "--port", port)
+    terminal = start("setup", "--arm", "so101", "--port", port)
     person = Person(arm, terminal)
     person.answer("Press Enter once all of that is done.")
     terminal.until("These servos don't answer: elbow flex (3). Is a cable loose?")

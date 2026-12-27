@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
 from typer.testing import CliRunner
@@ -18,6 +19,7 @@ from conftest import at_a_port
 from ropaca import library, own, recorder
 from ropaca.cli import app
 from ropaca.firmware import FirmwareArm, link
+from ropaca.firmware.messages import Kind, Phase, Status
 from ropaca.robot import Robot
 from ropaca.schemas import FileError
 from servos import SlowClock
@@ -68,6 +70,9 @@ def on(arm: BoardArm) -> list[bool]:
 
 def test_a_run_from_beginning_to_end(homemade: BoardArm, start: Callable[..., Terminal]) -> None:
     program = start("run", "wave", "--times", "1")
+    # The board has just started, so it can't know whether its servos are still on.
+    program.until("Press Enter.")
+    program.type("\n")
     program.until('Type "go"')
     assert "Its servos can't say where they are" in program.shown
     assert "at most 25% of what the arm may do" in program.shown
@@ -90,7 +95,11 @@ def test_a_run_from_beginning_to_end(homemade: BoardArm, start: Callable[..., Te
 
     # It still holds its position, so nothing can jump when the next program takes over.
     again = start("control")
+    again.until("Does it hold itself up now?")
+    again.type("yes\n")
     again.until('Type "go"')
+    assert "nothing jumps now" in again.shown
+    assert all(on(homemade))
     again.type("go\n")
     again.until("Now the keys work.")
     assert "comes next" not in again.shown
@@ -108,10 +117,39 @@ def test_a_run_from_beginning_to_end(homemade: BoardArm, start: Callable[..., Te
     assert not any(on(homemade))
 
 
+def test_the_servos_had_no_power_meanwhile(
+    homemade: BoardArm, start: Callable[..., Terminal]
+) -> None:
+    """The board doesn't notice that, and would bring all of them back to where they were."""
+    homemade.backend.connect()
+    homemade.backend.enable()
+    homemade.backend.disconnect()
+    program = start("control")
+    program.until("Does it hold itself up now?")
+    program.type("no\n")
+    program.until("Press Enter.")
+    assert all(on(homemade))
+    program.type("\n")
+    program.until('Type "go"')
+    assert "put the arm into its home pose now" in program.shown
+    assert not any(on(homemade))
+
+
+def test_a_board_that_has_restarted_lets_go_as_well(homemade: BoardArm) -> None:
+    """Its servo board may still be at work, and only new settings end that."""
+    released = CliRunner().invoke(app, ["stop", "--release", "--yes"])
+    assert released.exit_code == 0, released.output
+    status = Status.read(homemade.board.ask(Kind.GET_STATE).content)
+    assert status.phase is Phase.CONFIGURED
+    assert status.on == (False,) * 6
+
+
 def test_a_stop_while_the_servos_are_switched_on(
     homemade: BoardArm, start: Callable[..., Terminal]
 ) -> None:
     program = start("run", "wave")
+    program.until("Press Enter.")
+    program.type("\n")
     program.until('Type "go"')
     program.type("go\n")
     program.until("The elbow flex comes next.")
@@ -126,6 +164,23 @@ def test_the_doctor(homemade: BoardArm) -> None:
     assert done.exit_code == 0, done.output
     assert ", with firmware 0.4.0. Whether its 6 servos work, nobody can tell" in done.output
     assert not any(on(homemade))
+
+
+def test_better_zero_points_leave_the_ends_where_they_were(sketch: Robot) -> None:
+    """The person has seen that a joint gets there without hitting anything, and no further."""
+    before = calibration(BoardArm.like(sketch))
+    shift = np.radians([5.03, -4.96, 0.07, 3.3, -2.21])
+    zeros = [
+        round(zero - before.us_per_deg[joint] * more)
+        for (joint, zero), more in zip(before.zeros.items(), np.degrees(shift), strict=True)
+    ]
+    after = before.shifted(zeros, shift)
+    for joint, per_deg in before.us_per_deg.items():
+        was = sorted(before.zeros[joint] + per_deg * end for end in before.ends_deg[joint])
+        now = sorted(after.zeros[joint] + per_deg * end for end in after.ends_deg[joint])
+        assert now == pytest.approx(was, abs=2)
+        assert was[0] - 0.51 <= now[0]  # a zero point is a whole number
+        assert now[1] <= was[1] + 0.51
 
 
 def test_its_calibration(sketch: Robot) -> None:
