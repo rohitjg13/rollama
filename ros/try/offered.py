@@ -19,6 +19,7 @@ from rclpy.action import ActionClient
 from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
+from ropaca_ros_interfaces.action import RunSkill
 from sensor_msgs.msg import JointState
 from std_msgs.msg import String
 from trajectory_msgs.msg import JointTrajectoryPoint
@@ -39,6 +40,8 @@ class Program(Node):
         ):
             self.create_subscription(kind, topic, lambda it, to=topic: self.hear(to, it), how)
         self.arm = ActionClient(self, FollowJointTrajectory, "/ropaca_arm/follow_joint_trajectory")
+
+        self.skills = ActionClient(self, RunSkill, "/ropaca_arm/run_skill")
 
     def hear(self, topic, message):
         self.heard[topic] = message
@@ -75,6 +78,18 @@ class Program(Node):
         self.until(result.done)
         return result.result().result
 
+    def run(self, skill, params=""):
+        """The result, and what it said meanwhile."""
+        heard = []
+        sent = self.skills.send_goal_async(
+            RunSkill.Goal(skill=skill, params=params),
+            feedback_callback=lambda message: heard.append(message.feedback.text),
+        )
+        self.until(sent.done)
+        result = sent.result().get_result_async()
+        self.until(result.done, 60)
+        return result.result().result, heard
+
 
 def near(a, b, degrees=0.5):
     return max(abs(x - y) for x, y in zip(a, b, strict=True)) < degrees
@@ -110,6 +125,14 @@ def main():
         assert not near(stands, HOME, 3), stands
         assert not near(stands, there, 3), stands
         assert me.move((2.0, HOME)).error_code == Codes.SUCCESSFUL
+
+        done, heard = me.run("wave", '{"times": 1}')
+        assert done.success, done
+        assert done.message.startswith("In simulation: "), done
+        assert heard
+        assert me.run("wave", '{"often": 1}')[0].code == "wrong_params"
+        assert me.run("wave", "once")[0].code == "wrong_params"
+        assert me.run("juggle")[0].code == "wrong_skill"
 
         ropaca.send_signal(signal.SIGINT)
         assert ropaca.wait(20) == 0

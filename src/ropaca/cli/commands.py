@@ -621,7 +621,7 @@ def ros(arm: str | None, *, sim: bool, headless: bool, allow_moves: bool, speed:
         _live(not (headless or config), typer.echo) as show,
     ):
         try:
-            offering.offer(robot, config, stop, show, moves=allow_moves, speed=speed)
+            offering.offer(arm, robot, config, stop, show, moves=allow_moves, speed=speed)
         except (Refused, SafetyStop) as error:
             typer.echo(str(error), err=True)
             ended = Result(success=False, code=error.code)

@@ -2,6 +2,7 @@
 
 import contextlib
 import itertools
+import json
 import threading
 
 from control_msgs.action import FollowJointTrajectory
@@ -13,11 +14,13 @@ from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
+from ropaca_ros_interfaces.action import RunSkill
 from sensor_msgs.msg import JointState
 from std_msgs.msg import String
 
 NAME = "ropaca_arm"
 MOVES = f"/{NAME}/follow_joint_trajectory"
+SKILLS = f"/{NAME}/run_skill"
 SOON = 0.1  # seconds. A movement can't be planned for later than this
 
 ESTIMATED = "Its positions are only what its servos were told. They never say where they are."
@@ -39,14 +42,20 @@ class ShownArm(Node):
         self._urdf.publish(String(data=offer["urdf"]))
         self.create_timer(1.0, self._tell_health)
         if offer["moves"]:
-            self._server = ActionServer(
-                self,
-                FollowJointTrajectory,
-                MOVES,
-                self._follow,
-                callback_group=ReentrantCallbackGroup(),
-                cancel_callback=lambda goal: CancelResponse.ACCEPT,
-            )
+            self._servers = [
+                ActionServer(
+                    self,
+                    kind,
+                    name,
+                    carry_out,
+                    callback_group=ReentrantCallbackGroup(),
+                    cancel_callback=lambda goal: CancelResponse.ACCEPT,
+                )
+                for kind, name, carry_out in (
+                    (FollowJointTrajectory, MOVES, self._follow),
+                    (RunSkill, SKILLS, self._run),
+                )
+            ]
         known = ((ESTIMATED, offer["estimated"]), (SIMULATED, offer["simulated"]))
         self._what = [text for text, true in known if true]
         for text in self._what:
@@ -84,34 +93,58 @@ class ShownArm(Node):
         message.header.stamp = self.get_clock().now().to_msg()
         self._health.publish(message)
 
-    # --- Movements ---
+    def _order(self, goal, kind, tell=lambda text: None, **fields):
+        """Let ropaca do it, one thing at a time. Returns whether that worked, a code and why not.
 
-    def _follow(self, goal):
-        result = FollowJointTrajectory.Result()
-        success, result.error_code, result.error_string = self._move(goal)
+        Goals aren't rejected before they begin, because ROS then has no field for the reason."""
+        if not self._moving.acquire(blocking=False):
+            return False, "busy", "The arm is busy with something else."
+        try:
+            order = self._arm.order(kind, tell, **fields)
+            order.wait(lambda: goal.is_cancel_requested)
+        finally:
+            self._moving.release()
+        return order.success, order.code, order.why
+
+    def _finish(self, goal, success, text):
         if success:
             goal.succeed()
         elif goal.is_cancel_requested:
             goal.canceled()
         else:
             goal.abort()
-        self.get_logger().info(result.error_string or "ropaca has carried out a movement.")
-        return result
+        self.get_logger().info(text or "ropaca has carried out a movement.")
 
-    def _move(self, goal):
-        """Goals aren't rejected before they begin, because ROS then has no field for the reason."""
-        codes = FollowJointTrajectory.Result
-        if problem := self._problem(goal.request):
-            return False, *problem
-        if not self._moving.acquire(blocking=False):
-            return False, codes.INVALID_GOAL, "The arm is busy with another movement."
+    # --- Robot skills ---
+
+    def _run(self, goal):
+        def tell(text):
+            goal.publish_feedback(RunSkill.Feedback(text=text))
+
         try:
-            order = self._arm.order("follow", points=self._points(goal.request.trajectory))
-            order.wait(lambda: goal.is_cancel_requested)
-        finally:
-            self._moving.release()
-        code = codes.SUCCESSFUL if order.success else codes.INVALID_GOAL
-        return order.success, code, order.why
+            params = json.loads(goal.request.params or "{}")
+            if not isinstance(params, dict):
+                raise ValueError
+            done = self._order(goal, "run", tell, skill=goal.request.skill, params=params)
+        except ValueError:  # it isn't JSON, or has something in it that no option can be
+            why = "`params` has to be a JSON object with plain values, such as "
+            done = False, "wrong_params", why + '{"object": "red cube"}.'
+        success, code, message = done
+        self._finish(goal, success, f"{goal.request.skill}: {message}")
+        return RunSkill.Result(success=success, code=code, message=message)
+
+    # --- Movements ---
+
+    def _follow(self, goal):
+        codes, problem = FollowJointTrajectory.Result, self._problem(goal.request)
+        if problem:
+            success, (code, why) = False, problem
+        else:
+            points = self._points(goal.request.trajectory)
+            success, _, why = self._order(goal, "follow", points=points)
+            code = codes.SUCCESSFUL if success else codes.INVALID_GOAL
+        self._finish(goal, success, why)
+        return FollowJointTrajectory.Result(error_code=code, error_string=why)
 
     def _problem(self, goal):
         """What ropaca can't do, with its code, or None. It would be wrong to ignore any of it."""

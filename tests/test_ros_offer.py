@@ -16,6 +16,7 @@ from ropaca_ros.offering import Offering, Order
 from ropaca_ros.server import Server
 
 from boards import BoardArm
+from ropaca import recorder
 from ropaca.bridge import Point
 from ropaca.cli.offering import NOBODY_MEASURED, Trajectory, offer
 from ropaca.robot import Robot
@@ -63,6 +64,20 @@ class Watching:
         ]
         order: Order = self.arm.order("follow", points=asked)
         until = now() + cancel_after if cancel_after else math.inf
+        order.wait(lambda: now() > until)
+        return order
+
+    def run(
+        self,
+        name: str,
+        params: dict[str, Any],
+        heard: list[str] | None = None,
+        cancel_after: float = math.inf,
+    ) -> Order:
+        assert self.arm
+        tell = (lambda text: None) if heard is None else heard.append
+        order: Order = self.arm.order("run", tell, skill=name, params=params)
+        until = now() + cancel_after
         order.wait(lambda: now() > until)
         return order
 
@@ -129,6 +144,52 @@ def test_ros_moves_it(ros: Watching, start: Callable[..., Terminal]) -> None:
     assert program.ends() == 0, program.shown
 
 
+def test_ros_starts_robot_skills(ros: Watching, start: Callable[..., Terminal]) -> None:
+    program = start("ros", "--sim", "--headless", "--arm", "so101", "--allow-moves", "--speed", "1")
+    program.until("run_skill")
+    ros.until(lambda: ros.arm)
+    assert {"wave", "pick-cube"} <= {each["name"] for each in ros.offer["skills"]}
+    assert ros.move((1.5, [20.0, 0, 0, 90, 0])).success  # so that it has to go home first
+
+    heard: list[str] = []
+    order = ros.run("wave", {"times": 1}, heard)
+    assert (order.success, order.code) == (True, "")
+    assert order.why == "In simulation: It worked."
+    assert heard
+    assert recorder.load(1).simulated
+    assert np.ptp(ros.seen[-100:], axis=0).max() > 0.2  # ROS saw it wave
+
+    for name, params, code, why in (
+        ("wave", {"times": 1000}, "wrong_params", "The option times of wave is wrong."),
+        ("wave", {"often": 3}, "wrong_params", "wave has no option called often."),
+        (
+            "pick-cube",
+            {},
+            "wrong_params",
+            "option object of pick-cube is wrong. It is missing.",
+        ),
+        ("juggle", {}, "wrong_skill", "There is no skill called `juggle`"),
+    ):
+        order = ros.run(name, params)
+        assert (order.success, order.code) == (False, code)
+        assert why in order.why
+
+    order = ros.run("wave", {"times": 5}, cancel_after=3)
+    assert (order.code, order.why) == ("stopped_by_user", "ROS has cancelled it.")
+    assert ros.move((1, ros.place)).success  # and the arm is there for the next one
+    program.program.send_signal(signal.SIGINT)
+    assert program.ends() == 0, program.shown
+
+
+def test_an_arm_that_cannot_do_it(ros: Watching, start: Callable[..., Terminal]) -> None:
+    program = start("ros", "--sim", "--headless", "--arm", "koch", "--allow-moves")
+    program.until("run_skill")
+    ros.until(lambda: ros.arm)
+    order = ros.run("pick-cube", {"object": "red cube"})
+    assert order.code == "not_compatible"
+    assert "reach: can't work straight down beyond 23 cm (needs 30 cm)" in order.why
+
+
 def test_the_bridge_ends(home: Path, start: Callable[..., Terminal]) -> None:
     ros = Watching()
     with Server(lambda kind, say: Offering(ros, say), "jazzy", home) as server:
@@ -163,6 +224,9 @@ def test_an_arm_that_does_not_know_where_it_is(
     there = ros.place
     order = ros.move((1.5, [there[0] + 15, *there[1:]]))
     assert (order.success, order.why) == (True, NOBODY_MEASURED)
+    order = ros.run("wave", {"times": 1})  # nobody has ever seen it do that
+    assert order.code == "not_confirmed"
+    assert "Run `ropaca run wave` once" in order.why
     program.type(" ")
     assert program.ends() == 0, program.shown
 
@@ -170,7 +234,7 @@ def test_an_arm_that_does_not_know_where_it_is(
 def test_one_that_is_in_ros_already(sketch: Robot) -> None:
     robot = ArmInRos.like(sketch).robot
     with pytest.raises(ValueError, match="runs in ROS already"):
-        offer(robot, None, threading.Event(), nullcontext, moves=True, speed=1)
+        offer("an-arm", robot, None, threading.Event(), nullcontext, moves=True, speed=1)
 
 
 # --- The curve through the points -----------------------------------------------------------------

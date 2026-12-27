@@ -5,26 +5,52 @@ of it is rehearsed with the same code that would hold the arm back on the way.
 """
 
 import contextlib
-import itertools
 import math
 import queue
+import random
 import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import nullcontext
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
 import typer
 
-from ropaca import APP_NAME, bridge, folders, own, protocol, urdf
-from ropaca.bridge import Accepted, Cancel, Done, Ended, Follow, Offer, Point, State
-from ropaca.cli import keys, real
+from ropaca import APP_NAME, bridge, folders, library, matcher, own, protocol, recorder, urdf
+from ropaca.bridge import (
+    Accepted,
+    Cancel,
+    Done,
+    Ended,
+    Follow,
+    Offer,
+    OfferedSkill,
+    Point,
+    Progress,
+    RunSkill,
+    State,
+)
+from ropaca.cli import keys, real, words
+from ropaca.kinematics import Kinematics, plan
 from ropaca.protocol import Message, ProtocolError
 from ropaca.robot import PREFIX, Robot
 from ropaca.ros2 import LOOKING, Link
+from ropaca.runtime import run as runtime
 from ropaca.runtime.controller import Controller, Flag
-from ropaca.runtime.run import HOLDS_ITSELF, STANDS_BY_ITSELF, connected, switch_on
+from ropaca.runtime.run import (
+    HOLDS_ITSELF,
+    STANDS_BY_ITSELF,
+    Options,
+    Params,
+    connected,
+    switch_on,
+)
 from ropaca.safety import Obstacles, SafetyLayer, SafetyStop
 from ropaca.safety.steps import Steps
+from ropaca.schemas import FileError, Skill
 from ropaca.sim import Simulation
 from ropaca.types import TICK, Array, Backend, JointTargets, RobotState, now
 
@@ -34,7 +60,8 @@ START = 0.1
 
 ONLY_WATCH = f"ROS can only watch it. `{APP_NAME} ros --allow-moves` lets it move the arm as well."
 MOVES = (
-    f"Programs in ROS can move it now: /{APP_NAME}_arm/follow_joint_trajectory\n"
+    f"Programs in ROS can move it now, through /{APP_NAME}_arm/follow_joint_trajectory\n"
+    f"and /{APP_NAME}_arm/run_skill. "
     "ROS has no login, so that is everything in the same ROS network. "
     f"{APP_NAME} checks each movement before it begins, and refuses those that aren't safe."
 )
@@ -86,40 +113,58 @@ class _Ros:
     def __init__(self, link: Link, robot: Robot) -> None:
         self._link, self._robot = link, robot
         self._speaking = threading.Lock()
-        self.orders: queue.SimpleQueue[Follow] = queue.SimpleQueue()
+        self.orders: queue.SimpleQueue[Follow | RunSkill] = queue.SimpleQueue()
         self.gone = threading.Event()
         self.latest: RobotState | None = None
         self.number = 0  # of the order that the arm carries out
         self._cancelled: set[int] = set()
+        self._threads = [
+            threading.Thread(target=each, daemon=True) for each in (self._listen, self._report)
+        ]
 
     @property
     def cancelled(self) -> bool:
         return self.number in self._cancelled
 
-    @contextlib.contextmanager
-    def connected(self) -> Iterator[None]:
+    def begin(self) -> None:
+        """The arm is on offer from now on."""
         self._link.settimeout(None)
-        threads = [
-            threading.Thread(target=each, daemon=True) for each in (self._listen, self._report)
-        ]
-        for thread in threads:
+        for thread in self._threads:
             thread.start()
-        try:
-            yield
-        finally:
-            self.gone.set()
-            self._link.close()
-            for thread in threads:
+
+    def close(self) -> None:
+        self.gone.set()
+        self._link.close()
+        for thread in self._threads:
+            if thread.is_alive():
                 thread.join(1)
+
+    def over(self, until: Flag) -> bool:
+        """Whether this is over for good, and not only the last order."""
+        self.number = 0
+        return until.is_set()
+
+    def see(self, state: RobotState) -> None:
+        self.latest = state
 
     def tell(self, message: Message) -> None:
         with self._speaking, contextlib.suppress(OSError):  # `_listen` notices that as well
             self._link.tell(message)
 
+    def refuse(self, code: str, why: str) -> None:
+        typer.echo(f"Refused what ROS wanted. {why}")
+        self.tell(bridge.Refused(number=self.number, code=code, why=why))
+        self.number = 0
+
+    def end(self, success: bool, code: str, why: str) -> None:
+        why = "ROS has cancelled it." if self.cancelled else why
+        self.tell(Ended(number=self.number, success=success, code=code, why=why))
+        self.number = 0
+
     def _listen(self) -> None:
         with contextlib.suppress(OSError, ProtocolError):
             while message := self._link.listen():
-                if isinstance(message, Follow):
+                if isinstance(message, Follow | RunSkill):
                     self.orders.put(message)
                 elif isinstance(message, Cancel):
                     self._cancelled.add(message.number)
@@ -144,7 +189,32 @@ class _Until(Flag):
         return self._stop.is_set() or self._ros.gone.is_set() or self._ros.cancelled
 
 
+class _Seen:
+    """A backend that also tells ROS where its arm is, whoever reads that."""
+
+    def __init__(self, backend: Backend | None, see: Callable[[RobotState], None]) -> None:
+        self._backend, self._see = backend, see
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._backend, name)
+
+    def read(self) -> RobotState:
+        state: RobotState = self.__getattr__("read")()
+        self._see(state)
+        return state
+
+
+@dataclass
+class _Job:
+    """A robot skill that ROS wants, after all checks."""
+
+    folder: Path
+    skill: Skill
+    params: Params
+
+
 def offer(
+    arm: str,
     robot: Robot,
     config: own.Config | None,
     stop: threading.Event,
@@ -156,22 +226,19 @@ def offer(
     """`config` is None for a simulated arm. Raises OSError or ValueError, with a sentence."""
     if real.is_in_ros(robot):
         raise ValueError("This arm runs in ROS already, so everything there can use it.")
-    backend: Backend
-    watching: contextlib.AbstractContextManager[object] = contextlib.nullcontext()
-    if config:
-        mine = real.mine(robot, config)
-        robot, backend = mine.robot, mine.backend
+    mine = real.mine(robot, config) if config else None
+    if mine:
+        robot = mine.robot
         if robot.profile.controller.guesses and not moves:
             raise ValueError(
                 "The servos of this arm don't say where they are, so there is nothing to watch. "
                 f"`{APP_NAME} ros --allow-moves` lets ROS move it."
             )
-    else:
-        backend = simulation = Simulation(robot, ())
-        watching = show(simulation)
-
     link = Link()
-    try:
+    ros = _Ros(link, robot)
+    until, on_offer = _Until(stop, ros), False
+    space = keys.pressed(lambda key: stop.set() if key == " " else None)
+    with contextlib.closing(ros):
         description = urdf.write(robot, folders.data() / "ros" / robot.profile.model, speed)
         if config and moves:
             holds = real.still_holds(robot, config.port)
@@ -179,106 +246,166 @@ def offer(
             typer.echo(f"Speed: at most {speed:.0%} of what the arm may do.")
             typer.echo(f"{MOVES}\n{real.stay(robot, holds=holds)}")
             real.ask_to_begin()
-        with (
-            keys.pressed(lambda key: stop.set() if key == " " else None),
-            watching,
-            connected(backend, robot, speed, typer.echo) as safety,
-            real.reachable(f"{APP_NAME} ros", safety, stop)
-            if config and moves
-            else contextlib.nullcontext(),
-        ):
-            if moves:
-                switch_on(safety, stop, typer.echo)
-            if config and moves:
-                held = STANDS_BY_ITSELF if safety.read().estimated else HOLDS_ITSELF
-                typer.echo(held)
-            link.ask(
-                Done,
-                lambda number: Offer(
-                    number=number,
-                    name=robot.profile.display_name,
-                    urdf=description,
-                    joints=tuple(joint.name for joint in robot.profile.joints),
-                    gripper=robot.gripper.removeprefix(PREFIX),
-                    estimated=robot.profile.controller.guesses and bool(config),
-                    simulated=not config,
-                    moves=moves,
-                    skills=(),
-                ),
-                LOOKING,
-            )
-            ros = _Ros(link, robot)
-            typer.echo(
-                f"\n{robot.profile.display_name} is in ROS 2 {link.ros.capitalize()} now. "
-                f"{MOVES if moves else ONLY_WATCH}\nCtrl+C ends this."
-            )
-            with ros.connected():
-                if moves:
-                    _obey(safety, robot, ros, speed, stop, live=bool(config))
-                    safety.stop()
-                else:
-                    _watch(safety, ros, stop)
-                lost = ros.gone.is_set() and not stop.is_set()
-    finally:
-        link.close()
+        with space:
+            while True:
+                with _holding(robot, mine, ros, show, speed, reach=moves, stop=stop) as safety:
+                    if moves:
+                        switch_on(safety, stop, typer.echo)
+                    if not on_offer:
+                        if mine and moves:
+                            known = safety.read().estimated
+                            typer.echo(STANDS_BY_ITSELF if known else HOLDS_ITSELF)
+                        _put_on_offer(link, robot, description, moves, simulated=not mine)
+                        ros.begin()
+                        on_offer = True
+                    job = None
+                    if moves:
+                        job = _obey(safety, robot, mine, ros, speed, until)
+                        safety.stop()
+                    else:
+                        _watch(safety, until)
+                if job is None:
+                    break
+                _run(arm, robot, mine, config, job, ros, speed, until, show)
+        lost = ros.gone.is_set() and not stop.is_set()
     if lost:
         raise OSError("The bridge to ROS has ended, so the arm has stopped.")
 
 
-def _watch(safety: SafetyLayer, ros: _Ros, stop: Flag) -> None:
-    while not (stop.is_set() or ros.gone.wait(TICK)):
-        ros.latest = safety.read()
+@contextlib.contextmanager
+def _holding(
+    robot: Robot,
+    mine: real.Mine | None,
+    ros: _Ros,
+    show: Callable[[Simulation], contextlib.AbstractContextManager[object]],
+    speed: float,
+    *,
+    reach: bool,
+    stop: threading.Event,
+) -> Iterator[SafetyLayer]:
+    """The arm itself, between two robot skills. Those connect to it on their own."""
+    simulation = None if mine else Simulation(robot, ())
+    backend = mine.backend if mine else simulation
+    with (
+        _seen(simulation, ros, show) if simulation else nullcontext(),
+        connected(cast(Backend, _Seen(backend, ros.see)), robot, speed, typer.echo) as safety,
+        # A simulated arm must not take the place of a real one that someone may have to stop.
+        real.reachable(f"{APP_NAME} ros", safety, stop) if mine and reach else nullcontext(),
+    ):
+        yield safety
 
 
-def _obey(
-    safety: SafetyLayer, robot: Robot, ros: _Ros, speed: float, stop: Flag, *, live: bool
-) -> None:
-    """Hold still, and carry out one order after the other."""
-    steps, due = Steps(Obstacles(robot), speed), now()
+@contextlib.contextmanager
+def _seen(
+    simulation: Simulation,
+    ros: _Ros,
+    show: Callable[[Simulation], contextlib.AbstractContextManager[object]],
+) -> Iterator[None]:
+    """A simulation is as fast as the computer allows, and ROS isn't. So it gets the pace of a real
+    arm, and ROS hears where it is."""
+    with show(simulation):
+        others, due = simulation.after_tick, now()
 
-    def tick(state: RobotState, sent: JointTargets) -> None:
-        nonlocal due
-        ros.latest = state
-        if not live:  # a simulation is as fast as the computer allows, and ROS isn't
+        def tick() -> None:
+            nonlocal due
+            others()
+            ros.see(simulation.read())
             due = max(due + TICK, now())
             time.sleep(max(0.0, due - now()))
 
-    until = _Until(stop, ros)
-    while not (stop.is_set() or ros.gone.is_set()):
-        order: Follow | None = None
+        simulation.after_tick = tick
+        ros.see(simulation.read())
+        yield
+
+
+def _put_on_offer(
+    link: Link, robot: Robot, description: str, moves: bool, *, simulated: bool
+) -> None:
+    link.ask(
+        Done,
+        lambda number: Offer(
+            number=number,
+            name=robot.profile.display_name,
+            urdf=description,
+            joints=tuple(joint.name for joint in robot.profile.joints),
+            gripper=robot.gripper.removeprefix(PREFIX),
+            estimated=robot.profile.controller.guesses and not simulated,
+            simulated=simulated,
+            moves=moves,
+            skills=tuple(_skills()) if moves else (),
+        ),
+        LOOKING,
+    )
+    typer.echo(
+        f"\n{robot.profile.display_name} is in ROS 2 {link.ros.capitalize()} now. "
+        f"{MOVES if moves else ONLY_WATCH}\nCtrl+C ends this."
+    )
+
+
+def _skills() -> Iterator[OfferedSkill]:
+    for name in library.skills():
+        with contextlib.suppress(FileError):  # whoever wants to run that one hears what is wrong
+            skill = library.skill(name)[1]
+            yield OfferedSkill(name=name, description=skill.description)
+
+
+def _watch(safety: SafetyLayer, until: Flag) -> None:
+    while not until.is_set():
+        safety.read()
+        time.sleep(TICK)
+
+
+def _obey(
+    safety: SafetyLayer,
+    robot: Robot,
+    mine: real.Mine | None,
+    ros: _Ros,
+    speed: float,
+    until: Flag,
+) -> _Job | None:
+    """Hold still, and carry out one movement after the other. Returns when ROS wants a robot skill,
+    or None if this is over."""
+    steps = Steps(Obstacles(robot), speed)
+    while not ros.over(until):
         # After a stop, a new one, because the old one is over for good.
-        with Controller(safety, live=live, limit=math.inf, stop=until, on_tick=tick) as controller:
+        with Controller(
+            safety,
+            live=mine is not None,
+            limit=math.inf,
+            stop=until,
+            on_tick=lambda state, sent: None,
+        ) as controller:
             try:
                 while True:
                     controller.steer(lambda sent: sent, ros.orders.empty)
                     order = ros.orders.get()
                     ros.number = order.number
-                    _follow(order, controller, steps, ros)
-                    order = None
+                    if isinstance(order, Follow):
+                        _follow(order, controller, steps, ros)
+                    elif job := _check(order, robot, mine, ros):
+                        if not mine:  # a simulated run begins at home. A real one goes there itself
+                            _go_home(controller, robot, speed)
+                        return job
             except (protocol.Refused, SafetyStop) as error:
-                why = "ROS has cancelled it." if ros.cancelled else str(error)
-                if order:
-                    ros.tell(Ended(number=order.number, success=False, code=error.code, why=why))
+                if ros.number:
+                    ros.end(False, error.code, str(error))
                 if isinstance(error, SafetyStop):
                     raise
-            ros.number = 0
+    return None
 
 
 def _follow(order: Follow, controller: Controller, steps: Steps, ros: _Ros) -> None:
     asked, count = len(order.points[0].joints), len(controller.sent.joints)
     if asked != count:
-        why: str | None = f"It is for {asked} joints, and this arm has {count}."
-    else:
-        trajectory = Trajectory(order.points, controller.sent.joints)
-        why = _why_not(trajectory, steps, controller.sent)
-    if why:
-        typer.echo(f"Refused a movement from ROS. {why}")
-        ros.tell(bridge.Refused(number=order.number, code="collision_risk", why=why))
+        ros.refuse("collision_risk", f"It is for {asked} joints, and this arm has {count}.")
+        return
+    trajectory = Trajectory(order.points, controller.sent.joints)
+    if why := _why_not(trajectory, steps, controller.sent):
+        ros.refuse("collision_risk", why)
         return
     ros.tell(Accepted(number=order.number))
     controller.follow(trajectory)
-    why = NOBODY_MEASURED if controller.state.estimated else ""
-    ros.tell(Ended(number=order.number, success=True, code="", why=why))
+    ros.end(True, "", NOBODY_MEASURED if controller.state.estimated else "")
 
 
 def _why_not(trajectory: Trajectory, steps: Steps, sent: JointTargets) -> str | None:
@@ -286,9 +413,112 @@ def _why_not(trajectory: Trajectory, steps: Steps, sent: JointTargets) -> str | 
     if (off := np.abs(trajectory.off).max()) > START:
         return f"It begins {math.degrees(off):.0f} degrees away from where the arm is."
     steps.start(sent.joints, sent.gripper)
-    for tick in itertools.count(1):
+    for tick in range(1, math.ceil(trajectory.duration / TICK) + 3):
         if why := steps.take(trajectory.at(tick * TICK), sent.gripper):
             return f"{min(tick * TICK, trajectory.duration):.1f} seconds after it begins: {why}"
-        if tick * TICK > trajectory.duration + 2 * TICK:
-            return None
     return None
+
+
+# --- Robot skills -----------------------------------------------------------------------------
+
+
+def _check(order: RunSkill, robot: Robot, mine: real.Mine | None, ros: _Ros) -> _Job | None:
+    """The same checks as in `ropaca run`, before anything moves. If one fails, ROS hears why."""
+    try:
+        folder, skill = library.skill(order.skill)
+        checks = matcher.compare(skill, runtime.planner_for(robot, skill))
+    except (library.NotFound, FileError) as error:
+        ros.refuse("wrong_skill", str(error))
+        return None
+    params = {key: order.params.get(key, option.default) for key, option in skill.params.items()}
+    if unknown := order.params.keys() - params.keys():
+        ros.refuse("wrong_params", f"{skill.name} has no option called {min(unknown)}.")
+        return None
+    for key, option in skill.params.items():
+        value = params[key]
+        wrong = option.check(value) if value is not None or option.required else None
+        if wrong:
+            missing = "It is missing." if value is None else wrong
+            ros.refuse("wrong_params", f"The option {key} of {skill.name} is wrong. {missing}")
+            return None
+    if bad := [check for check in checks if not check.ok]:
+        reasons = "; ".join(f"{check.name}: {check.text}" for check in bad)
+        ros.refuse("not_compatible", f"This arm can't do {skill.name}. {reasons}.")
+        return None
+    if not mine and not skill.simulation.supported:
+        ros.refuse("not_compatible", f"{skill.name} can't be simulated. It needs a real arm.")
+        return None
+    if mine and real.speed_for(skill, folder, mine) < 1:
+        ros.refuse(
+            "not_confirmed",
+            f"This version of {skill.name} has never worked on this arm, so a person has to be "
+            f"there the first time. Run `{APP_NAME} run {skill.name}` once.",
+        )
+        return None
+    ros.tell(Accepted(number=order.number))
+    return _Job(folder, skill, {key: value for key, value in params.items() if value is not None})
+
+
+def _go_home(controller: Controller, robot: Robot, speed: float) -> None:
+    motion = plan(Kinematics(robot), [controller.sent.joints, robot.home], speed)
+    controller.follow(motion)  # if something is in the way, this ends it with the reason
+
+
+def _run(
+    arm: str,
+    robot: Robot,
+    mine: real.Mine | None,
+    config: own.Config | None,
+    job: _Job,
+    ros: _Ros,
+    speed: float,
+    until: Flag,
+    show: Callable[[Simulation], contextlib.AbstractContextManager[object]],
+) -> None:
+    def tell(text: str) -> None:
+        typer.echo(f"  {text}")
+        ros.tell(Progress(number=ros.number, text=text))
+
+    typer.echo(f"\n{job.skill.name}, for ROS:")
+    if mine and config:
+        try:
+            with real.looking(job.skill, config, mine) as eyes:
+                ended = runtime.perform(
+                    arm,
+                    robot,
+                    job.folder,
+                    job.skill,
+                    job.params,
+                    Options(speed=speed, calibration=mine.calibration, simulated=mine.simulated),
+                    cast(Backend, _Seen(mine.backend, ros.see)),
+                    eyes,
+                    say=tell,
+                    stop=until,
+                )
+        except typer.Exit:  # the reason is in this terminal already
+            ros.end(False, "hardware_fault", f"Its camera isn't ready. `{APP_NAME} ros` says why.")
+            return
+    else:
+        ended = runtime.simulate(
+            arm,
+            robot,
+            job.folder,
+            job.skill,
+            job.params,
+            Options(seed=random.randrange(1_000_000), speed=speed),  # noqa: S311
+            say=tell,
+            show=lambda simulation: _seen(simulation, ros, show),
+            stop=until,
+        )
+    recorder.tidy()
+    typer.echo(words.ending(ended))
+    result = ended.result or protocol.Result(success=False, message="It never ended.")
+    code: str = result.code or ""
+    notes = [result.message or "It worked."]
+    if result.success is None:  # nobody can answer a question inside a ROS action
+        code, notes = "unknown", [*notes, "The arm can't tell whether it worked, so please look."]
+    if ended.simulated:
+        notes.insert(0, "In simulation:")
+    if ended.estimated:
+        notes.append(NOBODY_MEASURED)
+    ros.end(result.success is True, code, " ".join(notes))

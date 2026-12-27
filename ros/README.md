@@ -1,8 +1,7 @@
 # ropaca's bridge to ROS 2
 
 ropaca can move an arm that runs in ROS, and programs in ROS can move an arm that belongs to ropaca. Both are tested with real ROS
-programs, but with motors that are only played or simulated. **All of it is untested on hardware.** Robot skills can't be started from
-ROS yet.
+programs, MoveIt among them, but with motors that are only played or simulated. **All of it is untested on hardware.**
 
 ## Use your ROS arm with ropaca
 
@@ -51,6 +50,7 @@ Add `--sim` for a simulated arm. This appears in ROS until you press Ctrl+C:
 | `/joint_states` | Where its joints and its gripper are, 50 times a second |
 | `/diagnostics` | Whether these positions are measured, or only what the servos were told, and whether ropaca only simulates the arm |
 | `/ropaca_arm/follow_joint_trajectory` | Only with `--allow-moves`: the action that MoveIt and others use to move an arm |
+| `/ropaca_arm/run_skill` | Only with `--allow-moves`: runs one of ropaca's robot skills |
 
 - **ROS has no login.** With `--allow-moves`, every program in the same ROS network can move the arm, also from other computers if your
   network lets them. It is off unless you ask for it.
@@ -62,6 +62,28 @@ Add `--sim` for a simulated arm. This appears in ROS until you press Ctrl+C:
 - ropaca doesn't check tolerances. A goal that asks for some is refused, and so is one that is supposed to begin later.
 - The gripper is in `/joint_states`, but ROS can't move it yet.
 - Only one arm at a time fits into a ROS network, because both would use the same names.
+
+### Start a robot skill
+
+```bash
+ros2 action send_goal --feedback /ropaca_arm/run_skill ropaca_ros_interfaces/action/RunSkill \
+  "{skill: pick-cube, params: '{\"object\": \"red cube\"}'}"
+```
+
+ropaca makes the same checks as `ropaca run`. If something is wrong, `code` says what, for programs, and `message` for people. Nobody can answer
+a question in the middle of a ROS action. So on a real arm, ropaca refuses a robot skill that has never worked there, and tells you the
+command to run it yourself once. The arm does one thing at a time: a robot skill, or a movement from ROS.
+
+### Move it with MoveIt
+
+Give the URDF to MoveIt's Setup Assistant (`~/.local/share/ropaca/ros/`, a folder for each arm). For the controller, enter the name `ropaca_arm`, the type
+`FollowJointTrajectory` and the action `follow_joint_trajectory`. [try/moveit.py](try/moveit.py) has all of these settings in one place, for an arm of any
+shape, and our tests move a homemade arm with it.
+
+MoveIt doesn't know your table. It can plan a movement that goes through it, and then ropaca refuses that one. If you add the table to MoveIt's
+scene, it plans around it.
+
+### See it in RViz
 
 RViz also needs to know where each link is. ROS's own program for that works with the URDF that ropaca has written:
 
@@ -82,7 +104,8 @@ packages:
 - `ropaca_ros_interfaces`, the action `RunSkill`
 
 Both are for ROS 2 Jazzy and Lyrical, and CI builds and tests them in the official containers. `try/start.sh` starts the arm that they are
-tested with, and then `ROPACA_ROS=1 uv run pytest tests/test_ros_live.py` moves it. `try/offered.py` tests the other direction.
+tested with, and then `ROPACA_ROS=1 uv run pytest tests/test_ros_live.py` moves it. `try/offered.py` and `try/moveit.py` test the other
+direction.
 
 ## Who calls whom
 
