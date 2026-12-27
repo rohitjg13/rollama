@@ -120,14 +120,16 @@ class Ros:
         raise Refused("no_such_file", why)
 
     def others(self, controllers):
-        """Nodes that publish commands for these controllers."""
-        me, found = self._node.get_fully_qualified_name(), set()
+        """Nodes that publish commands for these controllers, or have a client for their actions.
+        Such a client always listens to the action's feedback."""
+        there = []
         for name in controllers:
-            for each in self._node.get_publishers_info_by_topic(_topic(name)):
-                node = each.node_namespace.rstrip("/") + "/" + each.node_name
-                if node != me:
-                    found.add(node)
-        return sorted(found)
+            there += self._node.get_publishers_info_by_topic(_topic(name))
+            for action in ("follow_joint_trajectory", "gripper_cmd"):
+                feedback = f"/{name}/{action}/_action/feedback"
+                there += self._node.get_subscriptions_info_by_topic(feedback)
+        nodes = {f"{each.node_namespace.rstrip('/')}/{each.node_name}" for each in there}
+        return sorted(nodes - {self._node.get_fully_qualified_name()})
 
     # --- The arm ---
 

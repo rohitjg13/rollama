@@ -394,6 +394,8 @@ class SafetyLayer:
             raise self._fail(
                 "hardware_fault", f"It says that {' and '.join(state.problems)}. {CHECK}"
             )
+        for note in state.notes:
+            self._say(note)
         joints = np.array(state.joints, dtype=float)
         load = None if state.load is None else np.array(state.load, dtype=float)
         numbers = [state.time, state.gripper, *joints, *(() if load is None else load)]

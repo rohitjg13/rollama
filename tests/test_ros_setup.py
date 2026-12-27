@@ -112,10 +112,12 @@ def test_an_arm_that_ros_only_simulates_never_counts_as_real(
 ) -> None:
     ros.simulated = True
     assert set_up(start).ends() == 0
+    ros.others_there = ["/move_group"]
     program = start("run", "wave", "--times", "1")
     program.until('Type "go"')
     assert "ROS only simulates it" in program.shown
     assert "This one is real" not in program.shown
+    assert "can move this arm too: /move_group" in program.shown  # before anyone says go
     program.type("go\n")
     assert program.ends(60) == 0, program.shown
     assert recorder.load(1).simulated

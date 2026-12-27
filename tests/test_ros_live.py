@@ -15,7 +15,7 @@ import pytest
 
 from ropaca import library, recorder
 from ropaca.robot import Robot
-from ropaca.ros2 import RosArm
+from ropaca.ros2 import RosArm, warning
 from ropaca.safety import SafetyLayer
 from ropaca.types import TICK, Array, JointTargets, now
 from rosarm import ArmInRos
@@ -99,6 +99,16 @@ def test_it_stands_still_if_ropaca_dies(robot: Robot) -> None:
         assert after.read().joints == pytest.approx(rests, abs=1e-6)
     finally:
         after.disconnect()
+
+
+def test_others_that_can_move_it(robot: Robot) -> None:
+    """ros/try/other.py has a client for one controller's action, and publishes for the other."""
+    arm = RosArm(robot)
+    arm.connect()
+    try:
+        assert arm.read().notes == (warning(["/some_planner", "/some_slider"]),)
+    finally:
+        arm.disconnect()
 
 
 def test_a_stop_and_going_on(layer: SafetyLayer, robot: Robot) -> None:

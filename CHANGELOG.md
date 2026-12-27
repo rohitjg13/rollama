@@ -6,7 +6,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 - Arms that run in ROS 2, with a [bridge](ros/README.md) that you start next to them. ropaca itself still doesn't need ROS. `ropaca setup
   --arm ros2` reads the arm's description, and asks for what ROS doesn't know. Tested with ROS's own controllers in Jazzy and Lyrical,
-  but **untested on hardware**. Robot skills that have to see don't work with such an arm yet.
+  but **untested on hardware**. Robot skills that have to see don't work with such an arm yet. ropaca warns you about other programs in
+  ROS that can move the arm too.
 - While you set up a homemade arm, the number of a joint appears as soon as the keys work.
 
 ## 0.4.0, 27 December 2026

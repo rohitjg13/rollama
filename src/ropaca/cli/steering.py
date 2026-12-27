@@ -108,6 +108,8 @@ def control(
     holds = real.still_holds(robot, config.port) if config else False
     what = f"on {config.port}. {mine.what}" if config else "simulated"
     typer.echo(_help(names, robot, what, real.stay(robot, holds=holds) if config else ""))
+    for note in mine.notes if config else ():
+        typer.echo(note)
     if config:
         real.ask_to_begin()
 

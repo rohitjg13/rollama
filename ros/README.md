@@ -27,7 +27,8 @@ ropaca run wave
 
 - ropaca moves the arm within the limits of its URDF, and slower if you say so. Nothing moves before you have typed `go`.
 - If ropaca or the bridge dies, the arm brakes and holds still.
-- **Any other program in the same ROS network can move the arm too**, and ropaca can't prevent that.
+- **Any other program in the same ROS network can move the arm too**, and ropaca can't prevent that. It warns you about those that it
+  finds, before the arm moves and also if one joins later.
 - ropaca can't switch the motors off. Have the arm's emergency stop in reach.
 - Robot skills that have to see don't work with a ROS arm yet, because `ropaca calibrate` can't use one.
 - Meshes in a `.dae` file only work if they are just for looks. For collisions, MuJoCo needs STL or OBJ.
@@ -69,7 +70,7 @@ First, both say `hello`, with the version of this format (now 1). ropaca's has t
 | `move` | The next step. See below | none |
 | `stop` | Send nothing new to the arm | `done`, once the arm stands still |
 
-`robot` also says whether the arm is `simulated`, as far as the bridge can tell. `others` names the other nodes that can move the same arm. ropaca can't keep them from it, so it warns.
+`robot` also says whether the arm is `simulated`, as far as the bridge can tell. `others` names the other nodes that can move the same arm, because they publish commands for it or have a client for its action. ropaca can't keep them from it, so it warns.
 
 **A `move` always ends at rest.** ropaca sends one in every tick, 50 times a second. Its `path` has postures that are one `tick` apart. The
 first is where the arm should be right now, the second is the next step, and the others are how it brakes if nothing follows. If ropaca

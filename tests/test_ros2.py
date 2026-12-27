@@ -49,6 +49,20 @@ def go(layer: SafetyLayer, arm: ArmInRos, ticks: int, late: Array | None = None)
         layer.read()
 
 
+def test_others_that_can_move_it(arm: ArmInRos) -> None:
+    said: list[str] = []
+    layer = SafetyLayer(arm.backend, arm.robot, on_event=said.append)
+    arm.ros.others_there = ["/move_group"]
+    layer.connect()
+    layer.enable()
+    go(layer, arm, 70)
+    assert [text for text in said if "in ROS" in text] == [ros2.warning(["/move_group"])]
+    assert "/move_group. ropaca can't prevent that" in said[0]
+    arm.ros.others_there = ["/move_group", "/slider"]  # it comes while the arm moves
+    layer.read()
+    assert said[-1] == ros2.warning(["/move_group", "/slider"])
+
+
 def test_the_arm_brakes_by_itself_if_nothing_more_comes(arm: ArmInRos) -> None:
     layer = ready(arm)
     go(layer, arm, 30)

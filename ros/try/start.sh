@@ -12,6 +12,7 @@ program() { echo "$(ros2 pkg prefix "$1")/lib/$1/$2"; }
 "$(program robot_state_publisher robot_state_publisher)" --ros-args --params-file "$params" &
 "$(program controller_manager ros2_control_node)" --ros-args --params-file controllers.yaml &
 ros2 run controller_manager spawner joint_state_broadcaster arm hand --param-file controllers.yaml
+python3 other.py & # another program that could move the arm
 python3 -m ropaca_ros.node &
 echo "The arm is ready."
 wait

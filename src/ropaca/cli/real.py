@@ -83,6 +83,7 @@ class Mine:
     calibration: str  # a fingerprint
     cameras: Mapping[str, own.CameraPlace]
     simulated: bool = False  # not by ropaca, but in ROS
+    notes: tuple[str, ...] = ()  # what to know before it moves
 
     @property
     def what(self) -> str:
@@ -98,14 +99,23 @@ def mine(robot: Robot, config: own.Config) -> Mine:
                 words.HARDWARE,
             )
         robot, backend = calibration.backend(robot, config.port)
-        simulated = isinstance(backend, RosArm) and backend.is_simulated()
+        simulated, notes = _ask_ros(backend) if isinstance(backend, RosArm) else (False, ())
     except FileError as error:
         raise words.stop(str(error), words.WRONG_USAGE) from None
     except (OSError, ValueError) as error:
         raise words.stop(str(error), words.HARDWARE) from None
     text = calibration.model_dump_json().encode()
     fingerprint = sha256(text).hexdigest()[:12]
-    return Mine(robot, backend, fingerprint, calibration.cameras, simulated)
+    return Mine(robot, backend, fingerprint, calibration.cameras, simulated, notes)
+
+
+def _ask_ros(arm: RosArm) -> tuple[bool, tuple[str, ...]]:
+    """Whether ROS only simulates it, and what to know before it moves. Raises OSError or
+    ValueError."""
+    try:
+        return arm.connect().simulated, arm.read().notes
+    finally:
+        arm.disconnect()
 
 
 def run(
@@ -379,7 +389,7 @@ def about_to(
     ]
     if skill.setup:
         lines.append(f"  First   {skill.setup.text}")
-    lines.append("")
+    lines += ["", *mine.notes]
     often = "It often fails. " if level is Level.UNRELIABLE else ""
     lines += [
         f"{often}{known(skill, robot)} `{APP_NAME} run {skill.name} --sim` shows it in simulation.",

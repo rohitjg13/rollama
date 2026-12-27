@@ -65,7 +65,7 @@ class Driving:
         self._check(controllers, message["gripper_controller"], [message["gripper"]], GRIPPERS)
         if self._arm:
             raise Refused("in_use", "ropaca has chosen its arm already.")
-        if not self._taken.acquire(blocking=False):
+        if not self._taken.acquire(timeout=1):  # one that has just ended may need a moment
             raise Refused("in_use", "Another program of ropaca is using this arm.")
         names = message["controller"], message["gripper_controller"]
         kinds = {name: controllers[name]["type"] for name in names}

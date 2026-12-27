@@ -86,14 +86,16 @@ def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
             text = f"all {count} answer, with {volts:.1f} V and at most {degrees} °C"
         else:
             text = f"{info.description}. Whether its {count} servos work, nobody can tell"
-        problems = backend.read().problems
+        state = backend.read()
     except (OSError, ValueError) as error:
         yield Check("servos", False, str(error))
         return
     finally:
         backend.disconnect()
     yield Check("servos", True, text)
-    for problem in problems:
+    for note in state.notes:
+        yield Check("servos", True, note)
+    for problem in state.problems:
         yield Check("servos", False, f"{problem}. {CARE}")
 
 

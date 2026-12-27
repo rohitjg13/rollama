@@ -8,7 +8,7 @@ import contextlib
 import json
 import math
 import socket
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Protocol
 
 import numpy as np
@@ -39,6 +39,15 @@ BRAKING = 6.0
 STALE = 0.15
 
 START = f"In a terminal where ROS works, start it with `ros2 run {APP_NAME}_ros bridge`."
+
+
+def warning(others: Sequence[str]) -> str:
+    """About nodes that can move the arm too. They never pass ropaca's safety layer."""
+    names = ", ".join(others)
+    return (
+        f"Something else in ROS can move this arm too: {names}. {APP_NAME} can't prevent that, and "
+        "doesn't check what it does. End it if you don't need it."
+    )
 
 
 class Connection(Protocol):
@@ -160,14 +169,6 @@ class RosArm:
             closed, opened = (gripper.closed_mm or 0) / 1000, (gripper.open_mm or 0) / 1000
         self._closed, self._width = closed, opened - closed
 
-    def is_simulated(self) -> bool:
-        """Whether ROS says that no motors are behind this arm. Raises OSError or ValueError."""
-        link = Link(self._dial)
-        try:
-            return link.ask(bridge.Robot, lambda number: Look(number=number), LOOKING).simulated
-        finally:
-            link.close()
-
     # --- Backend ---
 
     def connect(self) -> RobotInfo:
@@ -194,7 +195,8 @@ class RosArm:
         opening = (here.gripper - self._closed) / self._width
         # A reading may be a little old. The arm's clock has gone on meanwhile.
         time = here.time + here.age
-        return RobotState(time, np.array(here.joints), opening, problems=problems)
+        notes = (warning(here.others),) if here.others else ()
+        return RobotState(time, np.array(here.joints), opening, problems=problems, notes=notes)
 
     def write(self, targets: JointTargets) -> None:
         if not self._on:

@@ -22,7 +22,7 @@ from ropaca.cli.wizard import FILES, choose
 from ropaca.draft import AXES, CantUse, Draft, Fingers, Known, Tip
 from ropaca.kinematics import Kinematics
 from ropaca.robot import Robot
-from ropaca.ros2 import LOOKING, Link
+from ropaca.ros2 import LOOKING, Link, warning
 from ropaca.safety.obstacles import Obstacles
 from ropaca.schemas import FileError
 
@@ -93,6 +93,8 @@ def setup() -> None:
             LOOKING,
         )
         here = link.ask(Here, lambda number: Where(number=number))
+        if here.others:
+            typer.echo(f"\n{warning(here.others)}")
         typer.echo("\nReading the arm's model from ROS.")
         home = dict(zip(joints, here.joints, strict=True))
         try:

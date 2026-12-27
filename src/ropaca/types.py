@@ -54,6 +54,8 @@ class RobotState:
     load: Array | None = None
     # Faults the hardware reports, in plain language, such as "the elbow servo is too hot".
     problems: tuple[str, ...] = ()
+    # Whole sentences that people should read, although the arm may go on.
+    notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
