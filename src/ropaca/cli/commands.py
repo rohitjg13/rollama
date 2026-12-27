@@ -844,10 +844,10 @@ def _stoppable(
         yield stop
     finally:
         keys.stopped = nobody
+        if stop.is_set():  # only the last words are left, and the key may still be held down
+            before[0] = signal.SIG_IGN  # Ctrl+C
         for each, handler in zip(signals, before, strict=True):
             signal.signal(each, handler)
-        if stop.is_set():  # only the last words are left, and the key may still be held down
-            signal.signal(signal.SIGINT, signal.SIG_IGN)
 
 
 @contextlib.contextmanager
