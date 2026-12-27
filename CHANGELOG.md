@@ -2,7 +2,10 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.4.0, 27 December 2026
+
+Homemade arms, and an easier way to write robot skills. Real arms of every kind are still **untested on hardware**. All results so
+far are simulated.
 
 - `ropaca skill new my-skill` makes a folder with a robot skill that already runs, for you to change. With `--from
   pick-cube` it begins as a copy of that one.
