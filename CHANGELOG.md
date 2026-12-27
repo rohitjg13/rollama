@@ -2,7 +2,9 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.4.5, 28 December 2026
+
+Programs in ROS 2 can use your ropaca arm, and arms in ROS can use a webcam.
 
 - `ropaca ros` shows your arm to programs in ROS 2. With `--allow-moves`, they can also move it, through the same action that MoveIt uses. ropaca
   checks each movement before it begins, and says why it refuses one.
@@ -12,6 +14,7 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ropaca setup --arm ros2` tells you if the arm stands right at the end of a joint. Before, it couldn't begin from there later.
 - All of this is tested with ROS programs in Jazzy and Lyrical, and with MoveIt moving a homemade arm, but only in simulation. It is
   **untested on hardware**. See [the guide](ros/README.md).
+- Holding Ctrl+C down no longer ends in a long error message now and then.
 
 ## 0.4.1, 27 December 2026
 

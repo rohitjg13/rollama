@@ -1176,7 +1176,7 @@ wheels = [
 
 [[package]]
 name = "ropaca"
-version = "0.4.1"
+version = "0.4.5"
 source = { editable = "." }
 dependencies = [
     { name = "mujoco" },
