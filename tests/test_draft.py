@@ -13,7 +13,7 @@ from ropaca.kinematics import Kinematics
 from ropaca.robot import Robot
 
 TRIED = runpy.run_path(str(Path(__file__).parents[1] / "ros/try/arm.py"))
-PLAIN: str = TRIED["urdf"]("mock_components/GenericSystem")
+PLAIN: str = TRIED["urdf"]("mock_components/GenericSystem").replace(" />", "/>")
 JOINTS = ["roll", "wrist", "waist", "elbow", "shoulder"]  # ROS has an order of its own
 HOME = {"waist": 0.0, "shoulder": 0.0, "elbow": 0.0, "wrist": np.pi / 2, "roll": 0.0}
 
@@ -58,6 +58,14 @@ def test_it_comes_out_like_the_one_that_was_made_by_hand(tmp_path: Path, sketch:
     # The second finger follows the first.
     opened = robot.qpos(robot.home, 1)
     assert sorted(opened)[-3:] == pytest.approx([0.032, 0.032, np.pi / 2])
+
+
+def test_an_arm_that_stands_at_the_end_of_a_joint() -> None:
+    """ropaca keeps away from there, so it couldn't begin at home."""
+    with pytest.raises(
+        CantUse, match=r"wrist is right at its end\..* from -99\.4 to 119\.4 degrees"
+    ):
+        Draft(PLAIN, JOINTS, "left_finger", HOME | {"wrist": np.radians(120)}, nothing)
 
 
 def test_what_ropaca_does_not_move_stays_where_it_is(tmp_path: Path) -> None:

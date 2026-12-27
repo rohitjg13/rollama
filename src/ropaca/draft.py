@@ -18,7 +18,7 @@ import mujoco
 import numpy as np
 import yaml
 
-from ropaca import frames, urdf
+from ropaca import APP_NAME, frames, urdf
 from ropaca.robot import Robot
 from ropaca.types import Array
 
@@ -119,6 +119,13 @@ class Draft:
             raise CantUse(
                 f"MuJoCo can't build this arm from its URDF. {' '.join(str(error).split())}"
             ) from None
+        for name in self.joints:
+            low, high = self._ends(name)
+            if not low <= round(math.degrees(home[name]), 2) <= high:
+                raise CantUse(
+                    f"In this home pose, {name} is right at its end. {APP_NAME} only uses it from "
+                    f"{low:g} to {high:g} degrees. Turn it back a little, and begin again."
+                )
 
     # --- Reading ------------------------------------------------------------------------------
 
@@ -377,23 +384,26 @@ class Draft:
         }
 
     def _joint(self, name: str, known: Known) -> dict[str, Any]:
-        """If it can turn more than once, at most half a turn from home: nobody knows about the
-        cables."""
-        home = math.degrees(self.home[name])
-        joint = self.model.joint(name)
-        low, high = np.degrees(joint.range) if joint.limited[0] else (-math.inf, math.inf)
-        low, high = low + SPARE, high - SPARE
-        if high - low > 360:
-            low, high = max(low, home - 180), min(high, home + 180)
+        low, high = self._ends(name)
         top = math.degrees(self.speeds[name]) or math.inf
         return {
             "name": name,
-            "limits_deg": [math.ceil(10 * low) / 10, math.floor(10 * high) / 10],
-            "home_deg": round(home, 2),
+            "limits_deg": [low, high],
+            "home_deg": round(math.degrees(self.home[name]), 2),
             "max_speed_dps": round(min(known.speed_dps, top, 720), 1),
             "max_accel_dps2": known.accel_dps2,
             "feedback": "position",
         }
+
+    def _ends(self, name: str) -> tuple[float, float]:
+        """If it can turn more than once, at most half a turn from home: nobody knows about the
+        cables."""
+        home, joint = math.degrees(self.home[name]), self.model.joint(name)
+        low, high = np.degrees(joint.range) if joint.limited[0] else (-math.inf, math.inf)
+        low, high = low + SPARE, high - SPARE
+        if high - low > 360:
+            low, high = max(low, home - 180), min(high, home + 180)
+        return math.ceil(10 * low) / 10, math.floor(10 * high) / 10
 
     def _base(self, known: Known) -> dict[str, list[float]]:
         """ropaca's origin is on the table under the first axis, and the hand is in front of it."""
