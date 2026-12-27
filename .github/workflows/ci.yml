@@ -143,7 +143,8 @@ jobs:
             "ros-$ROS_DISTRO-joint-trajectory-controller" "ros-$ROS_DISTRO-joint-state-broadcaster" \
             "ros-$ROS_DISTRO-parallel-gripper-controller" "ros-$ROS_DISTRO-robot-state-publisher" \
             "ros-$ROS_DISTRO-moveit-ros-move-group" "ros-$ROS_DISTRO-moveit-planners-ompl" \
-            "ros-$ROS_DISTRO-moveit-simple-controller-manager"
+            "ros-$ROS_DISTRO-moveit-simple-controller-manager" \
+            "ros-$ROS_DISTRO-joint-state-topic-hardware-interface" libegl1 libgl1-mesa-dri
       - name: ropaca moves an arm in ROS, whose motors are only played
         env:
           ROPACA_HOME: /tmp/ropaca
@@ -164,3 +165,14 @@ jobs:
           python3 try/offered.py $ropaca ../tests/arms/sketch
           env -u PYTHONPATH ../.venv/bin/python try/draw.py /tmp/tin-man
           python3 try/moveit.py $ropaca /tmp/tin-man
+      - name: ropaca picks up a cube with an arm that it only knows from ROS
+        env:
+          ROPACA_HOME: /tmp/ropaca-picks
+          ROS_DOMAIN_ID: "3"
+          MUJOCO_GL: egl
+          LP_NUM_THREADS: "1" # drawing pictures must not hold up the controllers
+        run: |
+          source install/setup.bash
+          try/start.sh /tmp/tin-man > /tmp/ros.log 2>&1 &
+          for _ in $(seq 60); do [ -f "$ROPACA_HOME/bridge.json" ] && break; sleep 1; done
+          env -u PYTHONPATH ../.venv/bin/python try/pick.py /tmp/tin-man || { cat /tmp/ros.log; exit 1; }

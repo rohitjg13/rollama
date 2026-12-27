@@ -26,6 +26,7 @@ from ropaca.types import (
     RobotState,
     StopMode,
     ignore,
+    now,
 )
 
 # Seconds. An answer takes less than a millisecond, unless the computer is busy.
@@ -155,9 +156,15 @@ class Link:
 class RosArm:
     """A backend."""
 
-    def __init__(self, robot: Robot, *, dial: Callable[[], tuple[Connection, str]] = dial) -> None:
+    def __init__(
+        self,
+        robot: Robot,
+        *,
+        dial: Callable[[], tuple[Connection, str]] = dial,
+        clock: Callable[[], float] = now,
+    ) -> None:
         controller, gripper = robot.profile.controller, robot.profile.gripper
-        self._robot, self._dial = robot, dial
+        self._robot, self._dial, self._clock = robot, dial, clock
         self._link: Link | None = None
         self._on = False
         self._step = 0
@@ -199,10 +206,11 @@ class RosArm:
         if here.age > STALE:
             problems = (f"ROS hasn't said for {here.age:.1f} seconds where the arm is",)
         opening = (here.gripper - self._closed) / self._width
-        # A reading may be a little old. The arm's clock has gone on meanwhile.
-        time = here.time + here.age
         notes = (warning(here.others),) if here.others else ()
-        return RobotState(time, np.array(here.joints), opening, problems=problems, notes=notes)
+        # Not ROS's time, because a webcam's pictures have this one.
+        return RobotState(
+            self._clock(), np.array(here.joints), opening, problems=problems, notes=notes
+        )
 
     def write(self, targets: JointTargets) -> None:
         if not self._on:

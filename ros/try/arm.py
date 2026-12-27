@@ -1,8 +1,16 @@
-"""The URDF of the arm that the bridge is tested with. It is the one in tests/arms/sketch, but its
-joints are moved by ros2_control. `python3 arm.py PLUGIN` prints it, with this plugin as motors."""
+"""Two arms that the bridge is tested with, and their motors in ros2_control.
 
+    python3 arm.py PLUGIN FOLDER [ARM]
+
+This writes what ROS needs to start one into FOLDER. ARM is a folder from `draw.py`. Without it, the
+arm is the one in tests/arms/sketch. PLUGIN plays the motors.
+"""
+
+import json
 import math
 import sys
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
 
 # Each joint with its kind, where it is on the link before it, its axis, how far it goes and where
 # it begins, and the shape of the link that it moves.
@@ -33,12 +41,12 @@ JOINTS = {
 
 def urdf(plugin):
     foot = f'<link name="world"/><link name="foot">{_shape("cylinder 0.045 0.04 0 0 0.02")}</link>'
-    links, control, parent = [foot], [], "foot"
+    links, parent = [foot], "foot"
     links.append(
         '<joint name="stands" type="fixed"><parent link="world"/><child link="foot"/>'
         '<origin xyz="0 0.03 0.01"/></joint>'
     )
-    for name, (kind, place, axis, ends, start, shape) in JOINTS.items():
+    for name, (kind, place, axis, ends, _, shape) in JOINTS.items():
         turns = kind == "revolute"
         low, high = (math.radians(end) if turns else end for end in ends)
         follows = '<mimic joint="left_finger"/>' if name == "right_finger" else ""
@@ -48,18 +56,54 @@ def urdf(plugin):
             f'<axis xyz="{axis}"/><limit lower="{low:.6f}" upper="{high:.6f}" velocity="3" '
             f'effort="10"/>{follows}</joint>'
         )
-        if not follows:
-            control.append(
-                f'<joint name="{name}"><command_interface name="position"/><state_interface '
-                f'name="position"><param name="initial_value">{math.radians(start):.6f}</param>'
-                "</state_interface></joint>"
-            )
         if turns:
             parent = f"{name}_link"
-    return (
-        f'<robot name="sketch">{"".join(links)}<ros2_control name="motors" type="system"><hardware>'
-        f"<plugin>{plugin}</plugin></hardware>{''.join(control)}</ros2_control></robot>"
-    )
+    starts = {name: math.radians(start) for name, (*_, start, _) in JOINTS.items()}
+    return with_motors(f'<robot name="sketch">{"".join(links)}</robot>', plugin, starts)
+
+
+def with_motors(text, plugin, starts):
+    """One for each joint that doesn't follow another. `starts` says where they begin."""
+    robot = ElementTree.fromstring(text)  # noqa: S314 - we have just written it
+    control = ElementTree.SubElement(robot, "ros2_control", name="motors", type="system")
+    hardware = ElementTree.SubElement(control, "hardware")
+    ElementTree.SubElement(hardware, "plugin").text = plugin
+    for topic in ("commands", "states"):  # for a plugin that leaves the motors to someone else
+        name = f"joint_{topic}_topic"
+        ElementTree.SubElement(hardware, "param", name=name).text = f"/motor_{topic}"
+    for name in moving(robot):
+        joint = ElementTree.SubElement(control, "joint", name=name)
+        ElementTree.SubElement(joint, "command_interface", name="position")
+        state = ElementTree.SubElement(joint, "state_interface", name="position")
+        start = ElementTree.SubElement(state, "param", name="initial_value")
+        start.text = f"{starts.get(name, 0):.6f}"
+    return ElementTree.tostring(robot, encoding="unicode")
+
+
+def moving(robot):
+    return [
+        joint.get("name")
+        for joint in robot.findall("joint")
+        if joint.get("type") != "fixed" and joint.find("mimic") is None
+    ]
+
+
+def controllers(text):
+    """One for the arm, and one for the last joint, which is the gripper."""
+    *arm, gripper = moving(ElementTree.fromstring(text))  # noqa: S314 - as above
+    follows = "joint_trajectory_controller/JointTrajectoryController"
+    there = {"command_interfaces": ["position"], "state_interfaces": ["position"]}
+    manager = {
+        "update_rate": 100,
+        "joint_state_broadcaster": {"type": "joint_state_broadcaster/JointStateBroadcaster"},
+        "arm": {"type": follows},
+        "hand": {"type": follows},
+    }
+    return {
+        "controller_manager": {"ros__parameters": manager},
+        "arm": {"ros__parameters": {"joints": arm, **there}},
+        "hand": {"ros__parameters": {"joints": [gripper], **there}},
+    }
 
 
 def _shape(text):
@@ -74,4 +118,12 @@ def _shape(text):
 
 
 if __name__ == "__main__":
-    print(urdf(sys.argv[1]))
+    plugin, folder, *drawn = sys.argv[1], *map(Path, sys.argv[2:])
+    if drawn:
+        starts = json.loads((drawn[0] / "home.json").read_text())
+        text = with_motors((drawn[0] / "arm.urdf").read_text(), plugin, starts)
+    else:
+        text = urdf(plugin)
+    described = {"robot_state_publisher": {"ros__parameters": {"robot_description": text}}}
+    (folder / "description.yaml").write_text(json.dumps(described))  # which is YAML as well
+    (folder / "controllers.yaml").write_text(json.dumps(controllers(text)))

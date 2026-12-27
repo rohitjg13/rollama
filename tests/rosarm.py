@@ -168,7 +168,8 @@ class ArmInRos:
         fake = Robot(Profile.model_validate(data), robot.file)
         ros = FakeRos(fake, clock or Clock())
         cable = Cable(ros)
-        return cls(fake, ros, cable, RosArm(fake, dial=lambda: (cable, "a key")))
+        backend = RosArm(fake, dial=lambda: (cable, "a key"), clock=ros.clock)
+        return cls(fake, ros, cable, backend)
 
 
 __all__ = ["ArmInRos", "Cable", "FakeRos", "driving"]
