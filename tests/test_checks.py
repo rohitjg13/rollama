@@ -203,6 +203,16 @@ def test_what_has_to_be_drawn(drawn: list[tuple[float, float]], message: str) ->
     assert (result.success, result.message) == (not message, message)
 
 
+def test_a_drawing_can_have_to_be_more_exact() -> None:
+    strict = check(CORNER.replace("timeout_s", "within_mm: 2, timeout_s"))
+    assert checks.judge(strict, {}, [], drawn=dots(A, B, C, off=0.0015)).success
+    off = checks.judge(strict, {}, [], drawn=dots(A, B, C, off=0.0024))
+    assert off.message == "There is a line 2.4 mm away from where the corner should be."
+    short = checks.judge(strict, {}, [], drawn=dots(A, B, (0.25, 0.037)))
+    assert short.message == "A part of the corner is missing."
+    assert "at most 2 mm away" in checks.meaning(strict, {})
+
+
 def test_the_user_names_the_drawing() -> None:
     success = check(
         "{check: lines_drawn, drawings: {long: [[[200, 0], [250, 0]]], short: [[[200, 0], "
@@ -284,6 +294,11 @@ def test_someone_who_watches_knows_what_to_look_for(text: str, meaning: str) -> 
         (LIFTED, f"lines_drawn\n  drawings: {{a: {SIDE}, b: {SIDE}}}", "which one is right"),
         (LIFTED, f"lines_drawn\n  drawings: {{a: {SIDE}}}\n  drawing: b", "no drawing called"),
         (LIFTED, f'lines_drawn\n  drawings: {{a: {SIDE}}}\n  drawing: "{{object}}"', "choices"),
+        (
+            LIFTED,
+            f"lines_drawn\n  drawings: {{a: {SIDE}}}\n  within_mm: 6",
+            "equal to 5, but it is 6",
+        ),
         (LIFTED, "object_thrown", "object_thrown"),
     ],
 )

@@ -32,8 +32,6 @@ LIFTED = 0.03
 FLAT = 0.003
 # A row: how crooked it may be, and how far apart the middles of two neighbours.
 STRAIGHT, TOGETHER = 0.010, 0.12
-# How far a drawn line may be from where it should be.
-OFF_LINE = 0.005
 
 CORNERS: Array = np.array(list(itertools.product((-0.5, 0.5), repeat=3)))
 
@@ -109,7 +107,7 @@ def judge(
         case ButtonsPressed():
             why = _in_order("pressed", pressed, [thing(name) for name in success.order])
         case LinesDrawn():
-            why = _drawn(np.array(drawn), *lines(success, params))
+            why = _drawn(np.array(drawn), *lines(success, params), success.within_mm)
         case _:
             why = ""
     return Result(success=not why, message=why)
@@ -186,12 +184,13 @@ def _in_order(verb: str, done: Sequence[Thing], order: Sequence[Thing]) -> str:
     )
 
 
-def _drawn(drawn: Array, name: str, wanted: list[Array]) -> str:
+def _drawn(drawn: Array, name: str, wanted: list[Array], within_mm: float) -> str:
     if not len(drawn):
         return "Nothing was drawn."
-    off = np.min([_from_line(drawn, line) for line in wanted], axis=0).max()
-    if off > OFF_LINE:
-        return f"There is a line {off * 1000:.0f} mm away from where the {name} should be."
+    off = np.min([_from_line(drawn, line) for line in wanted], axis=0).max() * 1000
+    if off > within_mm:
+        away = f"{off:.0f}" if off > 5 else f"{off:.1f}"
+        return f"There is a line {away} mm away from where the {name} should be."
     # The other way round: how far each millimetre of what should be there is from what is.
     missing = max(
         np.linalg.norm(point - drawn, axis=1).min()
@@ -199,7 +198,7 @@ def _drawn(drawn: Array, name: str, wanted: list[Array]) -> str:
         for start, end in itertools.pairwise(line)
         for point in np.linspace(start, end, max(2, round(_apart(start, end) * 1000)))
     )
-    return f"A part of the {name} is missing." if missing > OFF_LINE else ""
+    return f"A part of the {name} is missing." if missing * 1000 > within_mm else ""
 
 
 def _from_line(points: Array, line: Array) -> Array:
@@ -251,7 +250,7 @@ def meaning(success: Success, params: Mapping[str, ParamValue]) -> str:
             name, parts = lines(success, params)
             count = "one line" if len(parts) == 1 else f"{len(parts)} lines"
             return (
-                f"the {name} is drawn on the table as {count}, at most {OFF_LINE * 1000:.0f} mm "
+                f"the {name} is drawn on the table as {count}, at most {success.within_mm:g} mm "
                 "away from where it should be, and nothing else is"
             )
     return "the skill ran to its end"

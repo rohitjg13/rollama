@@ -721,6 +721,14 @@
             "{shape}"
           ],
           "title": "Drawing"
+        },
+        "within_mm": {
+          "default": 5,
+          "description": "How far a line may be from where it should be. At most 5.",
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "title": "Within Mm",
+          "type": "number"
         }
       },
       "required": [

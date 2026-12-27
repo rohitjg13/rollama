@@ -20,6 +20,9 @@ from ropaca.schemas import Skill
 
 # These may change. Of the manifest, not everything: see `mark`.
 FREE = ("skill.py", "skill.yaml", *library.ABOUT)
+# These are newer than the first approvals. They count only if they are in the manifest, so that
+# what someone agreed to before still holds.
+NEWER = {"within_mm"}
 
 
 class Approval(Message):
@@ -35,7 +38,9 @@ _ALL: TypeAdapter[dict[str, list[Approval]]] = TypeAdapter(dict[str, list[Approv
 def mark(folder: Path, skill: Skill, params: Mapping[str, ParamValue]) -> str:
     """Any change that could make a test easier changes this."""
     rules = skill.model_dump(
-        mode="json", include={"simulation": True, "success": True, "requires": {"region"}}
+        mode="json",
+        include={"simulation": True, "success": True, "requires": {"region"}},
+        exclude={"success": NEWER - skill.success.model_fields_set},
     )
     text = json.dumps([rules, dict(params)], sort_keys=True)
     text += library.fingerprint(folder, without=FREE)

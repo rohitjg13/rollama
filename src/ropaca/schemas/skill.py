@@ -373,6 +373,10 @@ class LinesDrawn(_Success):
             examples=["{shape}"],
         ),
     ] = None
+    within_mm: Annotated[
+        Positive,
+        Field(le=5, description="How far a line may be from where it should be. At most 5."),
+    ] = 5
 
     @model_validator(mode="after")
     def _check(self) -> Self:

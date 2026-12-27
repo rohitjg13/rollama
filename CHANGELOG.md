@@ -2,6 +2,10 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
+## Not released yet
+
+- With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
+
 ## 0.4.5, 28 December 2026
 
 Programs in ROS 2 can use your ropaca arm, and arms in ROS can use a webcam.

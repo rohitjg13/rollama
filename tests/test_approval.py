@@ -4,12 +4,16 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
+from pydantic import TypeAdapter
 from typer.testing import CliRunner, Result
 
 from conftest import changed_skill
 from ropaca import approval, library, recorder
 from ropaca.cli import app, approving, words
+from ropaca.schemas.skill import Success
 
+CHECK: TypeAdapter[Success] = TypeAdapter(Success)
 ARM = Path(__file__).parent / "arms/sketch"
 SCENE = """
 from ropaca.sdk import World, scene
@@ -86,6 +90,30 @@ def test_new_files_and_other_options_are_changes_too(mine: Path) -> None:
     (mine / "helper.py").write_text("")
     assert approval.mark(mine, skill, {"times": 1}) != before
     assert approval.of(mine) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "more", "before"),
+    [
+        (
+            "{check: lines_drawn, drawings: {a: [[[200, 0], [250, 0]]]}, timeout_s: 9}",
+            {"within_mm": 2},
+            "90aeec8e9062300586c5052729706ea5f92d639da185c55e05fbad45b7050fab",
+        ),
+    ],
+)
+def test_what_someone_agreed_to_before_a_check_could_do_more_still_holds(
+    tmp_path: Path, text: str, more: dict[str, object], before: str
+) -> None:
+    check = yaml.safe_load(text)
+    _, skill = library.skill("pick-cube")
+
+    def mark(success: dict[str, object]) -> str:
+        changed = skill.model_copy(update={"success": CHECK.validate_python(success)})
+        return approval.mark(tmp_path, changed, {})
+
+    assert mark(check) == before
+    assert mark({**check, **more}) != before
 
 
 def test_each_set_of_options_needs_a_yes(mine: Path) -> None:

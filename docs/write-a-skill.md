@@ -214,7 +214,7 @@ Under `success`, name one of these checks. They go by where things really are at
 | `objects_in_row` | they lie in a straight line, at most 12 cm from one to the next | `objects: [red cube, green cube, blue cube]` |
 | `objects_touched` | the arm touched them for the first time in this order, and nothing else | `order: [red cube, green cube]` |
 | `buttons_pressed` | the arm pressed exactly these buttons, in this order | `order: [red button, blue button, red button]` |
-| `lines_drawn` | there is a line wherever one should be, and nowhere else. 5 mm off is still fine | `drawings:`, see below |
+| `lines_drawn` | there is a line wherever one should be, and nowhere else. 5 mm off is still fine, or less if you say so | `drawings:`, see below |
 
 For an area, a stack and a row, the arm also has to have let go. An option in braces stands for what the user asked
 for, as in `object: "{object}"`. Areas are rectangles in millimetres, measured from the middle of the arm's base:
@@ -237,6 +237,7 @@ A drawing is a list of lines, and each line goes through points in the same mill
     corner: [[[200, 0], [250, 0], [250, 40]]]
     cross: [[[200, 0], [240, 0]], [[220, -20], [220, 20]]]
   drawing: "{shape}"    # an option that allows only `corner` and `cross`, with `choices`
+  within_mm: 2          # if 5 mm off is too much. It can't be more than 5
 ```
 
 A real arm can't see where things really are. With `object_lifted` it feels whether something is between its
