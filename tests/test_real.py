@@ -11,6 +11,7 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -323,6 +324,22 @@ def test_an_arm_that_lies_on_the_table(arm: ServoArm, start: Callable[..., Termi
 
 
 # --- The socket behind `ropaca stop` ----------------------------------------------------------
+
+
+def test_a_stop_while_it_starts_to_listen(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """At every moment there is either nobody to stop, or somebody who hears it."""
+    heard = []
+    write = json.dump
+
+    def dump(*args: Any) -> None:
+        heard.append(remote.order("stop"))  # the file is open by now, and nothing is in it yet
+        write(*args)
+        heard.append(remote.order("stop"))
+
+    monkeypatch.setattr(json, "dump", dump)
+    with remote.reachable("a test", lambda order: True):
+        assert heard == [None, None]
+        assert remote.order("stop") == "a test"
 
 
 def test_only_the_same_user_can_stop_it(home: Path) -> None:

@@ -50,9 +50,13 @@ def reachable(what: str, obey: Callable[[Order], bool]) -> Iterator[None]:
         thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
         thread.start()
         _file().parent.mkdir(parents=True, exist_ok=True)
-        _file().unlink(missing_ok=True)  # one that a crashed program left behind
-        with os.fdopen(os.open(_file(), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as file:
+        # It appears with everything in it. Or else a stop that comes right now would find it empty,
+        # and the arm would begin to move all the same.
+        new = _file().with_suffix(".new")
+        new.unlink(missing_ok=True)  # one that a crashed program left behind
+        with os.fdopen(os.open(new, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as file:
             json.dump({"what": what, "port": server.server_address[1], "key": key}, file)
+        new.replace(_file())
         try:
             yield
         finally:
