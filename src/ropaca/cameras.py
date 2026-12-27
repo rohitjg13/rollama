@@ -29,10 +29,9 @@ def opencv() -> Any:
     try:
         import cv2
     except ImportError as error:
-        source = f"git+https://github.com/rohitjg13/{APP_NAME}"
         raise ImportError(
             "Cameras need OpenCV, which isn't installed. This adds it: "
-            f'`uv tool install "{APP_NAME}[camera] @ {source}"`'
+            f'`uv tool install "{APP_NAME}[camera]"`'
         ) from error
     return cv2
 

@@ -25,7 +25,7 @@ computer and the switch a step away from it, where you see the arm from the side
 The servos' power stays **off** in this step. Plug the ESP32 into the computer.
 
 ```bash
-uv tool install "ropaca[camera,flash] @ git+https://github.com/rohitjg13/ropaca"
+uv tool install "ropaca[camera,flash]"
 ropaca flash
 ```
 

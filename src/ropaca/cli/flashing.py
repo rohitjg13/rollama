@@ -30,10 +30,9 @@ Nobody has tried this on a real board yet. It is untested on hardware.
 
 def flash(port: str | None, *, yes: bool) -> None:
     if importlib.util.find_spec("esptool") is None:
-        source = f"git+https://github.com/rohitjg13/{APP_NAME}"
         raise words.stop(
             "This needs Espressif's flash tool, which isn't installed. This adds it: "
-            f'`uv tool install "{APP_NAME}[flash] @ {source}"`',
+            f'`uv tool install "{APP_NAME}[flash]"`',
             words.HARDWARE,
         )
     port = port or choose_port("board")

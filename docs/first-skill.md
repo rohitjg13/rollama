@@ -4,7 +4,7 @@ You will teach a simulated arm to draw a house in one line, without lifting the 
 if you have seen a little Python before. If you don't have ropaca yet:
 
 ```bash
-uv tool install git+https://github.com/rohitjg13/ropaca
+uv tool install ropaca
 ```
 
 ## Minute 1: an arm that moves

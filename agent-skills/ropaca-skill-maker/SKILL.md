@@ -51,7 +51,7 @@ Keep this list up to date as you go:
 ### 1. Install ropaca
 
 Run `ropaca --version`. If it is missing or older than 0.4, tell the user in one sentence what it is, and ask whether you may
-install it: `uv tool install git+https://github.com/rohitjg13/ropaca`
+install it: `uv tool install ropaca`
 
 ### 2. Find out what they want
 

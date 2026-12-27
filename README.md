@@ -7,7 +7,7 @@ On the arm you bought, the arm you built, or no arm at all.</p>
 alt="The same command is typed for two very different simulated robot arms, and both pick up a red cube"></p>
 
 ```bash
-uvx --from git+https://github.com/rohitjg13/ropaca ropaca demo
+uvx ropaca demo
 ```
 
 No robot, no GPU, no account. A simulated arm starts moving on your laptop. You need
@@ -19,7 +19,7 @@ SO-101 or a [homemade arm](#a-homemade-arm) is written, but untested on hardware
 ## Run a robot skill
 
 ```bash
-uv tool install git+https://github.com/rohitjg13/ropaca
+uv tool install ropaca
 ropaca run pick-cube --object "red cube"
 ```
 
@@ -67,7 +67,7 @@ and nobody has tried it on a real one. If you want to be the first, begin with t
 [checklist](docs/hardware-checklist-so101.md), which goes in small steps, and with [SAFETY.md](SAFETY.md).
 
 ```bash
-uv tool install "ropaca[camera] @ git+https://github.com/rohitjg13/ropaca"
+uv tool install "ropaca[camera]"
 ropaca setup       # you move the arm by hand, and ropaca learns its joints
 ropaca control     # move it with the keyboard
 ropaca calibrate   # find out where the camera stands, with a printed sheet
@@ -85,7 +85,7 @@ no programming. Begin with [how to add your arm](docs/add-your-arm.md) and [how 
 together, and go through the [checklist](docs/hardware-checklist-homemade.md) the first time. These are the commands in it:
 
 ```bash
-uv tool install "ropaca[flash] @ git+https://github.com/rohitjg13/ropaca"
+uv tool install "ropaca[flash]"
 ropaca flash                  # puts our program on the board
 ropaca setup --arm homemade   # you turn each joint with the arrow keys, and ropaca draws the arm
 ropaca list                   # what can it do?

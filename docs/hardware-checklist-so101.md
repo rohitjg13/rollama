@@ -24,7 +24,7 @@ Do them in this order. If something isn't as described, stop there, switch the p
 Install ropaca with its part for cameras:
 
 ```bash
-uv tool install "ropaca[camera] @ git+https://github.com/rohitjg13/ropaca"
+uv tool install "ropaca[camera]"
 ropaca doctor
 ```
 
