@@ -3,4 +3,4 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p "$1"
-cp index.html style.css reach.js icon.svg "$1/"
+cp index.html style.css reach.js page.js icon.svg pick-cube.webp pick-cube-still.webp "$1/"

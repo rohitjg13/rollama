@@ -1,8 +1,10 @@
-"""Films the clip at the top of the README. Everything in it comes from real simulated runs.
+"""Films the clips for the README and the website. Everything in them is from real simulated runs.
 
     uv run --group media scripts/make_media.py docs/assets/hero.gif
+    uv run --group media scripts/make_media.py website/pick-cube.webp
 
-It shows the same command on every arm in ARMS, next to each other.
+The first shows the same command on every arm in ARMS, next to each other. The second shows only the
+first of these arms, larger and without the command, and puts a still picture next to the clip.
 """
 
 import contextlib
@@ -30,6 +32,8 @@ COMMAND = 'ropaca run pick-cube --object "red cube" --arm '
 
 WIDTH, PICTURE, TEXT = 960, 400, 176  # pixels
 EVERY = 4  # ticks from one frame to the next
+WEBSITE = (960, 600)  # pixels
+HOLD = 1500  # milliseconds that the last frame stays, on the website
 TYPING, PAUSE, ENDING = 14, 8, 26  # frames
 
 FONTS = ("/System/Library/Fonts/Menlo.ttc", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
@@ -47,7 +51,7 @@ class Take:
     lines: list[tuple[int, str]] = field(default_factory=list)
 
 
-def film(arm: str, width: int) -> Take:
+def film(arm: str, width: int, height: int = PICTURE, label_size: int = SIZE) -> Take:
     robot = library.arm(arm)
     folder, skill = library.skill(SKILL)
     take = Take(COMMAND + arm)
@@ -62,8 +66,8 @@ def film(arm: str, width: int) -> Take:
 
         def look() -> None:
             if next(ticks) % EVERY == 0:
-                large = Image.fromarray(simulation.picture(2 * width, 2 * PICTURE))
-                take.pictures.append(large.resize((width, PICTURE), Image.Resampling.LANCZOS))
+                large = Image.fromarray(simulation.picture(2 * width, 2 * height))
+                take.pictures.append(large.resize((width, height), Image.Resampling.LANCZOS))
 
         simulation.after_tick = look
         yield
@@ -86,7 +90,7 @@ def film(arm: str, width: int) -> Take:
     label = f"Simulated {robot.profile.display_name}"
     for picture in take.pictures:
         draw = ImageDraw.Draw(picture)
-        draw.text((width - 12, PICTURE - 10), label, "#3b4a45", _font(13), anchor="rs")
+        draw.text((width - 12, height - 10), label, "#3b4a45", _font(label_size), anchor="rs")
     return take
 
 
@@ -147,7 +151,27 @@ def save(frames: list[Image.Image], file: Path) -> None:
     print(f"{file}: {seconds:.1f} seconds, {file.stat().st_size / 1e6:.1f} MB")
 
 
+def save_for_website(frames: list[Image.Image], file: Path) -> None:
+    """The site's security policy allows pictures but no videos, so this is a picture that moves."""
+    still = file.with_name(f"{file.stem}-still.webp")
+    frames[-1].save(still, quality=80, method=6)
+    frames[0].save(
+        file,
+        save_all=True,
+        append_images=frames[1:],
+        duration=[round(EVERY * TICK * 1000)] * (len(frames) - 1) + [HOLD],
+        loop=0,
+        quality=60,
+        method=6,
+    )
+    for each in (file, still):
+        print(f"{each}: {each.stat().st_size / 1e3:.0f} kB")
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Say where to write the clip.")
+    if sys.argv[1].endswith(".webp"):
+        save_for_website(film(ARMS[0], *WEBSITE, label_size=30).pictures, Path(sys.argv[1]))
+        sys.exit()
     save(compose([film(arm, WIDTH // len(ARMS)) for arm in ARMS]), Path(sys.argv[1]))

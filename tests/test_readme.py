@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -78,3 +79,15 @@ def test_its_numbers_are_the_recorded_ones() -> None:
     ]
     assert expected
     assert sorted(shown) == sorted(expected)
+
+
+def test_the_website_is_complete_and_its_number_is_recorded(tmp_path: Path) -> None:
+    subprocess.run(["bash", ROOT / "website/build.sh", tmp_path], check=True)
+    page = (tmp_path / "index.html").read_text()
+    for file in re.findall(r'(?:src|srcset|href)="([^":#]+)"', page):
+        assert (tmp_path / file).is_file(), file
+    results = json.loads((ROOT / "docs/results.json").read_text())
+    so101 = next(each for each in results if each["arm"] == "so101")
+    assert so101["params"]["object"] == "red cube"
+    shown = re.findall(r"picked up a red cube in (\d+) of (\d+) trials", page)
+    assert shown == [(str(so101["worked"]), str(so101["trials"]))]

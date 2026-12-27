@@ -42,14 +42,53 @@ a:hover { text-decoration-thickness: .2em; }
 h1 {
   margin: clamp(2rem, 6vw, 4.5rem) 0 1.25rem;
   max-width: 13ch;
-  font-size: clamp(2.6rem, 8.500vw, 6rem);
+  font-size: clamp(2.6rem, 7vw, 5.25rem);
   line-height: .98;
   letter-spacing: -.035em;
   font-weight: 750;
   text-wrap: balance;
 }
 .lead { font-size: clamp(1.25rem, 2.400vw, 1.625rem); line-height: 1.35; }
-h2 { margin: clamp(3rem, 7vw, 5.5rem) 0 .5rem; font-size: 1.625rem; letter-spacing: -.015em; line-height: 1.2; }
+h2 { max-width: 30ch; margin: clamp(3rem, 7vw, 5.5rem) 0 .5rem; font-size: 1.625rem; letter-spacing: -.015em; line-height: 1.2; }
+
+/* A strip of tape on the mat. The same in light and dark, so nobody misses it. */
+.state { max-width: 38rem; margin: 1.5rem 0 2.5rem; padding: 1rem 1.25rem; background: #f0b32e; color: #0c3429; }
+.state p:last-child { margin: 0; }
+.state strong { font-size: 1.25rem; line-height: 1.35; }
+
+.try h2 { margin-top: 0; }
+pre {
+  margin: 0 0 1rem;
+  padding: 1rem 1.25rem;
+  max-width: 38rem;
+  overflow-x: auto;
+  background: #08271e;
+  color: #f2f8f4;
+  font: 1.125rem/1.7 ui-monospace, Menlo, Consolas, monospace;
+}
+.action { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.action[hidden] { display: none; }
+button {
+  min-height: 2.75rem;
+  padding: .5rem 1.125rem;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: var(--ink); color: var(--mat); }
+.clip { margin-top: 2.5rem; }
+.clip img { display: block; width: 100%; height: auto; }
+.clip .action { margin: .75rem 0 0; }
+@media (min-width: 60rem) {
+  header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
+  .name, h1, .lead { grid-column: 1 / -1; }
+  .state, .try { grid-column: 1; }
+  .clip { grid-column: 2; grid-row: 4 / span 2; margin-top: 1.5rem; }
+}
 
 .control { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; max-width: none; margin: 1.5rem 0 1rem; }
 .control[hidden] { display: none; }
@@ -63,6 +102,9 @@ svg:empty { display: none; } /* without JavaScript there is no drawing, and the 
 figcaption { margin-top: .5rem; }
 figcaption b { display: block; }
 .note { margin-top: 1.5rem; }
+
+.today { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem clamp(1.5rem, 4vw, 3.5rem); margin: 1.5rem 0 0; padding: 0; list-style: none; }
+h3 { margin: 0 0 .25rem; font-size: 1.25rem; line-height: 1.3; }
 footer { margin-top: clamp(3rem, 8vw, 6rem); }
 
 .grid { stroke: var(--line); stroke-width: .12; }

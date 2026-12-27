@@ -6,7 +6,7 @@ const cm = (length) => `${length.toFixed(0)}\u00a0cm`;
 const slider = document.querySelector("#distance");
 const readout = document.querySelector("output");
 
-const arms = [...document.querySelectorAll("figure")].map((figure) => {
+const arms = [...document.querySelectorAll(".mats figure")].map((figure) => {
   const [upper, fore] = figure.dataset.links.split(" ").map(Number);
   const shoulder = Number(figure.dataset.shoulder);
   const hand = Number(figure.dataset.hand);
