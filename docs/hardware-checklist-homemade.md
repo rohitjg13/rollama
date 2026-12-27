@@ -7,8 +7,7 @@ shown.
 
 Do them in this order. If something isn't as described, stop there, switch the servos' power off, and
 [tell us](https://github.com/rohitjg13/ropaca/issues) what happened. Don't go on to the next step. Read
-[SAFETY.md](../SAFETY.md) first. It takes about three hours, and it is easier with two people. If you are under 18, do it
-together with an adult. You need:
+[SAFETY.md](../SAFETY.md) first. It takes about three hours, and it is easier with two people. You need:
 
 - the parts of an arm with 4, 5 or 6 joints and a gripper with two fingers. It is easiest if they aren't screwed onto the servos yet
 - the electronics, connected as in [the wiring guide](wiring.md)

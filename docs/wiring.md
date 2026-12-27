@@ -1,8 +1,7 @@
 # Wiring a homemade arm
 
 For an arm with hobby servos and an ESP32 board. **Nobody has tried this with ropaca on a real arm yet: it is untested on
-hardware.** Go through it with the power off, and check each wire twice before you switch it on. If you are under 18, do it
-together with an adult.
+hardware.** Go through it with the power off, and check each wire twice before you switch it on.
 
 You need:
 

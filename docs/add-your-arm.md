@@ -16,7 +16,7 @@ sharing it with others who have built the same arm.
 ## A homemade arm with hobby servos
 
 You need no model and no programming. Measuring the arm takes a ruler and about half an hour, and the first time with all
-its checks about three hours. If you are under 18, do it together with an adult. The arm has to be like this:
+its checks about three hours. The arm has to be like this:
 
 - It has a gripper with two fingers, and 4, 5 or 6 joints in this order, from the table up:
 
