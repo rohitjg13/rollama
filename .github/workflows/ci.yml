@@ -124,6 +124,16 @@ jobs:
           ROPACA_HOME: /tmp/ropaca
           ROPACA_LEARNED: "1"
         run: uv run pytest -ra -s tests/test_learned_live.py
+      - name: The plugin lets LeRobot move a simulated arm, and a fake one on a serial port
+        env:
+          HF_HUB_OFFLINE: "1"
+          PYTHONPATH: tests
+        run: |
+          python=/tmp/ropaca/learned/bin/python # where the step before has put LeRobot
+          uv export -q --only-group dev --no-hashes > /tmp/versions.txt
+          uv pip install --python $python --no-deps . ./lerobot_robot_ropaca
+          uv pip install --python $python -c /tmp/versions.txt pytest hypothesis
+          $python -m pytest -ra -p conftest lerobot_robot_ropaca
 
   # All other jobs run without ROS, and so they show that ropaca doesn't need it.
   ros:

@@ -18,6 +18,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   over what your camera sees, so that you can put things where they were. This is **untested on hardware**.
 - In `skill.yaml`, a learned robot skill needs two more fields: `action.seconds` and `trained_on.simulated`. Its weights can also be in its own
   folder, as `./weights`.
+- [A plugin](lerobot_robot_ropaca/README.md) lets LeRobot's own programs record with a ropaca arm and move it, through ropaca's safety layer. On a
+  real arm, you have to agree in the terminal first. It is **untested on hardware**, and isn't on PyPI. Policies and datasets that were made with
+  LeRobot's own SO-101 driver don't fit, because its zero points are others.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
 - With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
 

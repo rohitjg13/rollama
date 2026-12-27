@@ -18,6 +18,7 @@ It describes the whole design, and only part of that exists:
 | Homemade arms: `flash`, the firmware, the driver, and a `setup` that draws the arm | Built, untested on hardware |
 | `profile`, to share the description of an arm | Built |
 | Running learned robot skills | Built, but no trained one exists yet. Untested on hardware |
+| The plugin for LeRobot's own programs | Built, untested on hardware |
 | Recording examples, training, registry | Planned |
 
 ## The core rule
@@ -80,11 +81,17 @@ A model only knows what its pictures looked like in training. `trained_on.refere
 one for each camera. Before the first question on a real arm, the browser then shows it, mixed half and half with
 what the camera sees now, so that people can put things where they were. This is untested on hardware.
 
+It also works the other way round. With the package in `lerobot_robot_ropaca/`, LeRobot's own programs use an arm of
+ropaca's as `--robot.type=ropaca`. LeRobot is in charge there, and there is no worker. But its numbers go through the same
+`adapter.py` and the same safety layer, and a person has to agree before a real arm moves. It has a `pyproject.toml` of its
+own, and isn't part of ropaca's package.
+
 ## One path to a motor
 
 ```
  skill's request  -> kinematics -> trajectory -> SAFETY LAYER -> backend -> arm
  policy's numbers -> adapter ------------------^
+ LeRobot's action -> adapter ------------------^
 ```
 
 Every command takes this path, including manual control, calibration, replay and tests. A backend is
@@ -134,5 +141,5 @@ rendered camera images, not the simulator's own knowledge of where things are.
 
 `src/ropaca/` holds the code, `skills/` the built-in robot skills, `profiles/` the built-in arms, `website/`
 the site, `deploy/` its server scripts, `firmware/` the program for the ESP32 and `ros/` the
-[bridge to ROS 2](../ros/README.md). Still to come is `registry/` for the public index. Choices worth explaining are in [decisions.md](decisions.md). Units and
+[bridge to ROS 2](../ros/README.md) and `lerobot_robot_ropaca/` the [plugin for LeRobot](../lerobot_robot_ropaca/README.md). Still to come is `registry/` for the public index. Choices worth explaining are in [decisions.md](decisions.md). Units and
 frames are in [conventions.md](conventions.md).

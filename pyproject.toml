@@ -62,7 +62,7 @@ markers = [
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests", "deploy"]
+src = ["src", "tests", "deploy", "lerobot_robot_ropaca"]
 # These stay as a coding agent wrote them, because an experiment judged them.
 extend-exclude = ["experiments/skill-maker/*/skill.py"]
 
@@ -75,12 +75,13 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "PTH", "RUF", "C4", "PT"]
 "deploy/**" = ["S310", "S603", "S607"]
 "ros/*/test/**" = ["S101"]
 "ros/try/**" = ["S101", "S603"]
+"lerobot_robot_ropaca/tests/**" = ["S101", "S603"]
 "src/ropaca/schemas/**" = ["RUF012"] # Pydantic copies defaults, so a list is safe
 
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["src", "tests", "deploy", "scripts", "experiments/skill-maker/judge.py"]
+files = ["src", "tests", "deploy", "scripts", "lerobot_robot_ropaca", "experiments/skill-maker/judge.py"]
 
 [[tool.mypy.overrides]]
 module = ["mujoco.*", "PIL", "ropaca_ros.*", "torch.*", "lerobot.*"]

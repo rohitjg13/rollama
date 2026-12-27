@@ -1,0 +1,16 @@
+[project]
+name = "lerobot_robot_ropaca" # with underscores, or LeRobot doesn't find it
+version = "0.1.0"
+description = "Lets LeRobot's own programs use an arm of ropaca's, through its safety layer"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "The ropaca contributors" }]
+requires-python = ">=3.12"
+dependencies = ["lerobot>=0.7.1,<0.8", "ropaca>=0.4.5"]
+
+[project.urls]
+Repository = "https://github.com/rohitjg13/ropaca"
+
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"

@@ -168,7 +168,8 @@ arm's limits. The robot skill never talks to a motor.
 
 [LeRobot](https://github.com/huggingface/lerobot) collects data and trains neural networks for robots.
 ropaca doesn't replace that. It packages robot skills, checks them against an arm and runs them, and later it
-will run what you train with LeRobot too.
+will run what you train with LeRobot too. With [a plugin](lerobot_robot_ropaca/README.md), LeRobot's own programs
+can move a ropaca arm. It is untested on hardware.
 
 ## Join in
 
