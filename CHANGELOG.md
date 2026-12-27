@@ -23,6 +23,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   `ropaca logs` and `ropaca control` say that its positions are estimated.
 - `ropaca stop` now also works in the very first instant of a run. Before, it could say that nothing reacted, and the arm
   moved all the same.
+- If the computer was busy for a moment, ropaca could say that the arm's cable was loose, and stop. It waits a little
+  longer now.
 - `object_lifted` now needs `object:`, so that it is clear what has to be in the hand. **If your robot skill uses this
   check, add that line to its `skill.yaml`.**
 - What a simulated hand holds no longer slides through its fingers. All success rates were measured again.

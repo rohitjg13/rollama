@@ -19,6 +19,9 @@ OVERHEAD = 6  # bytes of an answer that aren't data
 # attempts together have to take less than what the control loop puts up with.
 PATIENCE = 0.03
 ATTEMPTS = 3
+# Sending takes no time. But if the computer does something else meanwhile, pySerial counts that
+# too, and with less than this, a short pause looked like a broken cable.
+SENDING = 0.1
 
 
 class Port(Protocol):
@@ -45,7 +48,7 @@ def open_port(name: str, baud: int | None = None) -> Port:
 
     try:
         port: Port = serial.Serial(
-            name, baud or BAUD, timeout=0.002, write_timeout=0.03, exclusive=True
+            name, baud or BAUD, timeout=0.002, write_timeout=SENDING, exclusive=True
         )
         return port
     except serial.SerialException as error:

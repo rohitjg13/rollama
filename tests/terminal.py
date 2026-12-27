@@ -24,7 +24,7 @@ signal.signal(signal.SIGINT, signal.default_int_handler)
 if sys.stdin.isatty():
     fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 from ropaca.serial_bus import bus
-bus.BAUD, bus.PATIENCE = 115200, 0.2
+bus.BAUD, bus.PATIENCE, bus.SENDING = 115200, 0.2, 2
 from ropaca.firmware import link
 link.PATIENCE = 0.2
 from ropaca.runtime import controller, run

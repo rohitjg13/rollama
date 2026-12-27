@@ -1,5 +1,7 @@
 """An arm made of servos, when things go wrong. That it moves at all is in test_backends.py."""
 
+import os
+import time
 from collections.abc import Callable
 from dataclasses import replace
 
@@ -8,6 +10,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from conftest import at_a_port
 from ropaca.robot import Robot
 from ropaca.safety import SafetyLayer, SafetyStop
 from ropaca.serial_bus import SerialBus, bus
@@ -357,6 +360,22 @@ def test_through_a_real_port(plugged_in: tuple[str, ServoArm]) -> None:
     assert backend.read().joints == pytest.approx(goal.joints, abs=0.02)
     backend.stop("release")
     backend.disconnect()
+
+
+def test_a_short_pause_of_the_computer_is_no_broken_cable(monkeypatch: pytest.MonkeyPatch) -> None:
+    write = os.write
+
+    def slowly(to: int, data: bytes) -> int:
+        count = write(to, data)
+        if data == b"hello":
+            time.sleep(0.04)
+        return count
+
+    with at_a_port(lambda data: b"") as name:
+        port = bus.open_port(name, 115200)
+        monkeypatch.setattr(os, "write", slowly)
+        port.write(b"hello")
+        port.close()
 
 
 def test_a_port_that_is_not_there() -> None:
