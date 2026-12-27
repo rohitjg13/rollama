@@ -38,6 +38,9 @@ def now() -> float:
 class JointTargets:
     joints: Array  # from the base to the gripper, in the profile's order
     gripper: float  # 0 is closed, 1 is open
+    # How the arm comes to rest if nothing follows: a posture for each tick after this one, and it
+    # stands still in the last. The safety layer adds it, for arms that need more than one step.
+    stopping: Array | None = None
 
 
 @dataclass(frozen=True)

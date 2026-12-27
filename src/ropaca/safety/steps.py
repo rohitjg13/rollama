@@ -54,6 +54,12 @@ class Steps:
         self._way_out: Array = np.empty((0, len(self.joints)))
         self._tool = self._look(self.joints[None], gripper)[0][0]
 
+    @property
+    def stopping(self) -> Array:
+        """How the arm comes to rest from here: a posture for each tick. It stands still in the last
+        one."""
+        return self._way_out if len(self._way_out) else self.joints[None]
+
     def take(self, joints: Array, gripper: float) -> str | None:
         """Take the next step towards a posture, or as much of it as is safe.
 
@@ -72,7 +78,7 @@ class Steps:
 
     def _move_arm(self, joints: Array) -> None:
         wish = self._wish(joints)
-        stop = self._way_out if len(self._way_out) else self.joints[None]
+        stop = self.stopping
         gentlest = stop[0] - self.joints
         # A smaller share keeps the arm from going back and forth between full speed and braking.
         for share in (1, 0.5, 0.25):
@@ -91,8 +97,7 @@ class Steps:
         least = max(0, self.gripper - self._gripper_fastest)
         most = min(1, self.gripper + self._gripper_fastest)
         gripper = min(max(wanted, least), most)
-        path = self._way_out if len(self._way_out) else self.joints[None]
-        if gripper != self.gripper and self._allowed(path, gripper):
+        if gripper != self.gripper and self._allowed(self.stopping, gripper):
             self.gripper = gripper
 
     def _wish(self, joints: Array) -> Array:

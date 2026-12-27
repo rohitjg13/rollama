@@ -271,6 +271,7 @@ class FakeArm:
 
     def write(self, targets: JointTargets) -> None:
         self.told, self.gripper = targets.joints.copy(), targets.gripper
+        self.stopping = targets.stopping
         self.joints = self.told + self.sag
         self.time += self.tick
         self.note("write")
@@ -658,6 +659,30 @@ def test_nothing_unsafe_gets_through(sketch: Robot) -> None:
         settings=settings(max_examples=40, stateful_step_count=10, deadline=None),
     )
     assert sum(arm.count("write") for arm in arms) >= 40 * 60
+
+
+@pytest.mark.parametrize("speed", [1, 0.3])
+def test_every_command_says_how_the_arm_comes_to_rest(sketch: Robot, speed: float) -> None:
+    """Some arms carry that out by themselves if they hear nothing more."""
+    chance, longest = np.random.default_rng(3), 0
+    for start in some_postures(10):
+        arm = FakeArm()
+        arm.push(start)
+        layer = SafetyLayer(arm, sketch, speed=speed)
+        layer.connect()
+        layer.enable()
+        for tick in range(60):
+            if tick % 7 == 0:
+                jump = chance.uniform(-1, 1, 5).round() * 0.99 * JUMP
+            layer.send(JointTargets(arm.joints + jump, 0))
+            assert arm.stopping is not None
+            alone = FakeArm()
+            alone.log = arm.log.copy()
+            for joints in (*arm.stopping, arm.stopping[-1]):  # the last one twice: it stands still
+                alone.write(JointTargets(joints, 0))
+            assert broken_rules(alone, speed) == {}
+            longest = max(longest, len(arm.stopping))
+    assert longest > 6 * speed  # or this has shown nothing
 
 
 @pytest.mark.parametrize(("speed", "pace"), [(1, 1), (1, 9), (0.3, 1)])

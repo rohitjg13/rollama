@@ -255,9 +255,13 @@ class SafetyLayer:
         if stopped():
             return None
         command = JointTargets(_frozen(self._steps.joints.copy()), self._steps.gripper)
-        motors = np.clip(command.joints + self._sag, *self._robot.limits.T)
+        # What the motors are told, now and until the arm has come to rest.
+        motors, stopping = (
+            _frozen(np.clip(joints + self._sag, *self._robot.limits.T))
+            for joints in (command.joints, self._steps.stopping)
+        )
         self._latest, self._unstopped = None, True
-        self._ask(self.__backend.write, JointTargets(_frozen(motors), command.gripper))
+        self._ask(self.__backend.write, JointTargets(motors, command.gripper, stopping))
         self._sent, self._state = command, State.running
         self._ticks += 1
         if held_back:
