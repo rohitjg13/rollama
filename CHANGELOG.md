@@ -2,7 +2,9 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.3.0, 27 December 2026
+
+Real arms, and everything about them is **untested on hardware**. All results so far are simulated.
 
 - An arm can turn in simulation even if its model lets the base overlap with the part above it. Models of
   homemade arms often do.
