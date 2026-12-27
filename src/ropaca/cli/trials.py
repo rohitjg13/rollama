@@ -11,7 +11,6 @@ from numpy.typing import NDArray
 
 from ropaca import APP_NAME, cameras, own, recorder
 from ropaca.cli import keys, real, words
-from ropaca.cli.page import Page
 from ropaca.matcher import Level
 from ropaca.protocol import Refused, SceneObject
 from ropaca.recorder import Run
@@ -60,6 +59,7 @@ def test(
     guesses, holds = robot.profile.controller.guesses, real.still_holds(robot, config.port)
     ended: list[Run] = []
     with real.looking(skill, config, mine) as eyes:
+        real.as_in_training(skill, folder, eyes, say)
         speed = real.speed_for(skill, folder, mine)  # the same for all, whatever happens
         say(real.about_to(skill, mine, config, speed, level, holds=holds))
         if speed < 1:
@@ -168,23 +168,12 @@ def _prepare(
     if not (eyes and objects):
         keys.ask(question)
         return
-    webcam, over = next(iter(eyes.values())), threading.Event()
-    with Page(lambda at: say(f"  The outlines at {at} show where.")) as page:
-
-        def film() -> None:
-            while not over.is_set():
-                try:
-                    page.show(outlined(webcam.take(), objects))
-                except OSError:  # the run says so
-                    return
-
-        thread = threading.Thread(target=film, daemon=True)
-        thread.start()
-        try:
-            keys.ask(question)
-        finally:
-            over.set()
-            thread.join()
+    real.ask_beside_a_film(
+        question,
+        next(iter(eyes.values())),
+        lambda view: outlined(view, objects),
+        lambda at: say(f"  The outlines at {at} show where."),
+    )
 
 
 def outlined(view: View, objects: tuple[SceneObject, ...]) -> NDArray[np.uint8]:

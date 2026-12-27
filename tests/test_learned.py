@@ -1,17 +1,20 @@
 """Learned skills with policies that only pretend. PyTorch isn't needed for any of this."""
 
+import contextlib
 import math
 import re
 import subprocess
 import sys
 import threading
 import time
+import webbrowser
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
+import typer
 from typer.testing import CliRunner
 
 import ropaca.sdk
@@ -19,8 +22,9 @@ from conftest import changed_skill
 from policies import learned_skill, pretend
 from ropaca import learned, library, matcher, own, protocol
 from ropaca.adapter import Adapter
-from ropaca.cli import app, real
-from ropaca.matcher import Check
+from ropaca.cli import app, keys, page, real, trials
+from ropaca.matcher import Check, Level
+from ropaca.perception import pictures
 from ropaca.recorder import Run
 from ropaca.robot import Robot
 from ropaca.runtime import controller
@@ -319,6 +323,64 @@ def test_a_stop_works_while_the_model_loads(
     assert run.result.code == "stopped_by_user"
     assert time.monotonic() - began < 10
     assert not any(servo[TORQUE, 1] for servo in servos(arm))
+
+
+def test_people_see_how_it_was_in_training(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, arm: ServoArm
+) -> None:
+    simulated = "simulated: true}"
+    skill = changed(folder, (simulated, "simulated: true, reference_images: {front: front.png}}"))
+    config, happened, shown = own.config(), list[str](), list[Any]()
+    assert config
+    mine, eyes = real.mine(library.arm("so101"), config), {"front": Grey()}
+
+    def ask(question: str) -> str:
+        happened.append(question)
+        until = now() + 10
+        while "both look the same" in question and not shown and now() < until:
+            time.sleep(0.01)
+        return "go"
+
+    monkeypatch.setattr(real, "looking", lambda *given: contextlib.nullcontext(eyes))
+    monkeypatch.setattr(real, "perform", lambda *given, **options: happened.append("moves"))
+    monkeypatch.setattr(real, "need_a_person", lambda: None)
+    monkeypatch.setattr(keys, "ask", ask)
+    monkeypatch.setattr(webbrowser, "open", lambda address: None)
+    monkeypatch.setattr(page.Page, "show", lambda self, image: shown.append(image))
+
+    def begin() -> None:
+        real.run(
+            "so101", mine, folder, skill, {}, config, Level.UNTESTED, happened.append,
+            threading.Event(),
+        )  # fmt: skip
+
+    with pytest.raises(typer.Exit):
+        begin()
+    assert not happened  # the picture isn't there
+
+    red = np.zeros((240, 320, 3), np.uint8)
+    red[..., 0] = 200
+    (folder / "front.png").write_bytes(pictures.png(red))
+    begin()
+    assert "what the front camera sees now, mixed half and half" in happened[0]
+    assert "both look the same" in happened[2]
+    assert "Speed" in happened[3]
+    assert happened[-3:] == ['Type "go" and press Enter to begin:', "", "moves"]
+    assert shown[0].shape == (480, 640, 3)
+    assert (shown[0] == (164, 64, 64)).all()
+
+    happened.clear()
+    trials.test(
+        "so101", mine, folder, skill, {}, config, Level.UNTESTED, 0, 1, happened.append,
+        threading.Event(),
+    )  # fmt: skip
+    assert "both look the same" in happened[2]
+
+    # Without such a picture, "go" is the only question.
+    happened.clear()
+    skill = changed(folder, (", reference_images: {front: front.png}", ""))
+    begin()
+    assert "Speed" in happened[0]
 
 
 # --- Which arms it may run on ---

@@ -1,6 +1,7 @@
 """Commands that move a real arm. Nothing here starts by itself: a person has to say so."""
 
 import contextlib
+import functools
 import sys
 import threading
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -8,10 +9,13 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+import numpy as np
 import typer
+from numpy.typing import NDArray
 
 from ropaca import APP_NAME, cameras, library, own, recorder
 from ropaca.cli import keys, words
+from ropaca.cli.page import Page
 from ropaca.cli.wizard import choose
 from ropaca.firmware import let_go, servos_of
 from ropaca.firmware.link import Link
@@ -28,7 +32,7 @@ from ropaca.safety import SafetyLayer
 from ropaca.schemas import FileError, LearnedSkill, Skill
 from ropaca.schemas.profile import PwmServo
 from ropaca.serial_bus.fitting import Fitting
-from ropaca.types import Backend, Camera
+from ropaca.types import Backend, Camera, View
 
 # The most that a skill gets of the arm's full speed until it has once run to its end on this arm.
 FIRST_SPEED = 0.25
@@ -40,6 +44,12 @@ ONLY_SIMULATED = (
 SIMULATION_WAITS = (
     "The simulation stands still while the model thinks, and the real world doesn't. So this "
     "result says nothing about that delay."
+)
+AS_IN_TRAINING = (
+    "The browser shows what the {role} camera sees now, mixed half and half with a picture from "
+    "the training.\nPut the things on the table where they were then. The arm itself may stand "
+    "elsewhere.\nIf the camera has to move, move it, press Ctrl+C, and run "
+    f"`{APP_NAME} calibrate {{role}}` before you go on."
 )
 LIMP = "The arm is limp now. Lower it to the table."
 LET_GO = f"If the arm still holds its position, `{APP_NAME} stop --release` lets go of it."
@@ -141,6 +151,7 @@ def run(
     """Say what is about to happen, ask, and do it."""
     holds = still_holds(mine.robot, config.port)
     with looking(skill, config, mine) as eyes:
+        as_in_training(skill, folder, eyes, say)
         speed = speed_for(skill, folder, mine)
         say(about_to(skill, mine, config, speed, level, holds=holds))
         in_place = holds or not mine.robot.profile.controller.guesses
@@ -386,6 +397,66 @@ def looking(skill: Skill, config: own.Config, mine: Mine) -> Iterator[Mapping[st
     finally:
         for webcam in opened.values():
             webcam.close()
+
+
+def as_in_training(
+    skill: Skill, folder: Path, eyes: Mapping[str, Camera], say: Callable[[str], None]
+) -> None:
+    """Show what each camera sees now, mixed with a picture from the training if the skill has one,
+    until someone has put everything where it was then."""
+    if not isinstance(skill, LearnedSkill):
+        return
+    for role, file in skill.trained_on.reference_images.items():
+        need_a_person()
+        cv2 = cameras.opencv()
+        before = cv2.imread(str(folder / file), cv2.IMREAD_COLOR_RGB)
+        if before is None:
+            raise words.stop(f"There is no picture {folder / file}.", words.WRONG_USAGE)
+        say(f"\n{AS_IN_TRAINING.format(role=role)}")
+        try:
+            ask_beside_a_film(
+                "Press Enter when both look the same and your hands are away.",
+                eyes[role],
+                functools.partial(blended, before=before),
+                lambda at: say(f"The picture is at {at}"),
+            )
+        except KeyboardInterrupt:
+            raise words.stop("Nothing has moved.", words.STOPPED) from None
+
+
+def blended(view: View, before: NDArray[np.uint8]) -> NDArray[np.uint8]:
+    """Half of what the camera sees, and half of a picture from before."""
+    cv2, (height, width, _) = cameras.opencv(), view.image.shape
+    # Another shape gets distorted here, but then the model refuses this camera's pictures anyway.
+    same_size = cv2.resize(before, (width, height))
+    mixed: NDArray[np.uint8] = cv2.addWeighted(view.image, 0.5, same_size, 0.5, 0)
+    return mixed
+
+
+def ask_beside_a_film(
+    question: str,
+    webcam: Camera,
+    draw: Callable[[View], NDArray[np.uint8]],
+    announce: Callable[[str], None],
+) -> None:
+    """Until it is answered, the browser shows what `draw` makes of the camera's pictures."""
+    over = threading.Event()
+    with Page(announce) as page:
+
+        def film() -> None:
+            while not over.is_set():
+                try:
+                    page.show(draw(webcam.take()))
+                except OSError:  # the run says so
+                    return
+
+        thread = threading.Thread(target=film, daemon=True)
+        thread.start()
+        try:
+            keys.ask(question)
+        finally:
+            over.set()
+            thread.join()
 
 
 def about_to(

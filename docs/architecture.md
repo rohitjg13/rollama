@@ -76,6 +76,10 @@ and compares the slowest with how long the arm moves before the next one. It war
 100%. A simulation stands still too while the policy thinks, so its results don't contain this delay. ropaca says
 so beside them, and refuses nothing there. `--device` chooses between `cuda`, `mps` and `cpu`.
 
+A model only knows what its pictures looked like in training. `trained_on.reference_images` in the manifest can name
+one for each camera. Before the first question on a real arm, the browser then shows it, mixed half and half with
+what the camera sees now, so that people can put things where they were. This is untested on hardware.
+
 ## One path to a motor
 
 ```

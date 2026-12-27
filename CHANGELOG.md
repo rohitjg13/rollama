@@ -14,6 +14,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   that is more than a quarter of the time that the arm then moves, and refuses if it is longer than that time. Both limits are guesses. A
   simulation waits for the model, so ropaca says beside those results that they don't contain the delay.
 - `--device` in `ropaca run` and `ropaca test` chooses what runs the model: `cuda`, `mps` or `cpu`.
+- A learned robot skill can bring a picture from its training, as `trained_on.reference_images`. Before a real arm moves, the browser shows it
+  over what your camera sees, so that you can put things where they were. This is **untested on hardware**.
 - In `skill.yaml`, a learned robot skill needs two more fields: `action.seconds` and `trained_on.simulated`. Its weights can also be in its own
   folder, as `./weights`.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.

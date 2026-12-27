@@ -247,6 +247,7 @@ def test_skill_mistakes_are_explained(
         ("  simulated: true\n", "", "`simulated` is missing"),
         ("timeout_s: 30", "timeout_s: 15", "Make `timeout_s` at least 20."),
         ("{front: observation", "{wrist: observation", "sees through the wrist camera"),
+        ("{front: reference", "{wrist: reference", "doesn't see through the wrist camera"),
         ("kind: learned\n", f"kind: learned\n{PARAMS}", "never hears of any options"),
     ],
 )

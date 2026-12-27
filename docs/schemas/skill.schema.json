@@ -1426,6 +1426,7 @@
         },
         "reference_images": {
           "default": {},
+          "description": "From a camera's role to a picture from the training, in the skill's folder. Before a run on a real arm, people see it over what their camera sees.",
           "patternProperties": {
             "^[a-z0-9]+(-[a-z0-9]+)*$": {
               "type": "string"

@@ -501,7 +501,13 @@ class TrainedOn(Model):
     simulated: Annotated[
         bool, Field(description="Whether all its pictures came from a simulation.")
     ]
-    reference_images: dict[Slug, RelativePath] = {}
+    reference_images: Annotated[
+        dict[Slug, RelativePath],
+        Field(
+            description="From a camera's role to a picture from the training, in the skill's "
+            "folder. Before a run on a real arm, people see it over what their camera sees."
+        ),
+    ] = {}
 
 
 class Finetune(Model):
@@ -598,6 +604,14 @@ class LearnedSkill(_Skill):
                     f"The model sees through the {role} camera, and `requires` doesn't name it.",
                     "Add it to `cameras` there.",
                     "requires",
+                )
+        for role in self.trained_on.reference_images:
+            if role not in self.model.inputs.images:
+                raise mistake(
+                    f"The model doesn't see through the {role} camera.",
+                    "Name one that is in its `images`.",
+                    "trained_on",
+                    "reference_images",
                 )
         return self
 
