@@ -22,7 +22,7 @@ import numpy as np
 import typer
 from numpy.typing import NDArray
 
-from ropaca import APP_NAME, folders, library, matcher, own, recorder, template
+from ropaca import APP_NAME, folders, library, matcher, own, recorder, sharing, template
 from ropaca import doctor as ropaca_doctor
 from ropaca.cli import (
     ROADMAP,
@@ -455,6 +455,65 @@ def _setup_homemade(name: str | None, given: Robot | None, port: str | None) -> 
     _needs_a_keyboard()
     with _with_servos_on(f"{homemade.HOLDS} {homemade.KEPT}") as stop:
         homemade.setup(name, given, port, stop)
+
+
+def validate_profile(arm: str) -> None:
+    robot = _arm(library.arm_name(arm))
+    typer.echo(f"{robot.file} has no mistakes.")
+    if robot.profile.controller.backend == "firmware":
+        can = "can" if template.is_like_ours(robot) else "can't"
+        typer.echo(f"`{APP_NAME} setup` {can} measure such an arm. {ADD_YOUR_ARM}")
+
+
+def export_profile(arm: str | None, author: str | None) -> None:
+    robot = _arm(_which(arm))
+    to = Path(robot.profile.model)
+    files = _copy(robot, to, author)
+    profile = Robot.load(to / robot.file.name).profile
+    typer.echo(
+        f"Made the folder {to}: {', '.join(files)}\n\n"
+        "It describes this type of arm: its lengths, its servos, and how far each joint may turn. "
+        "It says nothing about your computer, and the zero points of your servos aren't in it.\n\n"
+        f"Its author is given as: {profile.author}\n"
+        f"Its license, which says what others may do with it: {profile.license}\n"
+        f"To change these, edit {to / robot.file.name}.\n\n"
+        "Whoever gets the folder and has built the same arm needs two commands:\n\n"
+        f"  {APP_NAME} profile import ./{to}\n"
+        f"  {APP_NAME} setup --arm {to}"
+    )
+
+
+def import_profile(folder: str) -> None:
+    if "/" not in folder and "\\" not in folder:
+        folder = f"./{folder}"
+    robot = _arm(library.arm_name(folder))
+    name = robot.profile.model
+    if name in library.arms():
+        raise words.stop(
+            f"There is an arm called {name} already. To have both, change `model` in {robot.file}.",
+            words.WRONG_USAGE,
+        )
+    _copy(robot, library.own_arms() / name)
+    fastest = max(joint.max_speed_dps for joint in robot.profile.joints)
+    typer.echo(
+        f"Added {robot.profile.display_name}, by {robot.profile.author}. "
+        f"Nobody has tested it on this computer.\n"
+        f"Its author lets a joint turn by up to {fastest:g} degrees a second, and the hand move by "
+        f"up to\n{robot.profile.limits.max_tool_speed_mps:g} m a second. Arms that `{APP_NAME} "
+        f"setup` draws get {template.SPEED_DPS} degrees and {template.TOOL_SPEED:g} m.\n\n"
+        f"  {APP_NAME} control --sim --arm {name}   moves a simulated one\n"
+        f"  {APP_NAME} setup --arm {name}           sets up a real one"
+    )
+
+
+def _copy(robot: Robot, to: Path, author: str | None = None) -> list[str]:
+    try:
+        return sharing.copy(robot, to, author)
+    except FileExistsError:
+        problem = f"There is something called {to} already."
+    except (OSError, ValueError, FileError) as error:
+        problem = str(error)
+    raise words.stop(problem, words.WRONG_USAGE)
 
 
 def flash(port: str | None, *, yes: bool) -> None:

@@ -86,6 +86,17 @@ class Robot:
             state[follower] = self.model.qpos0[follower] + np.polyval(curve, moved)
         return state
 
+    @property
+    def files(self) -> list[Path]:
+        """All that the arm's model is made of."""
+        spec, model = self._spec, self.file.parent / self.profile.geometry.file
+        shapes = [each.file for each in (*spec.meshes, *spec.hfields, *spec.skins)]
+        paint = [name for each in spec.textures for name in (each.file, *each.cubefiles)]
+        named = [(spec.meshdir, name) for name in shapes] + [
+            (spec.texturedir, name) for name in paint
+        ]
+        return [model, *(model.parent / folder / name for folder, name in named if name)]
+
     @functools.cached_property
     def fingertips(self) -> float:
         """How far the closed fingers stick out beyond the tool point, where the hand points."""

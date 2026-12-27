@@ -10,8 +10,8 @@ from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "finetune", "profile", "publish", "pull", "record",
-    "report", "rm", "search", "show", "submit", "update",
+    "finetune", "publish", "pull", "record", "report",
+    "rm", "search", "show", "submit", "update",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
@@ -46,6 +46,7 @@ class PerSkill(TyperGroup):
 
 app = typer.Typer(name=APP_NAME, cls=Commands, no_args_is_help=True, pretty_exceptions_enable=False)
 making = typer.Typer(no_args_is_help=True)
+describing = typer.Typer(no_args_is_help=True)
 for _where, _name, _help in (
     (app, "run", "Run a skill."),
     (app, "test", "Run a skill many times, and count how often it works."),
@@ -57,6 +58,7 @@ for _where, _name, _help in (
         help=_help,
     )
 app.add_typer(making, name="skill", help="Make your own skills.")
+app.add_typer(describing, name="profile", help="Share the description of an arm.")
 
 Arm = Annotated[
     str | None,
@@ -91,6 +93,40 @@ def new_skill(
     from ropaca.cli import commands
 
     commands.new_skill(name, source)
+
+
+@describing.command("validate")
+def validate_profile(
+    arm: Annotated[str, typer.Argument(help="The path of its folder, or its name.")],
+) -> None:
+    """Look for mistakes in the description of an arm. Nothing moves."""
+    from ropaca.cli import commands
+
+    commands.validate_profile(arm)
+
+
+@describing.command("export")
+def export_profile(
+    arm: Arm = None,
+    author: Annotated[
+        str | None,
+        typer.Option(help="Who made this arm. Everyone who gets the folder can read it."),
+    ] = None,
+) -> None:
+    """Copy the description of your arm to a folder here, for others who have the same arm."""
+    from ropaca.cli import commands
+
+    commands.export_profile(arm, author)
+
+
+@describing.command("import")
+def import_profile(
+    folder: Annotated[str, typer.Argument(help="Its path, such as ./tin-man.")],
+) -> None:
+    """Add an arm that someone else has described."""
+    from ropaca.cli import commands
+
+    commands.import_profile(folder)
 
 
 @app.callback()
