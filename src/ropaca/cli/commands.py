@@ -569,9 +569,11 @@ def _stoppable(
         wanted.append("SIGTSTP")
     signals = [getattr(signal, name) for name in wanted if hasattr(signal, name)]
     before = [signal.signal(each, ask) for each in signals]
+    keys.stopped, nobody = stop.is_set, keys.stopped
     try:
         yield stop
     finally:
+        keys.stopped = nobody
         for each, handler in zip(signals, before, strict=True):
             signal.signal(each, handler)
         if stop.is_set():  # only the last words are left, and the key may still be held down

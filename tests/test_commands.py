@@ -16,8 +16,8 @@ from typer.testing import CliRunner, Result
 
 from conftest import SHORTER, changed_skill
 from ropaca import recorder
-from ropaca.cli import app
-from ropaca.cli.commands import AGAIN
+from ropaca.cli import app, keys
+from ropaca.cli.commands import AGAIN, _stoppable
 from ropaca.schemas.skill import RESERVED_OPTIONS
 from test_robot import copy
 
@@ -276,6 +276,16 @@ def test_a_replay_that_was_stopped_says_so(monkeypatch: pytest.MonkeyPatch) -> N
     done = ropaca("replay", "1")
     signal.signal(signal.SIGINT, before)
     assert (done.exit_code, "It worked" in done.output) == (130, False)
+
+
+def test_ctrl_c_just_before_a_question_ends_it_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("builtins.input", lambda question: pytest.fail("It waits for an answer."))
+    before = signal.getsignal(signal.SIGINT)
+    with _stoppable():
+        os.kill(os.getpid(), signal.SIGINT)
+        with pytest.raises(KeyboardInterrupt):
+            keys.ask("Did it work?")
+    signal.signal(signal.SIGINT, before)
 
 
 @pytest.mark.parametrize(

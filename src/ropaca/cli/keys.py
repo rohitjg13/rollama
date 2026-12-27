@@ -94,11 +94,18 @@ def _split(keys: str) -> Iterator[str]:
 asking = threading.Event()
 
 
+def stopped() -> bool:
+    """Whether Ctrl+C has already been pressed. Whoever listens for it puts the answer here."""
+    return False
+
+
 def ask(question: str) -> str:
     """Without what was typed before anyone was asked. Ctrl+C raises KeyboardInterrupt."""
     forget()
     asking.set()
     try:
+        if stopped():  # just before the question was there, so nothing would end it any more
+            raise KeyboardInterrupt
         return input(f"{question} ")
     finally:
         asking.clear()
