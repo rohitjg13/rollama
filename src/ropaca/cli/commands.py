@@ -365,29 +365,31 @@ def demo(arm: str | None, *, headless: bool) -> None:
 
 def list_skills(arm: str | None, *, json: bool) -> None:
     robot = _arm(which(arm))
-    found, broken = [], []
+    names = library.skills()
+    width = max(14, *map(len, names))
+    entries, broken = [], []
     planner = runtime.planners_for(robot)
-    for name in library.skills():
+    if not json:
+        typer.echo(f"On {robot.profile.display_name}:")
+    for name in names:
         try:
             folder, skill = library.skill(name)
         except (NotFound, FileError) as error:
             broken.append(str(error))
             continue
-        tested = real.trials(skill, folder, robot)
-        found.append((skill, _compare(robot, skill, planner), tested))
+        checks, known = _compare(robot, skill, planner), real.trials(skill, folder, robot)
+        if json:
+            entries.append({"name": skill.name, "version": skill.version, **_fit(checks, known)})
+        else:  # at once, because comparing all of them can take half a minute
+            start = f"  {skill.name:<{width}} {matcher.level(checks, known):<15} "
+            ours = not library.is_shared(name)
+            typer.echo(
+                start + skill.description if ours else words.theirs(start, skill.description)
+            )
     if json:
-        entries = [{"name": s.name, "version": s.version, **_fit(c, k)} for s, c, k in found]
         typer.echo(_json(entries))
-        for why in broken:
-            typer.echo(why, err=True)
-        return
-    width = max(14, *(len(skill.name) for skill, _, _ in found))
-    typer.echo(f"On {robot.profile.display_name}:")
-    for skill, checks, known in found:
-        level = matcher.level(checks, known)
-        typer.echo(f"  {skill.name:<{width}} {level:<15} {skill.description}")
     for why in broken:
-        typer.echo(f"\n{why}")
+        typer.echo(why if json else f"\n{why}", err=json)
 
 
 def check(name: str, arm: str | None, *, json: bool) -> None:
@@ -451,7 +453,9 @@ def replay(number: int, *, headless: bool, picture: Path | None, clip: Path | No
             raise words.stop(f"The picture can't be written. {error}", words.WRONG_USAGE) from None
     if stop.is_set():
         raise words.stop("You stopped it.", words.STOPPED)
-    typer.echo(words.ending(ended))
+    typer.echo(words.ending(ended, command="replay"))
+    for file in filter(None, (picture, clip)):
+        typer.echo(f"Wrote {file}.")
 
 
 def doctor(*, json: bool) -> None:
@@ -1070,7 +1074,7 @@ def _explain(ended: Run) -> str:
         "",
         *(f"{event.time:6.1f} s  {event.text}" for event in ended.events),
         *([""] if ended.events else []),
-        words.ending(ended),
+        words.ending(ended, command="logs"),
     ]
     if ended.invalid:
         lines.append(f"This run doesn't count: {ended.invalid}")

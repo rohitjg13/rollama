@@ -75,9 +75,9 @@ def headline(skill: str, arm: str, level: Level) -> str:
     return f"{skill} on {arm}: {paint(level.upper(), colour)}"
 
 
-def ending(run: Run, *, told: bool = False) -> str:
+def ending(run: Run, *, told: bool = False, command: str = "") -> str:
     """How a run went, why, and what to do next. If someone was `told` what happened meanwhile, this
-    doesn't say it again."""
+    doesn't say it again. Nor does it send anyone to the `command` that they have just used."""
     result = run.result
     if result is None:
         return "It never ended. The computer or the program stopped in the middle of it."
@@ -85,7 +85,9 @@ def ending(run: Run, *, told: bool = False) -> str:
     lines = [f"{verdict(result)} {'' if known else result.message}".strip()]
     # What kept it from starting says itself what to do.
     if result.success is False and not run.invalid and result.code in ADVICE:
-        lines.append(ADVICE[result.code].format(app=APP_NAME, id=run.id))
+        advice = ADVICE[result.code].format(app=APP_NAME, id=run.id)
+        if not (command and f"`{APP_NAME} {command} " in advice):
+            lines.append(advice)
     if run.trace:
         lines.append(f"\n{run.trace.strip()}")
     return "\n".join(lines)

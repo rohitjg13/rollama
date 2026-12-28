@@ -97,6 +97,8 @@ def test_the_options_of_a_skill_come_from_its_manifest() -> None:
         (["run", "pick-cub"], 2, "Did you mean `pick-cube`"),
         (["check", "pick-cub"], 2, "Did you mean `pick-cube`"),
         (["check", "wave", "--arm", "so999"], 2, "There is no arm called `so999`"),
+        (["check", str(Path(__file__))], 2, "is a file. Give the folder that it is in."),
+        (["check", str(Path(__file__).parent)], 2, "Is it another folder?"),
         (["logs", "7"], 2, "There is no run 7"),
         (["replay", "7"], 2, "There is no run 7"),
         (["logs", "--invalid", "I bumped it"], 2, "Say which run"),
@@ -316,10 +318,25 @@ def test_a_picture_of_how_it_ended(tmp_path: Path) -> None:
     done = ropaca("replay", "1", "--picture", str(out), "--clip", str(clip))
     assert done.exit_code == 0, done.output
     assert out.read_bytes().startswith(b"\x89PNG")
+    assert f"Wrote {out}.\nWrote {clip}.\n" in done.output
     assert b"acTL" in clip.read_bytes()[:60]
     assert clip.stat().st_size < 4e6
     done = ropaca("replay", "1", "--picture", str(tmp_path / "nowhere/end.png"))
     assert (done.exit_code, "can't be written" in done.output) == (2, True)
+
+
+def test_nobody_is_sent_to_the_command_that_they_have_just_used(tmp_path: Path) -> None:
+    path = changed_skill(
+        tmp_path,
+        "wave",
+        ("    # Every arm", "    return ctx.fail('dropped', 'Oh no.')\n    # Every arm"),
+        file="skill.py",
+    )
+    assert "Watch where it slipped: `ropaca replay 1`." in ropaca("run", path).output
+    assert "Watch where it slipped: `ropaca replay 1`." in ropaca("logs", "1").output
+    again = ropaca("replay", "1").output
+    assert "Oh no." in again
+    assert "Watch where" not in again
 
 
 def test_a_replay_that_was_stopped_says_so(monkeypatch: pytest.MonkeyPatch) -> None:

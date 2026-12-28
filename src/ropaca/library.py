@@ -242,9 +242,11 @@ def _find(kind: str, what: str, name: str, file: str) -> Path:
         path = path if path.name == file else path / file
         if path.is_file():
             return path
+        if path.parent.is_file():
+            raise NotFound(f"{path.parent} is a file. Give the folder that it is in.")
         if not path.parent.is_dir():
             raise NotFound(f"There is no folder {path.parent}.")
-        raise NotFound(f"There is no {file} in {path.parent}.")
+        raise NotFound(f"There is no {file} in {path.parent}. Is it another folder?")
     names = skills() if kind == "skills" else _names(kind, file)
     if name in names:
         files = (place / name / file for place in _places(kind))
