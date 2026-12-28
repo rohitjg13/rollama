@@ -246,7 +246,18 @@ def load(folder: Path) -> policy.Policy:
     return policy.load(job)[0]
 
 
+def apart(mine: dict[Any, dict[str, Any]], other: dict[Any, dict[str, Any]]) -> str:
+    """In how many of the same scenes only this worked and only the other, and how likely such a
+    difference would be by chance alone."""
+    both = [(mine[key]["worked"], other[key]["worked"]) for key in mine if key in other]
+    here, there = both.count((True, False)), both.count((False, True))
+    ways = sum(math.comb(here + there, i) for i in range(min(here, there) + 1))
+    return f"{here} : {there}, p = {min(1, 2 * ways / 2 ** (here + there)):.2g}"
+
+
 def show(files: list[Path]) -> None:
+    """For `runs`, the last two columns compare with the uncorrected picture, and with the usual
+    place."""
     rows = [json.loads(line) for file in files for line in file.read_text().splitlines()]
     cases = list(dict.fromkeys((*row["case"], row["how"]) for row in rows))
     of: dict[Any, dict[int, dict[str, Any]]] = defaultdict(dict)
@@ -270,6 +281,7 @@ def show(files: list[Path]) -> None:
             name,
             f"{worked.sum()} of {len(worked)}, likely {100 * low:.0f}-{100 * high:.0f}% |",
             f"{np.median(beside):.0f} mm, likely {least:.0f}-{most:.0f} |",
+            f"{apart(mine, of[far, turned, HOWS[0]])} | {apart(mine, of[0, 0, HOWS[0]])} |",
         )
 
 
