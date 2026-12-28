@@ -33,9 +33,21 @@ GOOD = f"""<!doctype html><title>ropaca</title>
 )
 def test_it_finds(tmp_path: Path, more: str, problem: str | None) -> None:
     (tmp_path / "index.html").write_text(GOOD + more)
-    for name in ("a.js", "a.png"):
+    for name in ("a.js", "a.png", "404.html"):
         (tmp_path / name).touch()
     (tmp_path / "sitemap.xml").write_text(f"<urlset><loc>{SITE}/</loc></urlset>")
     found = problems(tmp_path)
     assert [problem in each for each in found if problem] == ([True] if problem else [])
     assert bool(found) == bool(problem)
+
+
+def test_the_page_for_lost_visitors_works_at_any_address(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text(GOOD)
+    for name in ("a.js", "a.png"):
+        (tmp_path / name).touch()
+    (tmp_path / "sitemap.xml").write_text(f"<urlset><loc>{SITE}/</loc></urlset>")
+    assert problems(tmp_path) == ["404.html is missing"]
+    (tmp_path / "404.html").write_text('<a href="/">x</a><img src="/a.png">')
+    assert problems(tmp_path) == []
+    (tmp_path / "404.html").write_text('<img src="a.png">')
+    assert "needs a whole address" in problems(tmp_path)[0]

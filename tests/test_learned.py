@@ -393,7 +393,7 @@ def model_check(robot: Robot, skill: LearnedSkill) -> Check:
 
 def test_the_arm_it_was_trained_on(folder: Path, so101: Robot) -> None:
     check = model_check(so101, changed(folder))
-    assert check == Check("model", True, "learned on this kind of arm, from 1 simulated examples")
+    assert check == Check("model", True, "learned on this kind of arm, from 1 simulated example")
 
 
 @pytest.mark.parametrize(
