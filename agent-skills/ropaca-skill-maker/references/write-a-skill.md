@@ -37,7 +37,7 @@ success:
 `kind: coded` means that you write the movements yourself, and `sdk` says which versions of ropaca the robot
 skill is written for. After `timeout_s` seconds the run ends as a failure, wherever it is. An option can be
 a `string`, an `integer`, a `number` or a `boolean`. It has `required: true` or a `default`, and numbers can
-have a `min` and a `max`.
+have a `min` and a `max`. [This page](https://github.com/rohitjg13/ropaca/blob/main/docs/skill-yaml.md) lists all fields.
 
 `point-at/skill.py` does the work:
 

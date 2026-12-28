@@ -14,6 +14,11 @@ export const groups = [
         summary: "The three files of a robot skill, what it can ask an arm to do, and how to test it.",
       },
       {
+        slug: "skill-yaml",
+        file: "docs/skill-yaml.md",
+        summary: "All fields of the file that says what a robot skill needs, with examples.",
+      },
+      {
         slug: "learned-skills",
         file: "docs/learned-skills.md",
         summary: "Show an arm what to do, and train a neural network on it. Untested on hardware.",
@@ -37,6 +42,11 @@ export const groups = [
         slug: "add-your-arm",
         file: "docs/add-your-arm.md",
         summary: "Describe an arm to ropaca, and share it with others who have built the same one. Untested on hardware.",
+      },
+      {
+        slug: "profile-yaml",
+        file: "docs/profile-yaml.md",
+        summary: "All fields of the file that describes an arm, with examples.",
       },
       {
         slug: "wiring",

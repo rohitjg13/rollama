@@ -138,7 +138,7 @@ ropaca skill new my-skill
 ```
 
 [Your first one in 10 minutes](docs/first-skill.md) · [All that a robot skill can do](docs/write-a-skill.md) ·
-[Neural networks: record examples and train](docs/learned-skills.md)
+[The fields of skill.yaml](docs/skill-yaml.md) · [Neural networks: record examples and train](docs/learned-skills.md)
 
 ## Robot skills by others
 

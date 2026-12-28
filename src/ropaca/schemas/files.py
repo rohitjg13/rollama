@@ -234,8 +234,8 @@ def _explain(
         if kind == "union_tag_not_found":
             last = str(context["discriminator"]).strip("'")
             fix = f"Add `{last}` to say which kind this is."
-        elif not (example or about):
-            fix = "Add it."
+        elif not example:
+            fix = f"Add it. {about}".strip()
         problem = f"`{last}` is missing."
     elif kind == "extra_forbidden":
         beside = _schema_at(schema, location[:-1]).get("properties", {})

@@ -6,6 +6,7 @@
       "description": "What a policy's numbers mean. See docs/conventions.md.",
       "properties": {
         "space": {
+          "description": "`joint`: angles of the joints. `ee`: where the hand goes. So far ropaca only runs `joint`.",
           "enum": [
             "joint",
             "ee"
@@ -14,6 +15,7 @@
           "type": "string"
         },
         "mode": {
+          "description": "`absolute`: where to go. `relative`: how far from where the arm was when the policy looked. `delta`: how far from the action before. So far ropaca only runs `absolute`.",
           "enum": [
             "absolute",
             "relative",
@@ -36,6 +38,7 @@
             }
           ],
           "default": null,
+          "description": "Only for `ee`: what the numbers are measured from.",
           "examples": [
             "base"
           ],
@@ -52,9 +55,11 @@
             }
           ],
           "default": null,
+          "description": "Only for `ee`: how they say which way.",
           "title": "Rotation"
         },
         "rate_hz": {
+          "description": "How many actions a second.",
           "examples": [
             10
           ],
@@ -142,6 +147,7 @@
       "description": "The arm pressed them in this order, each as often as it is named, and no others.",
       "properties": {
         "timeout_s": {
+          "description": "After this many seconds the run ends as a failure, wherever it is.",
           "examples": [
             30
           ],
@@ -152,10 +158,12 @@
         },
         "check": {
           "const": "buttons_pressed",
+          "description": "What has to be true at the end.",
           "title": "Check",
           "type": "string"
         },
         "order": {
+          "description": "The first to be pressed comes first. The same one can come again.",
           "examples": [
             [
               "red button"
@@ -186,7 +194,7 @@
       "additionalProperties": false,
       "properties": {
         "role": {
-          "description": "Lower-case letters, digits and single hyphens.",
+          "description": "What the camera is for. The arm's profile has to use the same word.",
           "examples": [
             "front"
           ],
@@ -197,6 +205,7 @@
         },
         "min_width": {
           "default": 640,
+          "description": "How many pixels wide its pictures are, at least.",
           "examples": [
             640
           ],
@@ -206,6 +215,7 @@
         },
         "min_height": {
           "default": 480,
+          "description": "How many pixels high they are, at least.",
           "examples": [
             480
           ],
@@ -226,6 +236,7 @@
       "properties": {
         "schema_version": {
           "const": 1,
+          "description": "Of this format. So far there is only 1.",
           "examples": [
             1
           ],
@@ -243,7 +254,7 @@
           "type": "string"
         },
         "version": {
-          "description": "Three numbers, such as 1.0.0.",
+          "description": "Three numbers, such as 1.0.0. Every change that others get needs a higher one.",
           "examples": [
             "0.1.0"
           ],
@@ -252,6 +263,7 @@
           "type": "string"
         },
         "description": {
+          "description": "What it does, in one line.",
           "examples": [
             "Pick up a coloured cube"
           ],
@@ -261,7 +273,7 @@
           "type": "string"
         },
         "license": {
-          "description": "An SPDX licence name.",
+          "description": "An SPDX licence name. It says what others may do with the skill.",
           "examples": [
             "Apache-2.0"
           ],
@@ -270,7 +282,7 @@
           "type": "string"
         },
         "sdk": {
-          "description": "Which SDK versions it works with.",
+          "description": "Which SDK versions it works with. The SDK is what a skill imports from ropaca, and has a version of its own.",
           "examples": [
             ">=0.1,<0.2"
           ],
@@ -279,6 +291,13 @@
         },
         "tags": {
           "default": [],
+          "description": "Words that `ropaca search` finds it by.",
+          "examples": [
+            [
+              "pick",
+              "fun"
+            ]
+          ],
           "items": {
             "description": "Lower-case letters, digits and single hyphens.",
             "maxLength": 64,
@@ -289,13 +308,15 @@
           "type": "array"
         },
         "requires": {
-          "$ref": "#/$defs/Requires"
+          "$ref": "#/$defs/Requires",
+          "description": "What an arm must have."
         },
         "params": {
           "additionalProperties": {
             "$ref": "#/$defs/Param"
           },
           "default": {},
+          "description": "Its options, by name. `drop_height` becomes `--drop-height`.",
           "title": "Params",
           "type": "object"
         },
@@ -308,12 +329,15 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "What people do before it runs on a real arm."
         },
         "simulation": {
-          "$ref": "#/$defs/Simulation"
+          "$ref": "#/$defs/Simulation",
+          "description": "Whether and how it is simulated."
         },
         "success": {
+          "description": "How ropaca tells whether it worked.",
           "discriminator": {
             "mapping": {
               "buttons_pressed": "#/$defs/ButtonsPressed",
@@ -357,6 +381,7 @@
         },
         "kind": {
           "const": "coded",
+          "description": "`coded`: a program in `skill.py`. `learned`: a neural network.",
           "title": "Kind",
           "type": "string"
         }
@@ -381,6 +406,7 @@
       "description": "The skill ran to its end. That is all this says.",
       "properties": {
         "timeout_s": {
+          "description": "After this many seconds the run ends as a failure, wherever it is.",
           "examples": [
             30
           ],
@@ -391,6 +417,7 @@
         },
         "check": {
           "const": "completed",
+          "description": "What has to be true at the end.",
           "title": "Check",
           "type": "string"
         }
@@ -407,6 +434,7 @@
       "properties": {
         "ram_gb": {
           "default": 2,
+          "description": "How much memory the computer needs.",
           "examples": [
             2
           ],
@@ -433,6 +461,7 @@
       "additionalProperties": false,
       "properties": {
         "supported": {
+          "description": "Whether `ropaca finetune` may train it further.",
           "title": "Supported",
           "type": "boolean"
         },
@@ -447,6 +476,7 @@
             }
           ],
           "default": null,
+          "description": "How many new examples that takes, if you know. ropaca doesn't show it yet.",
           "examples": [
             50
           ],
@@ -474,6 +504,7 @@
           "type": "string"
         },
         "min_opening_mm": {
+          "description": "How far the fingers have to open.",
           "examples": [
             35
           ],
@@ -494,6 +525,7 @@
       "properties": {
         "schema_version": {
           "const": 1,
+          "description": "Of this format. So far there is only 1.",
           "examples": [
             1
           ],
@@ -511,7 +543,7 @@
           "type": "string"
         },
         "version": {
-          "description": "Three numbers, such as 1.0.0.",
+          "description": "Three numbers, such as 1.0.0. Every change that others get needs a higher one.",
           "examples": [
             "0.1.0"
           ],
@@ -520,6 +552,7 @@
           "type": "string"
         },
         "description": {
+          "description": "What it does, in one line.",
           "examples": [
             "Pick up a coloured cube"
           ],
@@ -529,7 +562,7 @@
           "type": "string"
         },
         "license": {
-          "description": "An SPDX licence name.",
+          "description": "An SPDX licence name. It says what others may do with the skill.",
           "examples": [
             "Apache-2.0"
           ],
@@ -538,7 +571,7 @@
           "type": "string"
         },
         "sdk": {
-          "description": "Which SDK versions it works with.",
+          "description": "Which SDK versions it works with. The SDK is what a skill imports from ropaca, and has a version of its own.",
           "examples": [
             ">=0.1,<0.2"
           ],
@@ -547,6 +580,13 @@
         },
         "tags": {
           "default": [],
+          "description": "Words that `ropaca search` finds it by.",
+          "examples": [
+            [
+              "pick",
+              "fun"
+            ]
+          ],
           "items": {
             "description": "Lower-case letters, digits and single hyphens.",
             "maxLength": 64,
@@ -557,13 +597,15 @@
           "type": "array"
         },
         "requires": {
-          "$ref": "#/$defs/Requires"
+          "$ref": "#/$defs/Requires",
+          "description": "What an arm must have."
         },
         "params": {
           "additionalProperties": {
             "$ref": "#/$defs/Param"
           },
           "default": {},
+          "description": "Its options, by name. `drop_height` becomes `--drop-height`.",
           "title": "Params",
           "type": "object"
         },
@@ -576,12 +618,15 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "What people do before it runs on a real arm."
         },
         "simulation": {
-          "$ref": "#/$defs/Simulation"
+          "$ref": "#/$defs/Simulation",
+          "description": "Whether and how it is simulated."
         },
         "success": {
+          "description": "How ropaca tells whether it worked.",
           "discriminator": {
             "mapping": {
               "buttons_pressed": "#/$defs/ButtonsPressed",
@@ -625,17 +670,21 @@
         },
         "kind": {
           "const": "learned",
+          "description": "`coded`: a program in `skill.py`. `learned`: a neural network.",
           "title": "Kind",
           "type": "string"
         },
         "action": {
-          "$ref": "#/$defs/Action"
+          "$ref": "#/$defs/Action",
+          "description": "What the network's answers mean."
         },
         "model": {
-          "$ref": "#/$defs/PolicyModel"
+          "$ref": "#/$defs/PolicyModel",
+          "description": "The network itself."
         },
         "trained_on": {
-          "$ref": "#/$defs/TrainedOn"
+          "$ref": "#/$defs/TrainedOn",
+          "description": "What it has learned from."
         },
         "finetune": {
           "anyOf": [
@@ -646,7 +695,8 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Whether others can train it further."
         }
       },
       "required": [
@@ -672,6 +722,7 @@
       "description": "There is a line on the table wherever one should be, and nowhere else.",
       "properties": {
         "timeout_s": {
+          "description": "After this many seconds the run ends as a failure, wherever it is.",
           "examples": [
             30
           ],
@@ -682,11 +733,32 @@
         },
         "check": {
           "const": "lines_drawn",
+          "description": "What has to be true at the end.",
           "title": "Check",
           "type": "string"
         },
         "drawings": {
           "description": "Each drawing has a name and one or more lines. A line goes through points in millimetres: forward from the middle of the arm's base, and to its left.",
+          "examples": [
+            {
+              "corner": [
+                [
+                  [
+                    200,
+                    0
+                  ],
+                  [
+                    250,
+                    0
+                  ],
+                  [
+                    250,
+                    40
+                  ]
+                ]
+              ]
+            }
+          ],
           "minProperties": 1,
           "patternProperties": {
             "^[a-z0-9]+(-[a-z0-9]+)*$": {
@@ -755,6 +827,11 @@
       "properties": {
         "images": {
           "description": "From a camera's role to the name the policy knows it by.",
+          "examples": [
+            {
+              "front": "observation.images.front"
+            }
+          ],
           "patternProperties": {
             "^[a-z0-9]+(-[a-z0-9]+)*$": {
               "minLength": 1,
@@ -770,6 +847,15 @@
         },
         "state": {
           "description": "The joints and `gripper` in the policy's input, in order.",
+          "examples": [
+            [
+              "base",
+              "shoulder",
+              "elbow",
+              "wrist",
+              "gripper"
+            ]
+          ],
           "items": {
             "minLength": 1,
             "type": "string"
@@ -791,6 +877,15 @@
       "properties": {
         "action": {
           "description": "The joints and `gripper` in the policy's output, in order.",
+          "examples": [
+            [
+              "base",
+              "shoulder",
+              "elbow",
+              "wrist",
+              "gripper"
+            ]
+          ],
           "items": {
             "minLength": 1,
             "type": "string"
@@ -811,6 +906,7 @@
       "description": "Everything that is named here lies completely in its area, and the arm has let go of it.",
       "properties": {
         "timeout_s": {
+          "description": "After this many seconds the run ends as a failure, wherever it is.",
           "examples": [
             30
           ],
@@ -821,6 +917,7 @@
         },
         "check": {
           "const": "object_in_area",
+          "description": "What has to be true at the end.",
           "title": "Check",
           "type": "string"
         },
@@ -828,6 +925,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/Area"
           },
+          "description": "Each thing, and the rectangle where it belongs.",
           "minProperties": 1,
           "propertyNames": {
             "description": "A thing, or an option of the skill that names one.",
@@ -859,6 +957,7 @@
       "description": "The arm holds it up.",
       "properties": {
         "timeout_s": {
+          "description": "After this many seconds the run ends as a failure, wherever it is.",
           "examples": [
             30
           ],
@@ -869,6 +968,7 @@
         },
         "check": {
           "const": "object_lifted",
+          "description": "What has to be true at the end.",
           "title": "Check",
           "type": "string"
         },
@@ -895,6 +995,7 @@
       "description": "They lie in a straight line, close together, and the arm has let go of them.",
       "properties": {
         "timeout_s": {
+          "description": "After this many seconds the run ends as a failure, wherever it is.",
           "examples": [
             30
           ],
@@ -905,11 +1006,19 @@
         },
         "check": {
           "const": "objects_in_row",
+          "description": "What has to be true at the end.",
           "title": "Check",
           "type": "string"
         },
         "objects": {
           "description": "In any order. Name each one.",
+          "examples": [
+            [
+              "red cube",
+              "green cube",
+              "blue cube"
+            ]
+          ],
           "items": {
             "description": "A thing, or an option of the skill that names one.",
             "examples": [
@@ -936,6 +1045,7 @@
       "description": "They stand on each other, and the arm has let go of them.",
       "properties": {
         "timeout_s": {
+          "description": "After this many seconds the run ends as a failure, wherever it is.",
           "examples": [
             30
           ],
@@ -946,11 +1056,18 @@
         },
         "check": {
           "const": "objects_stacked",
+          "description": "What has to be true at the end.",
           "title": "Check",
           "type": "string"
         },
         "order": {
           "description": "From the bottom up.",
+          "examples": [
+            [
+              "blue cube",
+              "red cube"
+            ]
+          ],
           "items": {
             "description": "A thing, or an option of the skill that names one.",
             "examples": [
@@ -977,6 +1094,7 @@
       "description": "The arm touched them for the first time in this order, and touched nothing else.",
       "properties": {
         "timeout_s": {
+          "description": "After this many seconds the run ends as a failure, wherever it is.",
           "examples": [
             30
           ],
@@ -987,10 +1105,18 @@
         },
         "check": {
           "const": "objects_touched",
+          "description": "What has to be true at the end.",
           "title": "Check",
           "type": "string"
         },
         "order": {
+          "description": "The first to be touched comes first.",
+          "examples": [
+            [
+              "red cube",
+              "green cube"
+            ]
+          ],
           "items": {
             "description": "A thing, or an option of the skill that names one.",
             "examples": [
@@ -1017,6 +1143,7 @@
       "description": "An option of the skill. It becomes a command-line option.",
       "properties": {
         "type": {
+          "description": "Text, any number, a whole number, or yes and no.",
           "enum": [
             "string",
             "number",
@@ -1028,6 +1155,7 @@
         },
         "required": {
           "default": false,
+          "description": "Whether nobody can leave it out.",
           "title": "Required",
           "type": "boolean"
         },
@@ -1050,6 +1178,10 @@
             }
           ],
           "default": null,
+          "description": "What it is if someone leaves it out. Without `required`, it has to be there.",
+          "examples": [
+            0.5
+          ],
           "title": "Default"
         },
         "min": {
@@ -1062,6 +1194,10 @@
             }
           ],
           "default": null,
+          "description": "The smallest number that is allowed.",
+          "examples": [
+            0.1
+          ],
           "title": "Min"
         },
         "max": {
@@ -1074,6 +1210,10 @@
             }
           ],
           "default": null,
+          "description": "The largest number that is allowed.",
+          "examples": [
+            1.0
+          ],
           "title": "Max"
         },
         "choices": {
@@ -1089,9 +1229,17 @@
             }
           ],
           "default": null,
+          "description": "Only for a `string`: the texts that are allowed.",
+          "examples": [
+            [
+              "star",
+              "heart"
+            ]
+          ],
           "title": "Choices"
         },
         "help": {
+          "description": "What it does. `--help` shows this.",
           "examples": [
             "What to pick up"
           ],
@@ -1112,10 +1260,12 @@
       "properties": {
         "runtime": {
           "const": "lerobot",
+          "description": "What runs the network. So far there is only LeRobot.",
           "title": "Runtime",
           "type": "string"
         },
         "policy": {
+          "description": "The kind of network.",
           "examples": [
             "act"
           ],
@@ -1125,11 +1275,14 @@
         },
         "weights": {
           "description": "`owner/repository@` and a full commit hash on Hugging Face, or a folder inside the skill, such as `./weights`.",
+          "examples": [
+            "./weights"
+          ],
           "title": "Weights",
           "type": "string"
         },
         "joint_units": {
-          "description": "`percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it.",
+          "description": "`percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far ropaca doesn't run `percent`.",
           "enum": [
             "degrees",
             "radians",
@@ -1139,10 +1292,12 @@
           "type": "string"
         },
         "inputs": {
-          "$ref": "#/$defs/ModelInputs"
+          "$ref": "#/$defs/ModelInputs",
+          "description": "What the network gets."
         },
         "outputs": {
-          "$ref": "#/$defs/ModelOutputs"
+          "$ref": "#/$defs/ModelOutputs",
+          "description": "What comes out of it."
         }
       },
       "required": [
@@ -1162,10 +1317,12 @@
       "properties": {
         "shape": {
           "const": "table_arc",
+          "description": "So far there is only this one.",
           "title": "Shape",
           "type": "string"
         },
         "radius_mm": {
+          "description": "From and to how far away, from the middle of the arm's base.",
           "examples": [
             [
               170,
@@ -1211,6 +1368,7 @@
           "type": "array"
         },
         "height_mm": {
+          "description": "From and to how high above the table.",
           "examples": [
             [
               0,
@@ -1241,6 +1399,7 @@
         },
         "tilt_tolerance_deg": {
           "default": 15,
+          "description": "How far the gripper may lean away from the angle that the skill asks for.",
           "examples": [
             15
           ],
@@ -1263,6 +1422,7 @@
       "additionalProperties": false,
       "properties": {
         "min_joints": {
+          "description": "How many joints the arm has at least, without the gripper.",
           "examples": [
             5
           ],
@@ -1280,10 +1440,12 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "What the gripper has to be like, if the skill needs one."
         },
         "payload_g": {
           "default": 0,
+          "description": "How heavy the heaviest thing is.",
           "examples": [
             30
           ],
@@ -1300,10 +1462,12 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Where the hand must be able to work."
         },
         "cameras": {
           "default": [],
+          "description": "The cameras that it looks through.",
           "items": {
             "$ref": "#/$defs/CameraNeeds"
           },
@@ -1312,7 +1476,7 @@
         },
         "feedback": {
           "default": "none",
-          "description": "The least feedback the skill can work with.",
+          "description": "What the arm's motors must be able to report, at least.",
           "enum": [
             "none",
             "position",
@@ -1326,7 +1490,8 @@
           "default": {
             "ram_gb": 2.0,
             "gpu": "none"
-          }
+          },
+          "description": "What the computer needs."
         }
       },
       "required": [
@@ -1340,6 +1505,10 @@
       "description": "Shown to the user before the skill runs.",
       "properties": {
         "text": {
+          "description": "What to do first, in words.",
+          "examples": [
+            "Put a cube of 2 to 3 cm on the table."
+          ],
           "minLength": 1,
           "title": "Text",
           "type": "string"
@@ -1354,6 +1523,10 @@
             }
           ],
           "default": null,
+          "description": "A picture of that, in the skill's folder. ropaca doesn't show it yet.",
+          "examples": [
+            "table.png"
+          ],
           "title": "Image"
         }
       },
@@ -1367,6 +1540,7 @@
       "additionalProperties": false,
       "properties": {
         "supported": {
+          "description": "Whether the skill can be simulated.",
           "title": "Supported",
           "type": "boolean"
         },
@@ -1380,6 +1554,7 @@
             }
           ],
           "default": null,
+          "description": "The file that sets the table. It has to be there if `supported` is true.",
           "examples": [
             "scene.py"
           ],
@@ -1396,6 +1571,7 @@
       "additionalProperties": false,
       "properties": {
         "arms": {
+          "description": "The kinds of arm that made the examples. The skill only runs on these.",
           "examples": [
             [
               "so101"
@@ -1412,6 +1588,7 @@
           "type": "array"
         },
         "episodes": {
+          "description": "How many examples.",
           "examples": [
             50
           ],
@@ -1427,6 +1604,11 @@
         "reference_images": {
           "default": {},
           "description": "From a camera's role to a picture from the training, in the skill's folder. Before a run on a real arm, people see it over what their camera sees.",
+          "examples": [
+            {
+              "front": "front.png"
+            }
+          ],
           "patternProperties": {
             "^[a-z0-9]+(-[a-z0-9]+)*$": {
               "type": "string"

@@ -7,10 +7,12 @@
       "properties": {
         "type": {
           "const": "bus_servo",
+          "description": "The kind of servo.",
           "title": "Type",
           "type": "string"
         },
         "id": {
+          "description": "Its number on the shared cable.",
           "examples": [
             1
           ],
@@ -21,6 +23,7 @@
         },
         "model": {
           "const": "sts3215",
+          "description": "So far there is only this one.",
           "examples": [
             "sts3215"
           ],
@@ -30,6 +33,9 @@
         "max_torque_percent": {
           "default": 100,
           "description": "How much of its strength the servo may use.",
+          "examples": [
+            50
+          ],
           "maximum": 100,
           "minimum": 1,
           "title": "Max Torque Percent",
@@ -48,7 +54,7 @@
       "additionalProperties": false,
       "properties": {
         "role": {
-          "description": "Lower-case letters, digits and single hyphens.",
+          "description": "What it is for. A skill asks for a camera with this word.",
           "examples": [
             "front"
           ],
@@ -68,6 +74,7 @@
         },
         "min_width": {
           "default": 640,
+          "description": "How many pixels wide its pictures are.",
           "examples": [
             640
           ],
@@ -78,6 +85,7 @@
         },
         "min_height": {
           "default": 480,
+          "description": "How many pixels high they are.",
           "examples": [
             480
           ],
@@ -119,6 +127,7 @@
             }
           ],
           "default": null,
+          "description": "For `firmware`. So far there is only this one.",
           "examples": [
             "esp32"
           ],
@@ -170,6 +179,7 @@
       "description": "The arm's shape, from a URDF or MJCF file.",
       "properties": {
         "file": {
+          "description": "The model, in the profile's folder.",
           "examples": [
             "my_arm.urdf"
           ],
@@ -240,6 +250,9 @@
         },
         "joint": {
           "description": "The joint in the geometry file that moves the fingers.",
+          "examples": [
+            "finger"
+          ],
           "minLength": 1,
           "title": "Joint",
           "type": "string"
@@ -268,6 +281,7 @@
             }
           ],
           "default": null,
+          "description": "Its servo, if the backend is `serial_bus` or `firmware`.",
           "title": "Actuator"
         },
         "open_deg": {
@@ -280,6 +294,7 @@
             }
           ],
           "default": null,
+          "description": "Where that joint is when the gripper is wide open.",
           "examples": [
             60
           ],
@@ -295,6 +310,7 @@
             }
           ],
           "default": null,
+          "description": "Where it is when the fingers touch.",
           "examples": [
             5
           ],
@@ -310,7 +326,10 @@
             }
           ],
           "default": null,
-          "description": "For a joint that slides instead of turning.",
+          "description": "The same for a joint that slides instead of turning.",
+          "examples": [
+            30
+          ],
           "title": "Open Mm"
         },
         "closed_mm": {
@@ -323,9 +342,14 @@
             }
           ],
           "default": null,
+          "description": "The same for a joint that slides instead of turning.",
+          "examples": [
+            0
+          ],
           "title": "Closed Mm"
         },
         "max_opening_mm": {
+          "description": "How far apart the fingers are when it is wide open.",
           "examples": [
             55
           ],
@@ -335,6 +359,7 @@
         },
         "seconds_to_close": {
           "default": 0.8,
+          "description": "How long it takes to close.",
           "examples": [
             0.8
           ],
@@ -345,6 +370,7 @@
         },
         "feedback": {
           "default": "none",
+          "description": "What its motor can report.",
           "enum": [
             "none",
             "position",
@@ -398,9 +424,11 @@
             }
           ],
           "default": null,
+          "description": "Its servo, if the backend is `serial_bus` or `firmware`.",
           "title": "Actuator"
         },
         "limits_deg": {
+          "description": "From and to where it may turn.",
           "examples": [
             [
               -90,
@@ -422,6 +450,7 @@
         },
         "home_deg": {
           "default": 0,
+          "description": "Where it rests. Every run begins there.",
           "examples": [
             0
           ],
@@ -435,6 +464,7 @@
           "type": "boolean"
         },
         "max_speed_dps": {
+          "description": "How many degrees it may turn in a second.",
           "examples": [
             60
           ],
@@ -454,6 +484,7 @@
             }
           ],
           "default": null,
+          "description": "How much faster it may get within a second. If you leave this out, it takes a quarter of a second to its full speed.",
           "examples": [
             240
           ],
@@ -461,6 +492,7 @@
         },
         "feedback": {
           "default": "none",
+          "description": "What its motor can report.",
           "enum": [
             "none",
             "position",
@@ -499,6 +531,7 @@
       "additionalProperties": false,
       "properties": {
         "payload_g": {
+          "description": "How much it can carry.",
           "examples": [
             100
           ],
@@ -517,6 +550,7 @@
           "type": "string"
         },
         "max_tool_speed_mps": {
+          "description": "How many metres the hand may move in a second.",
           "examples": [
             0.25
           ],
@@ -526,7 +560,8 @@
           "type": "number"
         },
         "workspace_mm": {
-          "$ref": "#/$defs/Workspace"
+          "$ref": "#/$defs/Workspace",
+          "description": "Where the hand may be."
         }
       },
       "required": [
@@ -548,11 +583,12 @@
             0,
             0
           ],
+          "description": "How far to move, along x, y and z.",
           "examples": [
             [
+              -30,
               0,
-              0,
-              0
+              -10
             ]
           ],
           "maxItems": 3,
@@ -577,11 +613,12 @@
             0,
             0
           ],
+          "description": "Roll, pitch and yaw, in this order.",
           "examples": [
             [
               0,
               0,
-              0
+              -90
             ]
           ],
           "maxItems": 3,
@@ -610,6 +647,7 @@
       "properties": {
         "type": {
           "const": "pwm_servo",
+          "description": "The kind of servo.",
           "title": "Type",
           "type": "string"
         },
@@ -625,6 +663,7 @@
             }
           ],
           "default": null,
+          "description": "Its pin, if it is wired to the board itself. Give this or `channel`.",
           "examples": [
             13
           ],
@@ -642,6 +681,7 @@
             }
           ],
           "default": null,
+          "description": "Its channel, if it is on a PCA9685.",
           "examples": [
             0
           ],
@@ -652,6 +692,7 @@
             500,
             2500
           ],
+          "description": "The shortest and the longest pulse that it takes, in microseconds.",
           "examples": [
             [
               500,
@@ -673,6 +714,7 @@
         },
         "travel_deg": {
           "default": 180,
+          "description": "How far it turns from one to the other.",
           "examples": [
             180
           ],
@@ -692,6 +734,7 @@
       "description": "A box, in the base frame, that the tool never leaves.",
       "properties": {
         "min": {
+          "description": "The lowest x, y and z.",
           "examples": [
             [
               50,
@@ -716,6 +759,7 @@
           "type": "array"
         },
         "max": {
+          "description": "The highest x, y and z.",
           "examples": [
             [
               280,
@@ -753,6 +797,7 @@
   "properties": {
     "schema_version": {
       "const": 1,
+      "description": "Of this format. So far there is only 1.",
       "examples": [
         1
       ],
@@ -760,7 +805,7 @@
       "type": "integer"
     },
     "model": {
-      "description": "Lower-case letters, digits and single hyphens.",
+      "description": "What commands call it. Lower-case letters, digits and single hyphens.",
       "examples": [
         "my-arm"
       ],
@@ -770,7 +815,7 @@
       "type": "string"
     },
     "profile_version": {
-      "description": "Three numbers, such as 1.0.0.",
+      "description": "Three numbers, such as 1.0.0. Results of tests only count for profiles with the same first number.",
       "examples": [
         "1.0.0"
       ],
@@ -779,6 +824,7 @@
       "type": "string"
     },
     "display_name": {
+      "description": "What people see.",
       "examples": [
         "My printed arm"
       ],
@@ -787,6 +833,7 @@
       "type": "string"
     },
     "author": {
+      "description": "Who described the arm.",
       "examples": [
         "priya"
       ],
@@ -795,7 +842,7 @@
       "type": "string"
     },
     "license": {
-      "description": "An SPDX licence name.",
+      "description": "An SPDX licence name. It says what others may do with this folder.",
       "examples": [
         "CC0-1.0"
       ],
@@ -804,10 +851,12 @@
       "type": "string"
     },
     "controller": {
-      "$ref": "#/$defs/Controller"
+      "$ref": "#/$defs/Controller",
+      "description": "What moves the arm."
     },
     "geometry": {
-      "$ref": "#/$defs/Geometry"
+      "$ref": "#/$defs/Geometry",
+      "description": "Its shape."
     },
     "joints": {
       "description": "In order, from the base to the gripper.",
@@ -820,10 +869,12 @@
       "type": "array"
     },
     "gripper": {
-      "$ref": "#/$defs/Gripper"
+      "$ref": "#/$defs/Gripper",
+      "description": "Its hand."
     },
     "cameras": {
       "default": [],
+      "description": "The cameras that belong to it.",
       "items": {
         "$ref": "#/$defs/Camera"
       },
@@ -831,7 +882,8 @@
       "type": "array"
     },
     "limits": {
-      "$ref": "#/$defs/Limits"
+      "$ref": "#/$defs/Limits",
+      "description": "What it may do as a whole."
     },
     "stop_mode": {
       "description": "After a stop, `hold` the position or `release` the motors.",
@@ -853,6 +905,7 @@
         }
       ],
       "default": null,
+      "description": "Which power supply it needs. ropaca doesn't show this yet.",
       "examples": [
         "5 V, 4 A or more"
       ],

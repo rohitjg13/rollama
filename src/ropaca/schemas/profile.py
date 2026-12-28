@@ -33,11 +33,30 @@ SECONDS_TO_FULL_SPEED = 0.25
 class PwmServo(Model):
     """A hobby servo on a pin of the board, or on a channel of a PCA9685 servo board."""
 
-    type: Literal["pwm_servo"]
-    pin: Annotated[int | None, Field(ge=0, le=48, examples=[13])] = None
-    channel: Annotated[int | None, Field(ge=0, le=15, examples=[0])] = None
-    pulse_us: Annotated[Range, Field(examples=[[500, 2500]])] = (500, 2500)
-    travel_deg: Annotated[Positive, Field(examples=[180])] = 180
+    type: Annotated[Literal["pwm_servo"], Field(description="The kind of servo.")]
+    pin: Annotated[
+        int | None,
+        Field(
+            ge=0,
+            le=48,
+            description="Its pin, if it is wired to the board itself. Give this or `channel`.",
+            examples=[13],
+        ),
+    ] = None
+    channel: Annotated[
+        int | None,
+        Field(ge=0, le=15, description="Its channel, if it is on a PCA9685.", examples=[0]),
+    ] = None
+    pulse_us: Annotated[
+        Range,
+        Field(
+            description="The shortest and the longest pulse that it takes, in microseconds.",
+            examples=[[500, 2500]],
+        ),
+    ] = (500, 2500)
+    travel_deg: Annotated[
+        Positive, Field(description="How far it turns from one to the other.", examples=[180])
+    ] = 180
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -58,23 +77,39 @@ class PwmServo(Model):
 class BusServo(Model):
     """A smart servo with an ID, sharing one cable with the others."""
 
-    type: Literal["bus_servo"]
-    id: Annotated[int, Field(ge=1, le=253, examples=[1])]
-    model: Annotated[Literal["sts3215"], Field(examples=["sts3215"])]
+    type: Annotated[Literal["bus_servo"], Field(description="The kind of servo.")]
+    id: Annotated[
+        int, Field(ge=1, le=253, description="Its number on the shared cable.", examples=[1])
+    ]
+    model: Annotated[
+        Literal["sts3215"],
+        Field(description="So far there is only this one.", examples=["sts3215"]),
+    ]
     max_torque_percent: Annotated[
         int,
-        Field(ge=1, le=100, description="How much of its strength the servo may use."),
+        Field(
+            ge=1,
+            le=100,
+            description="How much of its strength the servo may use.",
+            examples=[50],
+        ),
     ] = 100
 
 
 Actuator = Annotated[PwmServo | BusServo, Field(discriminator="type")]
+SERVO = Field(description="Its servo, if the backend is `serial_bus` or `firmware`.")
+TELLS = Field(description="What its motor can report.")
 
 
 class Offset(Model):
     """A fixed move and turn. The turn is roll, pitch, yaw about the fixed x, y and z axes."""
 
-    xyz_mm: Annotated[Triple, Field(examples=[[0, 0, 0]])] = (0, 0, 0)
-    rpy_deg: Annotated[Triple, Field(examples=[[0, 0, 0]])] = (0, 0, 0)
+    xyz_mm: Annotated[
+        Triple, Field(description="How far to move, along x, y and z.", examples=[[-30, 0, -10]])
+    ] = (0, 0, 0)
+    rpy_deg: Annotated[
+        Triple, Field(description="Roll, pitch and yaw, in this order.", examples=[[0, 0, -90]])
+    ] = (0, 0, 0)
 
     @property
     def xyz(self) -> tuple[float, float, float]:
@@ -89,7 +124,10 @@ class Offset(Model):
 class Geometry(Model):
     """The arm's shape, from a URDF or MJCF file."""
 
-    file: Annotated[RelativePath, Field(examples=["my_arm.urdf"])]
+    file: Annotated[
+        RelativePath,
+        Field(description="The model, in the profile's folder.", examples=["my_arm.urdf"]),
+    ]
     tool_link: Annotated[
         Text,
         Field(description="The link, body or site at the gripper's tip.", examples=["gripper_tip"]),
@@ -107,15 +145,30 @@ class Joint(Model):
     name: Annotated[
         Text, Field(description="The joint's name in the geometry file.", examples=["base"])
     ]
-    actuator: Actuator | None = None
-    limits_deg: Annotated[Range, Field(examples=[[-90, 90]])]
-    home_deg: Annotated[float, Field(examples=[0])] = 0
+    actuator: Annotated[Actuator | None, SERVO] = None
+    limits_deg: Annotated[
+        Range, Field(description="From and to where it may turn.", examples=[[-90, 90]])
+    ]
+    home_deg: Annotated[
+        float,
+        Field(description="Where it rests. Every run begins there.", examples=[0]),
+    ] = 0
     reversed: Annotated[
         bool, Field(description="True if the servo turns the opposite way to the model.")
     ] = False
-    max_speed_dps: Annotated[Positive, Field(le=720, examples=[60])]
-    max_accel_dps2: Annotated[Positive | None, Field(examples=[240])] = None
-    feedback: Feedback = "none"
+    max_speed_dps: Annotated[
+        Positive,
+        Field(le=720, description="How many degrees it may turn in a second.", examples=[60]),
+    ]
+    max_accel_dps2: Annotated[
+        Positive | None,
+        Field(
+            description="How much faster it may get within a second. If you leave this out, it "
+            "takes a quarter of a second to its full speed.",
+            examples=[240],
+        ),
+    ] = None
+    feedback: Annotated[Feedback, TELLS] = "none"
     zero_by_eye: Annotated[
         Text | None,
         Field(
@@ -173,18 +226,36 @@ class Gripper(Model):
         ),
     ]
     joint: Annotated[
-        Text, Field(description="The joint in the geometry file that moves the fingers.")
+        Text,
+        Field(
+            description="The joint in the geometry file that moves the fingers.",
+            examples=["finger"],
+        ),
     ]
-    actuator: Actuator | None = None
-    open_deg: Annotated[float | None, Field(examples=[60])] = None
-    closed_deg: Annotated[float | None, Field(examples=[5])] = None
-    open_mm: Annotated[
-        float | None, Field(description="For a joint that slides instead of turning.")
+    actuator: Annotated[Actuator | None, SERVO] = None
+    open_deg: Annotated[
+        float | None,
+        Field(description="Where that joint is when the gripper is wide open.", examples=[60]),
     ] = None
-    closed_mm: float | None = None
-    max_opening_mm: Annotated[Positive, Field(examples=[55])]
-    seconds_to_close: Annotated[Positive, Field(le=10, examples=[0.8])] = 0.8
-    feedback: Feedback = "none"
+    closed_deg: Annotated[
+        float | None, Field(description="Where it is when the fingers touch.", examples=[5])
+    ] = None
+    open_mm: Annotated[
+        float | None,
+        Field(description="The same for a joint that slides instead of turning.", examples=[30]),
+    ] = None
+    closed_mm: Annotated[
+        float | None,
+        Field(description="The same for a joint that slides instead of turning.", examples=[0]),
+    ] = None
+    max_opening_mm: Annotated[
+        Positive,
+        Field(description="How far apart the fingers are when it is wide open.", examples=[55]),
+    ]
+    seconds_to_close: Annotated[
+        Positive, Field(le=10, description="How long it takes to close.", examples=[0.8])
+    ] = 0.8
+    feedback: Annotated[Feedback, TELLS] = "none"
 
     @property
     def max_opening(self) -> float:
@@ -221,20 +292,33 @@ class Gripper(Model):
 
 
 class Camera(Model):
-    role: Annotated[Slug, Field(examples=["front"])]
+    role: Annotated[
+        Slug,
+        Field(
+            description="What it is for. A skill asks for a camera with this word.",
+            examples=["front"],
+        ),
+    ]
     mount: Annotated[
         Literal["fixed", "wrist"],
         Field(description="`fixed` stands beside the arm. `wrist` moves with the gripper."),
     ]
-    min_width: Annotated[int, Field(ge=160, le=4096, examples=[640])] = 640
-    min_height: Annotated[int, Field(ge=120, le=4096, examples=[480])] = 480
+    min_width: Annotated[
+        int,
+        Field(
+            ge=160, le=4096, description="How many pixels wide its pictures are.", examples=[640]
+        ),
+    ] = 640
+    min_height: Annotated[
+        int, Field(ge=120, le=4096, description="How many pixels high they are.", examples=[480])
+    ] = 480
 
 
 class Workspace(Model):
     """A box, in the base frame, that the tool never leaves."""
 
-    min: Annotated[Triple, Field(examples=[[50, -250, 0]])]
-    max: Annotated[Triple, Field(examples=[[280, 250, 300]])]
+    min: Annotated[Triple, Field(description="The lowest x, y and z.", examples=[[50, -250, 0]])]
+    max: Annotated[Triple, Field(description="The highest x, y and z.", examples=[[280, 250, 300]])]
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -248,13 +332,16 @@ class Workspace(Model):
 
 
 class Limits(Model):
-    payload_g: Annotated[float, Field(ge=0, examples=[100])]
+    payload_g: Annotated[float, Field(ge=0, description="How much it can carry.", examples=[100])]
     payload_source: Annotated[
         Literal["estimated", "measured", "manufacturer"],
         Field(description="Where the payload number comes from. Users always see this."),
     ]
-    max_tool_speed_mps: Annotated[Positive, Field(le=1, examples=[0.25])]
-    workspace_mm: Workspace
+    max_tool_speed_mps: Annotated[
+        Positive,
+        Field(le=1, description="How many metres the hand may move in a second.", examples=[0.25]),
+    ]
+    workspace_mm: Annotated[Workspace, Field(description="Where the hand may be.")]
 
     @property
     def payload(self) -> float:
@@ -273,7 +360,10 @@ class Controller(Model):
             "hobby servos on a board with our firmware. `ros2`: an arm that runs in ROS 2."
         ),
     ]
-    board: Annotated[Literal["esp32"] | None, Field(examples=["esp32"])] = None
+    board: Annotated[
+        Literal["esp32"] | None,
+        Field(description="For `firmware`. So far there is only this one.", examples=["esp32"]),
+    ] = None
     arm_controller: Annotated[
         Text | None,
         Field(description="For `ros2`: what moves the joints.", examples=["arm_controller"]),
@@ -292,26 +382,55 @@ class Controller(Model):
 class Profile(Model):
     """One type of robot arm."""
 
-    schema_version: Annotated[Literal[1], Field(examples=[1])]
-    model: Annotated[Slug, Field(examples=["my-arm"])]
-    profile_version: Annotated[Version, Field(examples=["1.0.0"])]
-    display_name: Annotated[Text, Field(examples=["My printed arm"])]
-    author: Annotated[Text, Field(examples=["priya"])]
-    license: Annotated[Text, Field(description="An SPDX licence name.", examples=["CC0-1.0"])]
-    controller: Controller
-    geometry: Geometry
+    schema_version: Annotated[
+        Literal[1], Field(description="Of this format. So far there is only 1.", examples=[1])
+    ]
+    model: Annotated[
+        Slug,
+        Field(
+            description="What commands call it. Lower-case letters, digits and single hyphens.",
+            examples=["my-arm"],
+        ),
+    ]
+    profile_version: Annotated[
+        Version,
+        Field(
+            description="Three numbers, such as 1.0.0. Results of tests only count for profiles "
+            "with the same first number.",
+            examples=["1.0.0"],
+        ),
+    ]
+    display_name: Annotated[
+        Text, Field(description="What people see.", examples=["My printed arm"])
+    ]
+    author: Annotated[Text, Field(description="Who described the arm.", examples=["priya"])]
+    license: Annotated[
+        Text,
+        Field(
+            description="An SPDX licence name. It says what others may do with this folder.",
+            examples=["CC0-1.0"],
+        ),
+    ]
+    controller: Annotated[Controller, Field(description="What moves the arm.")]
+    geometry: Annotated[Geometry, Field(description="Its shape.")]
     joints: Annotated[
         list[Joint],
         Field(min_length=2, max_length=8, description="In order, from the base to the gripper."),
     ]
-    gripper: Gripper
-    cameras: list[Camera] = []
-    limits: Limits
+    gripper: Annotated[Gripper, Field(description="Its hand.")]
+    cameras: Annotated[list[Camera], Field(description="The cameras that belong to it.")] = []
+    limits: Annotated[Limits, Field(description="What it may do as a whole.")]
     stop_mode: Annotated[
         Literal["hold", "release"],
         Field(description="After a stop, `hold` the position or `release` the motors."),
     ]
-    power: Annotated[Text | None, Field(examples=["5 V, 4 A or more"])] = None
+    power: Annotated[
+        Text | None,
+        Field(
+            description="Which power supply it needs. ropaca doesn't show this yet.",
+            examples=["5 V, 4 A or more"],
+        ),
+    ] = None
 
     @property
     def major_version(self) -> int:

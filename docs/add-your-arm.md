@@ -95,8 +95,7 @@ Plug your servos in as the profile says. `ropaca setup` shows the list, and chec
 
 ## An arm that has a model
 
-Make a folder with the model and a `profile.yaml`. This is [a whole example](../tests/arms/sketch/profile.yaml), and
-[this file](schemas/profile.schema.json) lists every field. Then:
+Make a folder with the model and a `profile.yaml`. [This page](profile-yaml.md) has a whole example and all fields. Then:
 
 ```bash
 ropaca profile validate ./my-arm    # finds mistakes, and says how to correct them

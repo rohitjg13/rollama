@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Write the files that are made from others: the JSON Schemas in docs/schemas, which let editors
-check and complete the YAML files, the copy of the guide that belongs to the agent skill, the index
-of shared skills, which the website publishes, and what the website says about skills and arms."""
+check and complete the YAML files, the pages that explain every field in them, the copy of the guide
+that belongs to the agent skill, the index of shared skills, which the website publishes, and what
+the website says about skills and arms."""
 
 import json
 import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from ropaca import library, matcher, registry
 from ropaca.cli.real import ONLY_SIMULATED
@@ -29,6 +32,7 @@ ONLINE = "https://github.com/rohitjg13/ropaca/blob/main/"
 # stands between the first two. The website's script gives it a 1.
 RANKS = (Level.NOT_COMPATIBLE, Level.UNRELIABLE, Level.UNTESTED, Level.VERIFIED)
 
+type Node = dict[str, Any]  # a part of a JSON Schema
 type Arms = dict[str, tuple[Robot, Callable[[Skill | None], Planner]]]
 
 LONG = 200  # letters of a text by a stranger that the website shows
@@ -38,6 +42,31 @@ FINGERS = {
     "parallel": "A gripper with two fingers that both move",
     "pivot": "A gripper with one finger that swings towards the other",
 }
+# How the pages about fields begin. The example is a whole file that works.
+PAGES = {
+    "skill": (
+        "The fields of skill.yaml",
+        "`skill.yaml` says what a robot skill needs. [Write a robot skill](write-a-skill.md) is "
+        "the place to begin, and this page is for looking things up. `ropaca check ./my-skill` "
+        "says what is wrong in a file of yours, and how to correct it.",
+        "This one, for example, belongs to `pick-cube`",
+        "skills/pick-cube/skill.yaml",
+    ),
+    "profile": (
+        "The fields of profile.yaml",
+        "`profile.yaml` describes one type of arm. `ropaca setup` writes it for a homemade arm and "
+        "for one in ROS, so [you may not need this page](add-your-arm.md). `ropaca profile "
+        "validate ./my-arm` says what is wrong in a file of yours, and how to correct it. "
+        "[Conventions](conventions.md) explains the frames, x, y and z.",
+        "This one, for example, belongs to an arm that only exists in our tests",
+        "tests/arms/sketch/profile.yaml",
+    ),
+}
+LEGEND = (
+    "Fields in **bold** have to be there, and you can leave out the others. The end of a name is "
+    "its unit: `_mm` is millimetres, `_deg` degrees, `_g` grams, and `_s` seconds."
+)
+
 FEEDBACK = {"position": "their position", "position_and_load": "their position and load"}
 
 
@@ -57,6 +86,159 @@ def schemas() -> dict[Path, str]:
         + "\n"
         for name, schema in formats.items()
     }
+
+
+def pages() -> dict[Path, str]:
+    """Every field of `skill.yaml` and `profile.yaml`, for people."""
+    found = {}
+    for name, schema in (("skill", SKILL.json_schema()), ("profile", PROFILE.json_schema())):
+        title, about, whose, example = PAGES[name]
+        text = (ROOT / example).read_text()
+        found[ROOT / f"docs/{name}-yaml.md"] = (
+            f"# {title}\n\n{about}\n\n{LEGEND}\n\n{whose}:\n\n```yaml\n{text}```\n\n"
+            f"{fields(schema)}\n\n[The same for programs](schemas/{name}.schema.json) is a JSON "
+            "Schema. Many editors can check and complete a file with it.\n"
+        )
+    return found
+
+
+def fields(schema: Node) -> str:
+    """A section with a table for each group of fields in a JSON Schema."""
+
+    def follow(node: Node) -> Node:
+        choices = [each for each in node.get("anyOf", []) if each.get("type") != "null"]
+        node = choices[0] if len(choices) == 1 else node
+        return schema["$defs"][node["$ref"].split("/")[-1]] if "$ref" in node else node
+
+    def group(node: Node) -> Node | None:
+        """The fields inside a field, also if it is a list of such groups."""
+        node = follow(node)
+        for many in ("items", "additionalProperties"):
+            node = follow(node[many]) if isinstance(node.get(many), dict) else node
+        return node if "properties" in node or "oneOf" in node else None
+
+    def split(node: Node) -> tuple[Node, dict[str, Node]]:
+        """What all kinds of a group have in common, and what else each has. A skill, for example,
+        is coded or learned."""
+        if "oneOf" not in node:
+            return node, {}
+        which = node["discriminator"]["propertyName"]
+        kinds = {each["properties"][which]["const"]: each for each in map(follow, node["oneOf"])}
+        first = next(iter(kinds.values()))
+        about = first["properties"][which]["description"]
+        common = {which: {"enum": list(kinds), "description": about}} | {
+            name: field
+            for name, field in first["properties"].items()
+            if all(each["properties"].get(name) == field for each in kinds.values())
+        }
+        rest = {
+            f"{which}: {value}": {
+                **each,
+                "properties": {k: v for k, v in each["properties"].items() if k not in common},
+            }
+            for value, each in kinds.items()
+        }
+        return {"properties": common, "required": first["required"]}, rest
+
+    # Each group once, with the names of the fields that have it, where these are, and how deep.
+    groups: list[tuple[Node, list[str], list[str], int]] = []
+
+    def look(node: Node, field: str, above: str, depth: int) -> None:
+        for known, names, places, _ in groups:
+            if known == node:
+                names += [field] if field not in names else []
+                places += [above] if above not in places else []
+                return
+        groups.append((node, [field], [above], depth))
+        top, kinds = split(node)
+        for place, part in ((field, top), *kinds.items()):
+            for name, each in part["properties"].items():
+                if inside := group(each):
+                    look(inside, name, place, depth + 1)
+
+    look(schema, "", "", 0)
+
+    def quoted(names: list[str]) -> str:
+        return " and ".join(f"`{name}`" for name in names if name)
+
+    def table(node: Node) -> str:
+        rows = ["| Field | What it says | Allowed | Example |", "|---|---|---|---|"]
+        for name, each in node["properties"].items():
+            shown = f"**`{name}`**" if name in node.get("required", ()) else f"`{name}`"
+            says, example = each["description"], ""
+            if inside := group(each):
+                anchor = "-and-".join(next(names for known, names, *_ in groups if known == inside))
+                has = {"array": "A list. Each has", "object": "By name. Each has"}
+                one = "properties" in follow(each) or "oneOf" in follow(each)
+                how = "It has" if one else has[follow(each)["type"]]
+                allowed = f"{how} [these fields](#{anchor})"
+            else:
+                allowed, example = _allowed(each, follow), _example(each, follow)
+                if (usual := each.get("default")) not in (None, [], {}):
+                    says += f" `{_inline(usual)}` if left out."
+            rows.append(f"| {shown} | {says} | {allowed} | {example} |")
+        return "\n".join(rows)
+
+    parts = []
+    for node, names, places, depth in groups:
+        top, kinds = split(node)
+        parts.append(f"{'#' * min(depth + 1, 3)} {quoted(names)}" if depth else "## At the top")
+        if depth:
+            where = quoted(places)
+            parts.append(f"{where and f'In {where}. '}{node.get('description', '')}".strip())
+        parts.append(table(top))
+        for value, each in kinds.items():
+            parts += [f"### `{value}`", each["description"]]
+            parts.append(table(each) if each["properties"] else "")
+    text = "\n\n".join(filter(None, parts))
+    return text.replace("docs/conventions.md", "[the conventions](conventions.md)")
+
+
+def _allowed(node: Node, follow: Callable[[Node], Node]) -> str:
+    """What a value may be, in words."""
+    if len([each for each in node.get("anyOf", []) if each.get("type") != "null"]) > 1:
+        return "a value of that type"
+    node = follow(node)
+    if values := node.get("enum") or ([node["const"]] if "const" in node else []):
+        return ", ".join(f"`{value}`" for value in values)
+    match node["type"]:
+        case "boolean":
+            return "`true` or `false`"
+        case "array" if "prefixItems" in node:
+            return f"{('two', 'three')[len(node['prefixItems']) - 2]} numbers"
+        case "array" if node["items"].get("type") == "string":
+            least = node.get("minItems", 0)
+            return f"a list of at least {least} texts" if least > 1 else "a list of texts"
+        case "array" | "object":
+            return "as in the example"
+        case "string":
+            return "text"
+    words = "a whole number" if node["type"] == "integer" else "a number"
+    low, high = node.get("minimum"), node.get("maximum")
+    if low is not None and high is not None:
+        return f"{words} from {low:g} to {high:g}"
+    if low is not None:
+        return f"{words}, {low:g} or more"
+    if (above := node.get("exclusiveMinimum")) is not None:
+        words += f" above {above:g}"
+    return words if high is None else f"{words}, up to {high:g}"
+
+
+def _example(node: Node, follow: Callable[[Node], Node]) -> str:
+    found = follow(node)
+    for each in (node, found):
+        if "examples" in each:
+            return f"`{_inline(each['examples'][0])}`"
+    if node.get("default") is not None:
+        return f"`{_inline(node['default'])}`"
+    first = (found.get("enum") or [found.get("const", True)])[0]
+    return f"`{_inline(first)}`"
+
+
+def _inline(value: Any) -> str:
+    """As in a YAML file, on one line."""
+    text: str = yaml.safe_dump(value, default_flow_style=True, width=1000, allow_unicode=True)
+    return text.removesuffix("\n").removesuffix("\n...")
 
 
 def guide() -> dict[Path, str]:
@@ -309,7 +491,8 @@ def _side(angle: float) -> str:
 
 
 def files() -> dict[Path, str]:
-    return {**schemas(), **guide(), **index(), **website(registry.combine(ROOT / "registry"))}
+    shared = registry.combine(ROOT / "registry")
+    return {**schemas(), **pages(), **guide(), **index(), **website(shared)}
 
 
 if __name__ == "__main__":

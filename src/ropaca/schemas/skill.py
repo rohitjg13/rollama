@@ -89,7 +89,9 @@ class GripperNeeds(Model):
             "Ask for `parallel` or `pivot` only if the skill depends on how the fingers move."
         ),
     ] = "two_finger"
-    min_opening_mm: Annotated[Positive, Field(examples=[35])]
+    min_opening_mm: Annotated[
+        Positive, Field(description="How far the fingers have to open.", examples=[35])
+    ]
 
     @property
     def min_opening(self) -> float:
@@ -99,17 +101,33 @@ class GripperNeeds(Model):
 class Region(Model):
     """Where the tool must be able to work: part of a ring on the table, in front of the arm."""
 
-    shape: Literal["table_arc"]
-    radius_mm: Annotated[Range, Field(examples=[[170, 300]])]
+    shape: Annotated[Literal["table_arc"], Field(description="So far there is only this one.")]
+    radius_mm: Annotated[
+        Range,
+        Field(
+            description="From and to how far away, from the middle of the arm's base.",
+            examples=[[170, 300]],
+        ),
+    ]
     angle_deg: Annotated[
         Range,
         Field(description="From the arm's right (negative) to its left.", examples=[[-45, 45]]),
     ] = (-45, 45)
-    height_mm: Annotated[Range, Field(examples=[[0, 80]])]
+    height_mm: Annotated[
+        Range, Field(description="From and to how high above the table.", examples=[[0, 80]])
+    ]
     approach: Annotated[
         Literal["down", "any"], Field(description="Which way the gripper must point.")
     ]
-    tilt_tolerance_deg: Annotated[float, Field(ge=0, le=90, examples=[15])] = 15
+    tilt_tolerance_deg: Annotated[
+        float,
+        Field(
+            ge=0,
+            le=90,
+            description="How far the gripper may lean away from the angle that the skill asks for.",
+            examples=[15],
+        ),
+    ] = 15
 
     @property
     def radius(self) -> tuple[float, float]:
@@ -137,28 +155,59 @@ class Region(Model):
 
 
 class CameraNeeds(Model):
-    role: Annotated[Slug, Field(examples=["front"])]
-    min_width: Annotated[int, Field(ge=1, examples=[640])] = 640
-    min_height: Annotated[int, Field(ge=1, examples=[480])] = 480
+    role: Annotated[
+        Slug,
+        Field(
+            description="What the camera is for. The arm's profile has to use the same word.",
+            examples=["front"],
+        ),
+    ]
+    min_width: Annotated[
+        int,
+        Field(ge=1, description="How many pixels wide its pictures are, at least.", examples=[640]),
+    ] = 640
+    min_height: Annotated[
+        int,
+        Field(ge=1, description="How many pixels high they are, at least.", examples=[480]),
+    ] = 480
 
 
 class Compute(Model):
-    ram_gb: Annotated[Positive, Field(examples=[2])] = 2
+    ram_gb: Annotated[
+        Positive, Field(description="How much memory the computer needs.", examples=[2])
+    ] = 2
     gpu: Annotated[
         Literal["none", "helpful", "required"], Field(description="Whether a GPU is needed.")
     ] = "none"
 
 
 class Requires(Model):
-    min_joints: Annotated[int, Field(ge=2, le=8, examples=[5])]
-    gripper: GripperNeeds | None = None
-    payload_g: Annotated[float, Field(ge=0, examples=[30])] = 0
-    region: Region | None = None
-    cameras: list[CameraNeeds] = []
+    min_joints: Annotated[
+        int,
+        Field(
+            ge=2,
+            le=8,
+            description="How many joints the arm has at least, without the gripper.",
+            examples=[5],
+        ),
+    ]
+    gripper: Annotated[
+        GripperNeeds | None,
+        Field(description="What the gripper has to be like, if the skill needs one."),
+    ] = None
+    payload_g: Annotated[
+        float, Field(ge=0, description="How heavy the heaviest thing is.", examples=[30])
+    ] = 0
+    region: Annotated[Region | None, Field(description="Where the hand must be able to work.")] = (
+        None
+    )
+    cameras: Annotated[
+        list[CameraNeeds], Field(description="The cameras that it looks through.")
+    ] = []
     feedback: Annotated[
-        Feedback, Field(description="The least feedback the skill can work with.")
+        Feedback, Field(description="What the arm's motors must be able to report, at least.")
     ] = "none"
-    compute: Compute = Compute()
+    compute: Annotated[Compute, Field(description="What the computer needs.")] = Compute()
 
     @property
     def payload(self) -> float:
@@ -168,11 +217,31 @@ class Requires(Model):
 class Action(Model):
     """What a policy's numbers mean. See docs/conventions.md."""
 
-    space: Literal["joint", "ee"]
-    mode: Literal["absolute", "relative", "delta"]
-    frame: Annotated[Literal["base", "tool"] | None, Field(examples=["base"])] = None
-    rotation: Literal["rotvec"] | None = None
-    rate_hz: Annotated[Positive, Field(le=50, examples=[10])]
+    space: Annotated[
+        Literal["joint", "ee"],
+        Field(
+            description="`joint`: angles of the joints. `ee`: where the hand goes. So far ropaca "
+            "only runs `joint`."
+        ),
+    ]
+    mode: Annotated[
+        Literal["absolute", "relative", "delta"],
+        Field(
+            description="`absolute`: where to go. `relative`: how far from where the arm was when "
+            "the policy looked. `delta`: how far from the action before. So far ropaca only runs "
+            "`absolute`."
+        ),
+    ]
+    frame: Annotated[
+        Literal["base", "tool"] | None,
+        Field(description="Only for `ee`: what the numbers are measured from.", examples=["base"]),
+    ] = None
+    rotation: Annotated[
+        Literal["rotvec"] | None, Field(description="Only for `ee`: how they say which way.")
+    ] = None
+    rate_hz: Annotated[
+        Positive, Field(le=50, description="How many actions a second.", examples=[10])
+    ]
     seconds: Annotated[
         Positive,
         Field(
@@ -199,13 +268,35 @@ class Action(Model):
 class Param(Model):
     """An option of the skill. It becomes a command-line option."""
 
-    type: Literal["string", "number", "integer", "boolean"]
-    required: bool = False
-    default: str | float | int | bool | None = None
-    min: float | None = None
-    max: float | None = None
-    choices: list[str] | None = None
-    help: Annotated[Text, Field(examples=["What to pick up"])]
+    type: Annotated[
+        Literal["string", "number", "integer", "boolean"],
+        Field(description="Text, any number, a whole number, or yes and no."),
+    ]
+    required: Annotated[bool, Field(description="Whether nobody can leave it out.")] = False
+    default: Annotated[
+        str | float | int | bool | None,
+        Field(
+            description="What it is if someone leaves it out. Without `required`, it has to be "
+            "there.",
+            examples=[0.5],
+        ),
+    ] = None
+    min: Annotated[
+        float | None, Field(description="The smallest number that is allowed.", examples=[0.1])
+    ] = None
+    max: Annotated[
+        float | None, Field(description="The largest number that is allowed.", examples=[1.0])
+    ] = None
+    choices: Annotated[
+        list[str] | None,
+        Field(
+            description="Only for a `string`: the texts that are allowed.",
+            examples=[["star", "heart"]],
+        ),
+    ] = None
+    help: Annotated[
+        Text, Field(description="What it does. `--help` shows this.", examples=["What to pick up"])
+    ]
 
     def check(self, value: object) -> str | None:
         """Why this value isn't allowed, or None if it is."""
@@ -253,13 +344,31 @@ class Param(Model):
 class Setup(Model):
     """Shown to the user before the skill runs."""
 
-    text: Text
-    image: RelativePath | None = None
+    text: Annotated[
+        Text,
+        Field(
+            description="What to do first, in words.",
+            examples=["Put a cube of 2 to 3 cm on the table."],
+        ),
+    ]
+    image: Annotated[
+        RelativePath | None,
+        Field(
+            description="A picture of that, in the skill's folder. ropaca doesn't show it yet.",
+            examples=["table.png"],
+        ),
+    ] = None
 
 
 class Simulation(Model):
-    supported: bool
-    scene: Annotated[RelativePath | None, Field(examples=["scene.py"])] = None
+    supported: Annotated[bool, Field(description="Whether the skill can be simulated.")]
+    scene: Annotated[
+        RelativePath | None,
+        Field(
+            description="The file that sets the table. It has to be there if `supported` is true.",
+            examples=["scene.py"],
+        ),
+    ] = None
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -296,30 +405,43 @@ class Area(Model):
     ]
 
 
+WHICH = Field(description="What has to be true at the end.")
+
+
 class _Success(Model):
     """How ropaca tells whether a run worked. The skill itself has no say in it."""
 
-    timeout_s: Annotated[Positive, Field(le=600, examples=[30])]
+    timeout_s: Annotated[
+        Positive,
+        Field(
+            le=600,
+            description="After this many seconds the run ends as a failure, wherever it is.",
+            examples=[30],
+        ),
+    ]
 
 
 class Completed(_Success):
     """The skill ran to its end. That is all this says."""
 
-    check: Literal["completed"]
+    check: Annotated[Literal["completed"], WHICH]
 
 
 class ObjectLifted(_Success):
     """The arm holds it up."""
 
-    check: Literal["object_lifted"]
+    check: Annotated[Literal["object_lifted"], WHICH]
     object: Described
 
 
 class ObjectInArea(_Success):
     """Everything that is named here lies completely in its area, and the arm has let go of it."""
 
-    check: Literal["object_in_area"]
-    areas: Annotated[dict[Described, Area], Field(min_length=1)]
+    check: Annotated[Literal["object_in_area"], WHICH]
+    areas: Annotated[
+        dict[Described, Area],
+        Field(min_length=1, description="Each thing, and the rectangle where it belongs."),
+    ]
     some_may_be_missing: Annotated[
         bool,
         Field(
@@ -332,24 +454,43 @@ class ObjectInArea(_Success):
 class ObjectsStacked(_Success):
     """They stand on each other, and the arm has let go of them."""
 
-    check: Literal["objects_stacked"]
-    order: Annotated[list[Described], Field(min_length=2, description="From the bottom up.")]
+    check: Annotated[Literal["objects_stacked"], WHICH]
+    order: Annotated[
+        list[Described],
+        Field(
+            min_length=2,
+            description="From the bottom up.",
+            examples=[["blue cube", "red cube"]],
+        ),
+    ]
 
 
 class ObjectsInRow(_Success):
     """They lie in a straight line, close together, and the arm has let go of them."""
 
-    check: Literal["objects_in_row"]
+    check: Annotated[Literal["objects_in_row"], WHICH]
     objects: Annotated[
-        list[Described], Field(min_length=3, description="In any order. Name each one.")
+        list[Described],
+        Field(
+            min_length=3,
+            description="In any order. Name each one.",
+            examples=[["red cube", "green cube", "blue cube"]],
+        ),
     ]
 
 
 class ObjectsTouched(_Success):
     """The arm touched them for the first time in this order, and touched nothing else."""
 
-    check: Literal["objects_touched"]
-    order: Annotated[list[Described], Field(min_length=1)]
+    check: Annotated[Literal["objects_touched"], WHICH]
+    order: Annotated[
+        list[Described],
+        Field(
+            min_length=1,
+            description="The first to be touched comes first.",
+            examples=[["red cube", "green cube"]],
+        ),
+    ]
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -361,8 +502,15 @@ class ObjectsTouched(_Success):
 class ButtonsPressed(_Success):
     """The arm pressed them in this order, each as often as it is named, and no others."""
 
-    check: Literal["buttons_pressed"]
-    order: Annotated[list[Described], Field(min_length=1, examples=[["red button"]])]
+    check: Annotated[Literal["buttons_pressed"], WHICH]
+    order: Annotated[
+        list[Described],
+        Field(
+            min_length=1,
+            description="The first to be pressed comes first. The same one can come again.",
+            examples=[["red button"]],
+        ),
+    ]
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -378,13 +526,14 @@ Line = Annotated[list[Pair], Field(min_length=2)]
 class LinesDrawn(_Success):
     """There is a line on the table wherever one should be, and nowhere else."""
 
-    check: Literal["lines_drawn"]
+    check: Annotated[Literal["lines_drawn"], WHICH]
     drawings: Annotated[
         dict[Slug, list[Line]],
         Field(
             min_length=1,
             description="Each drawing has a name and one or more lines. A line goes through points "
             "in millimetres: forward from the middle of the arm's base, and to its left.",
+            examples=[{"corner": [[[200, 0], [250, 0], [250, 40]]]}],
         ),
     ]
     drawing: Annotated[
@@ -451,12 +600,17 @@ def named(success: Success) -> list[str]:
 class ModelInputs(Model):
     images: Annotated[
         dict[Slug, Text],
-        Field(description="From a camera's role to the name the policy knows it by."),
+        Field(
+            description="From a camera's role to the name the policy knows it by.",
+            examples=[{"front": "observation.images.front"}],
+        ),
     ]
     state: Annotated[
         list[Text],
         Field(
-            min_length=1, description="The joints and `gripper` in the policy's input, in order."
+            min_length=1,
+            description="The joints and `gripper` in the policy's input, in order.",
+            examples=[["base", "shoulder", "elbow", "wrist", "gripper"]],
         ),
     ]
 
@@ -465,20 +619,26 @@ class ModelOutputs(Model):
     action: Annotated[
         list[Text],
         Field(
-            min_length=1, description="The joints and `gripper` in the policy's output, in order."
+            min_length=1,
+            description="The joints and `gripper` in the policy's output, in order.",
+            examples=[["base", "shoulder", "elbow", "wrist", "gripper"]],
         ),
     ]
 
 
 class PolicyModel(Model):
-    runtime: Literal["lerobot"]
-    policy: Annotated[Text, Field(examples=["act"])]
+    runtime: Annotated[
+        Literal["lerobot"],
+        Field(description="What runs the network. So far there is only LeRobot."),
+    ]
+    policy: Annotated[Text, Field(description="The kind of network.", examples=["act"])]
     weights: Annotated[
         str,
         AfterValidator(_pinned),
         Field(
             description="`owner/repository@` and a full commit hash on Hugging Face, or a folder "
-            "inside the skill, such as `./weights`."
+            "inside the skill, such as `./weights`.",
+            examples=["./weights"],
         ),
     ]
     # A checkpoint stores sizes and normalisation, but not the order of its joints or their units.
@@ -488,16 +648,24 @@ class PolicyModel(Model):
         Field(
             description="`percent` is -100 to 100 over each joint's range, as in older datasets. "
             "The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the "
-            "arm's profile says, which isn't where LeRobot's own calibration puts it."
+            "arm's profile says, which isn't where LeRobot's own calibration puts it. So far "
+            "ropaca doesn't run `percent`."
         ),
     ]
-    inputs: ModelInputs
-    outputs: ModelOutputs
+    inputs: Annotated[ModelInputs, Field(description="What the network gets.")]
+    outputs: Annotated[ModelOutputs, Field(description="What comes out of it.")]
 
 
 class TrainedOn(Model):
-    arms: Annotated[list[Slug], Field(min_length=1, examples=[["so101"]])]
-    episodes: Annotated[int, Field(ge=1, examples=[50])]
+    arms: Annotated[
+        list[Slug],
+        Field(
+            min_length=1,
+            description="The kinds of arm that made the examples. The skill only runs on these.",
+            examples=[["so101"]],
+        ),
+    ]
+    episodes: Annotated[int, Field(ge=1, description="How many examples.", examples=[50])]
     simulated: Annotated[
         bool, Field(description="Whether all its pictures came from a simulation.")
     ]
@@ -505,33 +673,79 @@ class TrainedOn(Model):
         dict[Slug, RelativePath],
         Field(
             description="From a camera's role to a picture from the training, in the skill's "
-            "folder. Before a run on a real arm, people see it over what their camera sees."
+            "folder. Before a run on a real arm, people see it over what their camera sees.",
+            examples=[{"front": "front.png"}],
         ),
     ] = {}
 
 
 class Finetune(Model):
-    supported: bool
-    suggested_demos: Annotated[int | None, Field(ge=1, examples=[50])] = None
+    supported: Annotated[bool, Field(description="Whether `ropaca finetune` may train it further.")]
+    suggested_demos: Annotated[
+        int | None,
+        Field(
+            ge=1,
+            description="How many new examples that takes, if you know. ropaca doesn't show it "
+            "yet.",
+            examples=[50],
+        ),
+    ] = None
 
 
 class _Skill(Model):
-    schema_version: Annotated[Literal[1], Field(examples=[1])]
-    name: Annotated[Slug, Field(examples=["pick-cube"])]
-    version: Annotated[Version, Field(examples=["0.1.0"])]
-    description: Annotated[Text, Field(max_length=200, examples=["Pick up a coloured cube"])]
-    license: Annotated[Text, Field(description="An SPDX licence name.", examples=["Apache-2.0"])]
+    schema_version: Annotated[
+        Literal[1], Field(description="Of this format. So far there is only 1.", examples=[1])
+    ]
+    name: Annotated[
+        Slug,
+        Field(description="Lower-case letters, digits and single hyphens.", examples=["pick-cube"]),
+    ]
+    version: Annotated[
+        Version,
+        Field(
+            description="Three numbers, such as 1.0.0. Every change that others get needs a "
+            "higher one.",
+            examples=["0.1.0"],
+        ),
+    ]
+    description: Annotated[
+        Text,
+        Field(
+            max_length=200,
+            description="What it does, in one line.",
+            examples=["Pick up a coloured cube"],
+        ),
+    ]
+    license: Annotated[
+        Text,
+        Field(
+            description="An SPDX licence name. It says what others may do with the skill.",
+            examples=["Apache-2.0"],
+        ),
+    ]
     sdk: Annotated[
         str,
         AfterValidator(_specifier),
-        Field(description="Which SDK versions it works with.", examples=[">=0.1,<0.2"]),
+        Field(
+            description="Which SDK versions it works with. The SDK is what a skill imports from "
+            "ropaca, and has a version of its own.",
+            examples=[">=0.1,<0.2"],
+        ),
     ]
-    tags: list[Slug] = []
-    requires: Requires
-    params: dict[str, Param] = {}
-    setup: Setup | None = None
-    simulation: Simulation
-    success: Success
+    tags: Annotated[
+        list[Slug],
+        Field(description="Words that `ropaca search` finds it by.", examples=[["pick", "fun"]]),
+    ] = []
+    requires: Annotated[Requires, Field(description="What an arm must have.")]
+    params: Annotated[
+        dict[str, Param],
+        Field(description="Its options, by name. `drop_height` becomes `--drop-height`."),
+    ] = {}
+    setup: Annotated[
+        Setup | None, Field(description="What people do before it runs on a real arm.")
+    ] = None
+    simulation: Annotated[Simulation, Field(description="Whether and how it is simulated.")]
+    success: Annotated[Success, Field(description="How ropaca tells whether it worked.")]
 
     @model_validator(mode="after")
     def _check_params(self) -> Self:
@@ -571,20 +785,25 @@ class _Skill(Model):
         return self
 
 
+KIND = "`coded`: a program in `skill.py`. `learned`: a neural network."
+
+
 class CodedSkill(_Skill):
     """A skill written in Python, in `skill.py` beside this file."""
 
-    kind: Literal["coded"]
+    kind: Annotated[Literal["coded"], Field(description=KIND)]
 
 
 class LearnedSkill(_Skill):
     """A skill that runs a trained neural network."""
 
-    kind: Literal["learned"]
-    action: Action
-    model: PolicyModel
-    trained_on: TrainedOn
-    finetune: Finetune | None = None
+    kind: Annotated[Literal["learned"], Field(description=KIND)]
+    action: Annotated[Action, Field(description="What the network's answers mean.")]
+    model: Annotated[PolicyModel, Field(description="The network itself.")]
+    trained_on: Annotated[TrainedOn, Field(description="What it has learned from.")]
+    finetune: Annotated[
+        Finetune | None, Field(description="Whether others can train it further.")
+    ] = None
 
     @model_validator(mode="after")
     def _check(self) -> Self:
