@@ -75,6 +75,13 @@ What we expect: the cube is right nearly everywhere, and the arm isn't. The netw
 
 *All below was written after the design above, which hasn't been changed since.*
 
+## In short
+
+- **A camera that only points elsewhere: solved.** Turned by 5 degrees, the network picks up 11 of 40 with the correction and 0 of 40 without. In its usual place it is 12.
+- **A camera that stands 10 to 30 cm elsewhere: not solved.** 10 of 120 with the correction and 6 of 120 without, where the usual place would have given about 36.
+- **That loss comes from the arm in the picture, and not from the cube.** With the arm as a real camera would have seen it, it is 40 of 120 again, even after 30 cm. That is a trick of the simulation. But ropaca knows how the
+  arm stands and what it looks like, so it could put the arm right by itself. That is the next step, and it isn't built.
+
 ## Results without a network
 
 ![What the camera sees, the corrected picture, and a real one from the training's place](pictures.jpg)
@@ -138,3 +145,64 @@ far from its answer to the real picture does it send the hand within the next se
 
 - **This answers the open question: the network does look at the arm,** although it hears the joint angles. Nearly all of what is still wrong after the correction comes from the leaning arm, and hardly any from the cube.
 - The last two columns are no camera that anyone could have. They are put together from two pictures, to see where a difference comes from.
+
+## The network at work
+
+This is the network after 10,000 steps of training. The version after 30,000 got 17 of 40 in the usual place, and this one 12. In the same scenes that can't be told apart (p = 0.4), so we kept the one that also gave the
+answers above. 40 scenes for each case, seeds from 2,000,000, and the camera moved in a direction that is random for each scene. 760 runs, all simulated.
+
+The two cases with 5 degrees weren't in the plan. They were added when the first pictures had shown how much a turn matters, before any run of the network.
+
+"Beside" is how far from the middle of the cube the hand was at its lowest, the middle value of 40.
+
+| Moved and turned | Not corrected | Beside | **Corrected** | Beside | With the real arm | Beside |
+|---|---|---|---|---|---|---|
+| not at all | 12 (18-45%) | 13 mm | **9 (12-38%)** | 14 mm | | |
+| 2 cm | 11 (16-43%) | 14 mm | **10 (14-40%)** | 15 mm | | |
+| 5 cm | 10 (14-40%) | 16 mm | **5 (5-26%)** | 16 mm | | |
+| 10 cm | 5 (5-26%) | 22 mm | **3 (3-20%)** | 20 mm | 13 (20-48%) | 13 mm |
+| 20 cm | 1 (0-13%) | 41 mm | **3 (3-20%)** | 28 mm | 13 (20-48%) | 14 mm |
+| 30 cm | 0 (0-9%) | 50 mm | **4 (4-23%)** | 36 mm | 14 (22-50%) | 13 mm |
+| 5 degrees | 0 (0-9%) | 65 mm | **11 (16-43%)** | 17 mm | | |
+| 10 cm and 5 degrees | 0 (0-9%) | 65 mm | **4 (4-23%)** | 17 mm | | |
+
+"With the real arm" was added after the network's answers had shown where the mistakes come from. The corrected picture gets the pixels of the arm from a second camera in the training's place, which only a simulation has. It says what a perfect picture of the arm
+would bring, and not what ropaca can do.
+
+**Against the rule from before:**
+
+| Rule | Result |
+|---|---|
+| At least 10 of 40 in the usual place | 12, so the network is just strong enough |
+| The correction does no harm in the usual place: at least 8 | 9. **Fine** |
+| **Yes** at 10 cm: at least 8 corrected, fewer than 4 not corrected | 3 and 5. **Missed.** 20 cm: 3 and 1. 30 cm: 4 and 0. Missed as well |
+| **Partly**, the same at 2 or 5 cm | Missed. At 2 cm there is nothing to repair (10 with, 11 without), at 5 cm it is 5 and 10 |
+| **No**: fewer than 4 corrected at 5 cm | 5, so not this either. The rule had a hole between "partly" and "no", and the result is in it |
+
+So for a camera that has moved, the honest answer is: **no, not with the plane alone.** For one that is only turned, the numbers would be a yes (11 and 0), but the rule said nothing about turns.
+
+**What can be told apart,** by counting the scenes in which only one of two worked:
+
+- Corrected or not, turned by 5 degrees: 11 to 0, p = 0.001.
+- The real arm or the leaning one: 10 to 0, 10 to 0 and 11 to 1 at 10, 20 and 30 cm, p < 0.01 each.
+- The usual place, or corrected at 10, 20 or 30 cm: p is 0.01 to 0.02, so the loss is real.
+
+**What can't:** 12 and 9 in the usual place. 5 and 10 at 5 cm (p = 0.23), so we don't know whether the correction does harm there. Corrected or not at 10 and 20 cm. 13 with the real arm and 12 in the usual place.
+
+## What would go into ropaca
+
+1. **The function is there:** `ropaca.perception.viewpoint.seen_from`, with tests. Nothing calls it yet. It takes 0.1 s for a picture of 640x480, and a network looks about once a second.
+2. **Manifest:** `trained_on.cameras`, for each role the size, lens, position and rotation, like a camera in `calibration.yaml`. `ropaca train` can copy it from the calibration, as it is the same camera.
+3. **Session:** one line in `_act`, after `_look`, if the manifest has that place. The comparison before a run on a real arm (`as_in_training`) should show the corrected picture too.
+4. **What to say.** Turned, or moved by 2 cm or so: it works as before, in simulation. From 5 cm on, ropaca should say how far the camera is from its place in the training, that the skill will probably work much worse, and which way
+   to move it back. It should refuse if the camera doesn't see all of the skill's region.
+5. **Before "anywhere": the arm.** For each pixel where the arm would be in the training's picture, the model of the arm and its joint angles give the point in space. Its colour comes from the present picture if the camera sees that point, and
+   from the model if not. Where the leaning arm was, the table's colour goes. Everything for it is in ropaca already (MuJoCo and the arm's model). What it can bring at best is the column "with the real arm".
+
+## What nobody knows
+
+- **Anything about a real camera.** The table here is plain and the lens bends nothing. On a table with things on it, the repeated edge will look wrong. A real arm's model and joint angles are never exact.
+- Whether a better network needs the arm's picture as much. This one picks up 30%. Repeat the table with a later version:
+  `python experiments/any-camera/try_moved.py runs SKILL --save FILE`, and `answers` in the same way.
+- Whether a network that saw a moved and corrected camera in its training would learn to ignore the arm. That is the other way, and needs a new training.
+- Other arms, taller things than cubes, and a camera on the other side of the table.
