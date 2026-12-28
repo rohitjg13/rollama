@@ -3,6 +3,7 @@
 import os
 import platform
 import shutil
+import sys
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -27,6 +28,10 @@ CARE = (
 def examine() -> Iterator[Check]:
     yield Check("program", True, f"{APP_NAME} {__version__}, Python {platform.python_version()}")
     yield _storage(folders.data())
+    if (
+        sys.platform == "linux"
+    ):  # where a computer may well have no screen, and nothing to draw with
+        yield _pictures()
     try:
         config = own.config()
     except FileError as error:
@@ -60,6 +65,18 @@ def _storage(folder: Path) -> Check:
     if free < ENOUGH_SPACE:
         return Check("storage", False, f"only {text}. Delete something that you don't need.")
     return Check("storage", True, text)
+
+
+def _pictures() -> Check:
+    import mujoco
+
+    from ropaca.sim import renderer_for
+
+    try:
+        renderer_for(mujoco.MjSpec().compile(), 16, 16).close()
+    except OSError as error:
+        return Check("pictures", False, str(error))
+    return Check("pictures", True, "OpenGL works, so the simulation can draw them")
 
 
 def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:

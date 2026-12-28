@@ -1,6 +1,7 @@
 """A simulated arm on a table, with cameras. To the rest of ropaca it is one more arm."""
 
 import math
+import sys
 import weakref
 from collections.abc import Callable, Mapping, Sequence
 
@@ -210,7 +211,7 @@ class Simulation:
         """Always call this from the same thread. On a Mac, MuJoCo hangs if you don't."""
         size = (width, height)
         if size not in self._renderers:
-            self._renderers[size] = mujoco.Renderer(self.model, height, width)
+            self._renderers[size] = renderer_for(self.model, height, width)
         renderer = self._renderers[size]
         renderer.update_scene(self.data, camera)
         for thing, area in (areas or {}).items():
@@ -219,6 +220,17 @@ class Simulation:
             scene.trace(renderer.scene, line)
         image: NDArray[np.uint8] = renderer.render()
         return image
+
+
+def renderer_for(model: mujoco.MjModel, height: int, width: int) -> mujoco.Renderer:
+    """Raises OSError with a sentence for the user."""
+    try:
+        return mujoco.Renderer(model, height, width)
+    except Exception as error:  # each system has its own kind of error
+        what = "OpenGL doesn't work on this computer, so nobody can draw what a camera would see. "
+        if sys.platform == "linux":
+            what += "On Ubuntu and Debian, `sudo apt-get install libegl1 libgl1-mesa-dri` helps. "
+        raise OSError(f"{what}MuJoCo says: {error}") from error
 
 
 class SimulatedCamera:

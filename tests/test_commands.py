@@ -325,6 +325,22 @@ def test_a_picture_of_how_it_ended(tmp_path: Path) -> None:
     assert (done.exit_code, "can't be written" in done.output) == (2, True)
 
 
+def test_a_computer_that_cannot_draw(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_: object) -> None:
+        raise ImportError("no EGL library")
+
+    monkeypatch.setattr("mujoco.Renderer", broken)
+    done = ropaca("run", "pick-cube", "--object", "red cube", "--arm", "so101")
+    assert done.exit_code == 4, done.output
+    assert "OpenGL doesn't work on this computer" in done.output
+    assert "Traceback" not in done.output
+    done = ropaca("skill", "scene", "wave", "--out", str(tmp_path / "scenes.png"))
+    assert (done.exit_code, "OpenGL doesn't work" in done.output) == (2, True), done.output
+    monkeypatch.setattr("sys.platform", "linux")
+    checked = ropaca("doctor").output
+    assert re.search(r"x  pictures  OpenGL.*sudo apt-get install libegl1", checked), checked
+
+
 def test_nobody_is_sent_to_the_command_that_they_have_just_used(tmp_path: Path) -> None:
     path = changed_skill(
         tmp_path,

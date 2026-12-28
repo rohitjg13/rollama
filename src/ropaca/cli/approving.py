@@ -47,12 +47,15 @@ def show(
     if isinstance(skill.success, ObjectInArea):
         areas = {checks.meant(what, params): area for what, area in skill.success.areas.items()}
     images = []
-    for seed, objects in zip(SEEDS, scenes, strict=True):
-        simulation = Simulation(robot, objects, seed=seed)
-        simulation.connect()
-        images.append(simulation.picture(640, 480, areas, lines))
-        simulation.disconnect()
-    out.write_bytes(pictures.png(np.vstack([np.hstack(images[:2]), np.hstack(images[2:])])))
+    try:
+        for seed, objects in zip(SEEDS, scenes, strict=True):
+            simulation = Simulation(robot, objects, seed=seed)
+            simulation.connect()
+            images.append(simulation.picture(640, 480, areas, lines))
+            simulation.disconnect()
+        out.write_bytes(pictures.png(np.vstack([np.hstack(images[:2]), np.hstack(images[2:])])))
+    except OSError as error:
+        raise words.stop(f"The picture can't be made. {error}", words.WRONG_USAGE) from None
 
     typer.echo(f"{out} shows four scenes of {skill.name}. Each trial gets another one.")
     typer.echo("In the first of them:")
