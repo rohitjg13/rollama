@@ -7,9 +7,10 @@ from collections.abc import Iterator
 
 import typer
 
-from ropaca import APP_NAME, installing, library, registry
-from ropaca.cli import fetching, keys, words
+from ropaca import APP_NAME, installing, library, matcher, registry
+from ropaca.cli import fetching, keys, real, words
 from ropaca.library import NotFound
+from ropaca.runtime import run as runtime
 from ropaca.schemas import FileError
 from ropaca.schemas.registry import Index, Published
 
@@ -22,32 +23,40 @@ NO_RESULTS = "The list has no results from real arms, so take it as untested on 
 UNTOUCHED = "Nothing was changed."
 
 
-def search(wanted: list[str], *, json: bool) -> None:
+def search(wanted: list[str], arm: str | None = None, *, json: bool) -> None:
     with _explained():
+        robot = library.arm(arm) if arm else None
         index = _index()
+    planner = runtime.planners_for(robot) if robot else None
     names = sorted({each.name for each in index.skills})
     shared = [entry for name in names if (entry := index.newest(name))]
     here = {entry.name: entry.version for entry in library.entries()}
-    found = [
-        {
-            "name": each.name,
-            "version": each.version,
-            "description": each.description,
-            "kind": each.kind,
-            "tags": each.tags,
-            "installed": here.get(each.name) if shares else each.version,
-            "built_in": not shares,
-        }
-        for shares, group in (
-            (False, [library.skill(name)[1] for name in library.built_in_skills()]),
-            (True, shared),
+    ours = [library.skill(name)[1] for name in library.built_in_skills()]
+    found = []
+    for each, about, skill in (
+        *((each, each, each) for each in ours),
+        *((each, each.summary, each.skill) for each in shared),
+    ):
+        text = " ".join([each.name, about.description, *about.tags]).lower()
+        if not all(word.lower() in text for word in wanted):
+            continue
+        shares = isinstance(each, Published)
+        level = None
+        if skill and robot and planner:
+            level = matcher.level(matcher.compare(skill, planner(skill)), real.trials(skill, robot))
+        found.append(
+            {
+                "name": each.name,
+                "version": each.version,
+                "description": about.description,
+                "kind": about.kind,
+                "tags": about.tags,
+                "installed": here.get(each.name) if shares else each.version,
+                "built_in": not shares,
+                "too_new": skill is None,
+                "level": level,
+            }
         )
-        for each in group
-        if all(
-            word.lower() in " ".join([each.name, each.description, *each.tags]).lower()
-            for word in wanted
-        )
-    ]
     if json:
         import json as writer
 
@@ -56,12 +65,14 @@ def search(wanted: list[str], *, json: bool) -> None:
     if not found:
         typer.echo("There is no such skill.")
         return
-    width = max(len(str(each["name"])) for each in found)
-    for each in found:
-        state = "built in" if each["built_in"] else each["version"]
-        state = f"{state}, installed" if each["name"] in here else state
-        typer.echo(f"  {each['name']:<{width}}  {each['description']} ({state})")
-    if not all(each["built_in"] for each in found):
+    width = max(len(str(row["name"])) for row in found)
+    for row in found:
+        state = "built in" if row["built_in"] else row["version"]
+        state = f"{state}, installed" if row["name"] in here else state
+        state = f"{state}, needs a newer {APP_NAME}" if row["too_new"] else state
+        state = f"{state}, {row['level']}" if row["level"] else state
+        typer.echo(f"  {row['name']:<{width}}  {row['description']} ({state})")
+    if not all(row["built_in"] for row in found):
         typer.echo(
             f"\nThose with an author's name are programs by people we don't know. {NO_RESULTS}\n"
             f"`{APP_NAME} pull` shows who made one, and asks before it installs anything."
@@ -139,6 +150,12 @@ def _get(index: Index, name: str, *, yes: bool) -> None:
             return
     if new is None:
         raise words.stop(_why_not(index, name), words.NETWORK)
+    if new.skill is None:
+        why = (
+            f"{name} {new.version} needs a newer {APP_NAME} than this one, such as from "
+            f"`uv tool upgrade {APP_NAME}`. {UNTOUCHED}"
+        )
+        raise words.stop(why, words.NOT_COMPATIBLE)
     for other in library.entries():
         if other.author == new.author and (why := _other_account(other, index)):
             raise words.stop(why, words.NETWORK)
@@ -201,13 +218,13 @@ def _about(index: Index, new: Published, before: Published | None) -> str:
         f"  Skill     {new.name} {new.version}"
         + (f", instead of {before.version}" if before else ""),
         f"  Made by   {new.author} on GitHub, account number {new.publisher_id}",
-        f'  They say  "{new.description}"',
+        f'  They say  "{new.summary.description}"',
         f"  Code      {new.source}/tree/{new.commit}",
     ]
     if before:
         lines.append(f"  Changes   {new.source}/compare/{before.commit}...{new.commit}")
     lines += [
-        f"  License   {new.license}",
+        f"  License   {new.summary.license}",
         f"  Size      {size}",
         "",
         RISK,

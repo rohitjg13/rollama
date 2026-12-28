@@ -93,10 +93,22 @@ class Options:
     device: str | None = None  # what runs a learned skill's model. The fastest one if left out
 
 
-def planner_for(robot: Robot, skill: Skill) -> Planner:
-    region = skill.requires.region
+def planner_for(robot: Robot, skill: Skill | None) -> Planner:
+    region = skill.requires.region if skill else None
     tilt = region.tilt_tolerance if region else TILT
     return Planner(robot, Kinematics(robot), Obstacles(robot), tilt)
+
+
+def planners_for(robot: Robot) -> Callable[[Skill | None], Planner]:
+    """The same for many skills that are only compared. A planner remembers where the arm can work,
+    and most skills ask for the same places."""
+    made: dict[float, Planner] = {}
+
+    def planner(skill: Skill | None) -> Planner:
+        new = planner_for(robot, skill)
+        return made.setdefault(new.tilt, new)
+
+    return planner
 
 
 def simulate(

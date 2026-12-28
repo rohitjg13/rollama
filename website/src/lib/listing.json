@@ -425,7 +425,7 @@
    ]
   }
  ],
- "shared": [],
+ "shared": {},
  "arms": [
   {
    "name": "gen3lite",

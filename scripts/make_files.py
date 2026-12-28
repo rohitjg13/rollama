@@ -5,32 +5,33 @@ of shared skills, which the website publishes, and what the website says about s
 
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from ropaca import library, matcher, registry
 from ropaca.cli.real import ONLY_SIMULATED
-from ropaca.kinematics import Kinematics
 from ropaca.matcher import Level, Trials
 from ropaca.robot import Robot
 from ropaca.runtime.planner import Planner
-from ropaca.runtime.run import planner_for
-from ropaca.safety import Obstacles
+from ropaca.runtime.run import planners_for
 from ropaca.schemas import Skill
 from ropaca.schemas.base import major
 from ropaca.schemas.profile import PROFILE
-from ropaca.schemas.registry import ENTRY, INDEX, RESULTS, REVOKED, Index, Published
+from ropaca.schemas.registry import ENTRY, INDEX, RESULTS, REVOKED, Index
 from ropaca.schemas.skill import SKILL, LearnedSkill, Param
 
 ROOT = Path(__file__).parents[1]
 GUIDE = ROOT / "docs/write-a-skill.md"
 ONLINE = "https://github.com/rohitjg13/ropaca/blob/main/"
 
-# From last to first in a list that is made for one arm. A shared skill, of which we don't know
-# whether it fits, stands between the first two. The website's script gives it a 1.
+# From last to first in a list that is made for one arm. A shared skill that isn't compared yet
+# stands between the first two. The website's script gives it a 1.
 RANKS = (Level.NOT_COMPATIBLE, Level.UNRELIABLE, Level.UNTESTED, Level.VERIFIED)
 
-PLANNERS: dict[tuple[Robot, float], Planner] = {}
+type Arms = dict[str, tuple[Robot, Callable[[Skill | None], Planner]]]
+
+LONG = 200  # letters of a text by a stranger that the website shows
 
 FINGERS = {
     "two_finger": "A gripper with two fingers",
@@ -78,43 +79,69 @@ def index() -> dict[Path, str]:
 def website(shared: Index) -> dict[Path, str]:
     """The website's server has no Python, so the site only shows what is decided here."""
     results = json.loads((ROOT / "docs/results.json").read_text())
-    robots = {
-        file.parent.name: Robot.load(file) for file in sorted(ROOT.glob("profiles/*/profile.yaml"))
-    }
+    robots: Arms = {}
+    for file in sorted(ROOT.glob("profiles/*/profile.yaml")):
+        robot = Robot.load(file)
+        robots[file.parent.name] = robot, planners_for(robot)
     found = {
         "skills": [
             built_in(file, robots, results) for file in sorted(ROOT.glob("skills/*/skill.yaml"))
         ],
-        "shared": [shared_skill(shared, name) for name in sorted({s.name for s in shared.skills})],
-        "arms": [arm(name, robot) for name, robot in robots.items()],
+        "shared": strangers(shared, robots),
+        "arms": [arm(name, robot, planner(None)) for name, (robot, planner) in robots.items()],
     }
     text = json.dumps(found, indent=1, ensure_ascii=False) + "\n"
     return {ROOT / "website/src/lib/listing.json": text}
 
 
-def built_in(file: Path, robots: dict[str, Robot], results: list[dict[str, Any]]) -> dict[str, Any]:
+def built_in(file: Path, robots: Arms, results: list[dict[str, Any]]) -> dict[str, Any]:
     folder, skill = library.read(file)
     readme = (folder / "README.md").read_text()
     command = re.search(rf"^ +(ropaca run {skill.name}\b.*)$", readme, re.M)
-    dreams = isinstance(skill, LearnedSkill) and skill.trained_on.simulated
+    fields = ("name", "version", "kind", "description", "tags", "license")
     return {
-        **_common(skill),
+        **{field: getattr(skill, field) for field in fields},
         "about": _first_words(readme),
         "source": f"https://github.com/rohitjg13/ropaca/tree/main/skills/{skill.name}",
         "command": command[1] if command else f"ropaca run {skill.name} --help",
         "clip": (ROOT / f"website/static/{skill.name}-still.webp").is_file(),
+        **compared(skill, robots, results),
+    }
+
+
+def strangers(shared: Index, robots: Arms) -> dict[str, Any]:
+    """The same about shared skills, for the versions that people get now. The website takes all
+    else from the index itself, so that a new one has its page even before this is made again."""
+    found = {}
+    for name in sorted({each.name for each in shared.skills}):
+        newest = shared.newest(name)
+        if newest and (skill := newest.skill):
+            # We have no results of theirs, and say so.
+            found[f"{name} {newest.version}"] = _short(compared(skill, robots, []))
+    return found
+
+
+def compared(skill: Skill, robots: Arms, results: list[dict[str, Any]]) -> dict[str, Any]:
+    """What its manifest says, next to what the arms have."""
+    dreams = isinstance(skill, LearnedSkill) and skill.trained_on.simulated
+    return {
         "setup": skill.setup.text if skill.setup else None,
         "warning": ONLY_SIMULATED if dreams else None,
         "simulated": skill.simulation.supported,
         "needs": needs(skill),
         "options": [_option(name, param) for name, param in skill.params.items()],
-        "fits": [fit(skill, name, robot, results) for name, robot in robots.items()],
+        "fits": [
+            fit(skill, name, robot, planner(skill), results)
+            for name, (robot, planner) in robots.items()
+        ],
     }
 
 
-def fit(skill: Skill, arm: str, robot: Robot, results: list[dict[str, Any]]) -> dict[str, Any]:
+def fit(
+    skill: Skill, arm: str, robot: Robot, planner: Planner, results: list[dict[str, Any]]
+) -> dict[str, Any]:
     """Whether the skill suits the arm, and how often it has worked there."""
-    checks = matcher.compare(skill, _known(planner_for(robot, skill)))
+    checks = matcher.compare(skill, planner)
     # What this computer has says nothing about the one of a visitor.
     checks = [check for check in checks if check.name != "memory"]
     # As in the README: with the true positions, nobody had to find anything in a picture.
@@ -180,32 +207,9 @@ def needs(skill: Skill) -> list[str]:
     return found
 
 
-def shared_skill(shared: Index, name: str) -> dict[str, Any]:
-    """The index doesn't say what a shared skill needs. If it ever does, `fit` works for it too."""
-
-    def why_not(version: str, withdrawn: str | None) -> str | None:
-        if reason := shared.why_revoked(name, version):
-            return f"Revoked, because it does harm: {reason}"
-        return f"Withdrawn by its author: {withdrawn}" if withdrawn else None
-
-    versions, newest = shared.versions(name), shared.newest(name)
-    shown = newest or versions[0]
-    return {
-        **_common(shown),
-        "author": shown.author,
-        "repository": shown.source,
-        "source": f"{shown.source}/tree/{shown.commit}",
-        "gone": None if newest else why_not(shown.version, shown.withdrawn),
-        "versions": [
-            {"version": each.version, "gone": why_not(each.version, each.withdrawn)}
-            for each in versions
-        ],
-    }
-
-
-def arm(name: str, robot: Robot) -> dict[str, Any]:
+def arm(name: str, robot: Robot, planner: Planner) -> dict[str, Any]:
     profile = robot.profile
-    reach = matcher.picks_up(_known(Planner(robot, Kinematics(robot), Obstacles(robot))))
+    reach = matcher.picks_up(planner)
     return {
         "name": name,
         "title": profile.display_name,
@@ -234,15 +238,16 @@ def origin(name: str) -> dict[str, str] | None:
     return None
 
 
-def _known(planner: Planner) -> Planner:
-    """An equal one from before, if there is one. It remembers where the arm can work, and most
-    skills ask for the same places."""
-    return PLANNERS.setdefault((planner.robot, planner.tilt), planner)
-
-
-def _common(skill: Skill | Published) -> dict[str, Any]:
-    fields = ("name", "version", "kind", "description", "tags", "license")
-    return {field: getattr(skill, field) for field in fields}
+def _short(value: Any) -> Any:
+    """All texts in it on one line, and not longer than the website shows them."""
+    if isinstance(value, dict):
+        return {name: _short(each) for name, each in value.items()}
+    if isinstance(value, list):
+        return [_short(each) for each in value]
+    if isinstance(value, str):
+        text = " ".join(value.split())
+        return text if len(text) <= LONG else f"{text[: LONG - 1]}\N{HORIZONTAL ELLIPSIS}"
+    return value
 
 
 def _first_words(readme: str) -> str | None:

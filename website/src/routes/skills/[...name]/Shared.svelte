@@ -1,7 +1,9 @@
 <script lang="ts">
   import Command from "#lib/Command.svelte";
-  import { https, type Shared } from "#lib/listing.ts";
+  import { https, madeWith, type Shared } from "#lib/listing.ts";
+  import Fits from "#lib/Fits.svelte";
   import Meta from "#lib/Meta.svelte";
+  import Needs from "#lib/Needs.svelte";
 
   const { skill }: { skill: Shared } = $props();
 </script>
@@ -25,16 +27,22 @@
   <Command text={`ropaca pull ${skill.name}\nropaca run ${skill.name} --help`} label="Commands to install it and see its options" button="Copy both commands" />
   <p>ropaca asks before it installs anything.</p>
 
-  <h2>What it needs</h2>
-  <p>The public list doesn’t say. Once it is installed, <code>ropaca check {skill.name}</code> compares it with your arm.</p>
   <h2>Does it work?</h2>
-  <p>Untested on hardware. We have no results from a simulation either.</p>
+  <p>Untested on hardware. We have no results from a simulation either. Below is what {skill.author} says that it needs. That it
+  fits an arm doesn’t mean that it works.</p>
+  {#if skill.compared}
+    {#if skill.compared.warning}<p><strong>{skill.compared.warning}</strong></p>{/if}
+    <Needs skill={skill.compared} />
+    <Fits name={skill.name} skill={skill.compared} />
+  {:else}
+    <p>We haven’t compared this version with the arms yet. Once it is installed, <code>ropaca check {skill.name}</code> does that.</p>
+  {/if}
 {/if}
 
 <h2>About it</h2>
 <dl class="facts">
   <dt>Made by</dt><dd><a href="/by/{skill.author}/">{skill.author}</a></dd>
-  <dt>Made with</dt><dd>{skill.kind === "learned" ? "A neural network" : "Code"}</dd>
+  <dt>Made with</dt><dd>{madeWith(skill.kind)}</dd>
   <dt>Licence</dt><dd>{skill.license}</dd>
   <dt>Source</dt><dd><a href={https(skill.repository)}>{skill.repository.replace("https://", "")}</a></dd>
   <dt>Versions</dt>

@@ -50,6 +50,7 @@ from ropaca.protocol import ParamValue, Refused, Result
 from ropaca.recorder import Run, Unreadable
 from ropaca.robot import Robot
 from ropaca.runtime import run as runtime
+from ropaca.runtime.planner import Planner
 from ropaca.runtime.run import Options
 from ropaca.safety import NO_REACTION, SafetyStop
 from ropaca.schemas import FileError, LearnedSkill, Skill
@@ -364,13 +365,14 @@ def demo(arm: str | None, *, headless: bool) -> None:
 def list_skills(arm: str | None, *, json: bool) -> None:
     robot = _arm(which(arm))
     found, broken = [], []
+    planner = runtime.planners_for(robot)
     for name in library.skills():
         try:
             _, skill = library.skill(name)
         except (NotFound, FileError) as error:
             broken.append(str(error))
             continue
-        found.append((skill, _compare(robot, skill), real.trials(skill, robot)))
+        found.append((skill, _compare(robot, skill, planner), real.trials(skill, robot)))
     if json:
         entries = [{"name": s.name, "version": s.version, **_fit(c, k)} for s, c, k in found]
         typer.echo(_json(entries))
@@ -795,9 +797,11 @@ def _arm(name: str) -> Robot:
         raise words.stop(str(error), words.WRONG_USAGE) from None
 
 
-def _compare(robot: Robot, skill: Skill) -> list[matcher.Check]:
+def _compare(
+    robot: Robot, skill: Skill, planner: Callable[[Skill | None], Planner] | None = None
+) -> list[matcher.Check]:
     try:
-        return matcher.compare(skill, runtime.planner_for(robot, skill))
+        return matcher.compare(skill, (planner or runtime.planners_for(robot))(skill))
     except FileError as error:  # some mistakes in a profile only show once the arm is built
         raise words.stop(str(error), words.WRONG_USAGE) from None
 

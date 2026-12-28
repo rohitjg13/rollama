@@ -97,7 +97,9 @@ def check_weights(folder: Path) -> list[Path]:
     """The files of a model, before they go to Hugging Face. Raises FileError."""
     found = [path for path in _paths(folder) if path.is_file()]
     problems = [
-        Problem(path, 1, "", "This isn't part of a model that ropaca can load.", "Take it away.")
+        Problem(
+            path, 1, "", f"This isn't part of a model that {APP_NAME} can load.", "Take it away."
+        )
         for path in found
         if path.is_symlink() or path.suffix not in (".json", ".safetensors")
     ]

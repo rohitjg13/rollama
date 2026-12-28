@@ -100,15 +100,19 @@ What it says about the training comes from the examples themselves. See [the gui
 file, the index. The files are described in [its README](../registry/README.md). The rules for them are in
 `schemas/registry.py` and `registry.py`, for the commands, the checks on new entries and the website.
 
+An entry has where a robot skill is, the hash of its files, and a copy of its `skill.yaml`. The index keeps that copy as it is, and only asks for
+what people see first, such as a description. The skill schema reads the rest when someone compares it with an arm. So a robot skill with
+fields from the future needs a newer ropaca, and doesn't break the list for an older one.
+
 `ropaca pull` works in this order. If any step fails, nothing has changed:
 
 1. Download the index if it is newer than the last copy. Without a connection, use that copy and say so.
-2. Refuse revoked and withdrawn versions, and an author whose name now belongs to another GitHub account.
+2. Refuse revoked and withdrawn versions, those that need a newer ropaca, and an author whose name now belongs to another GitHub account.
 3. Show who made it, what it may do, and that it has no results from real arms. Ask.
 4. Download the archive of exactly that commit, never more than the index says.
 5. While it is only bytes in memory, refuse links, paths that lead elsewhere, names that differ between systems,
    compiled Python, pickles, and too many or too large files. Then compare the hash of all files.
-6. Write the files to a new folder. Check that `skill.yaml` says the same as the index. No code is run.
+6. Write the files to a new folder. Check that `skill.yaml` is the same as the manifest in the index. No code is run.
 7. Rename the folder to its hash, and last, write the small file in `skills/` that makes it an installed skill.
 
 Each time an installed robot skill is used, ropaca compares its files with the hash and looks at the revocation list.

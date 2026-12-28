@@ -31,7 +31,8 @@ function show() {
   if (choice) choice.value = known ? arm : "";
   if (button) button.setAttribute("aria-pressed", String(button.value === arm));
 
-  // The rank is made by scripts/make_files.py. Shared skills have none, and come after those that fit.
+  // The rank is made by scripts/make_files.py. Shared skills that aren't compared
+  // yet have none, and come after those that fit.
   for (const { list, items } of lists) {
     const rank = (item) => Number(item.querySelector("[data-arm]:not([hidden])")?.dataset.rank ?? 1);
     list.append(...items.toSorted((one, other) => rank(other) - rank(one)));

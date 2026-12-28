@@ -98,7 +98,8 @@ class Check:
                 added.append(load_entry(self.change / path))
             elif path in changed:
                 known = before[key]
-                if entry.model_copy(update={"withdrawn": known.withdrawn}) != known:
+                same = entry.model_copy(update={"withdrawn": known.withdrawn})
+                if same.model_dump_json() != known.model_dump_json():
                     self.wrong.append(f"In {path}, only `withdrawn` may change.")
                 if entry.publisher_id != self.id:
                     self.ask.append(f"It changes {path}, which belongs to {entry.author}.")

@@ -204,12 +204,15 @@ def search(
     wanted: Annotated[
         list[str] | None, typer.Argument(metavar="[WORDS]", help="All if left out.")
     ] = None,
+    arm: Annotated[
+        str | None, typer.Option(help="Also say which ones suit this arm, such as so101.")
+    ] = None,
     json: Json = False,
 ) -> None:
     """Find skills that others share."""
     from ropaca.cli import pulling
 
-    pulling.search(wanted or [], json=json)
+    pulling.search(wanted or [], arm, json=json)
 
 
 Shared = Annotated[str, typer.Argument(help="Its author and its name, such as priya/fold-towel.")]

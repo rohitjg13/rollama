@@ -6,6 +6,7 @@ memory, and nothing of it is ever run or imported here.
 
 import hashlib
 import io
+import json
 import re
 import shutil
 import stat
@@ -14,6 +15,7 @@ from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
 from ropaca import folders, library, registry
+from ropaca.schemas.files import fields
 from ropaca.schemas.registry import Published
 
 # Where GitHub has the files of one commit. Whoever made the skill may leave some of them out, with
@@ -168,10 +170,10 @@ def _members(archive: zipfile.ZipFile, most: int) -> dict[str, zipfile.ZipInfo]:
 
 def is_what_it_says(entry: Published, file: Path) -> None:
     """People agreed to what the index says about it."""
-    _, skill = library.read(file)
-    said = (entry.name.partition("/")[2], entry.version, entry.kind, entry.description)
-    has = (skill.name, skill.version, skill.kind, skill.description)
-    if (*said, entry.license, entry.tags) != (*has, skill.license, skill.tags):
+    library.read(file)
+    # As JSON, because to Python `true` and 1 are the same.
+    said, has = (json.dumps(each, sort_keys=True) for each in (entry.manifest, fields(file)))
+    if said != has:
         raise Unsafe("Its skill.yaml says something else than the index.")
 
 

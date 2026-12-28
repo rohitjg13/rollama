@@ -42,6 +42,9 @@ ropaca checks the folder again. Then it shows every file and where it goes, and 
 2. It downloads that commit from GitHub, as others will, and makes the hash from it.
 3. It opens a pull request to ropaca's list, from a copy of ropaca's repository in your account.
 
+The list gets a copy of your `skill.yaml`. So `ropaca search --arm` and the website can say which arms your robot skill suits. For that, its
+description has to be one line, and all of it at most 16 kB as JSON.
+
 The commits have your GitHub name and the address that GitHub makes for you, and not your own. **Take care: what was public once
 can't be taken back.** Others may have copied it.
 

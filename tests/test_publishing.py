@@ -524,7 +524,8 @@ def test_what_is_wrong_with_a_new_version(
         (entry("sha256: .*", f"sha256: {'f' * 64}"), "Their hash is another one"),
         (entry("description: .*", "description: Tested on real arms"), "says something else"),
         (entry("description: .*", "description: x", compiled=False), "index.json isn't made from"),
-        (entry("license: .*", "licence: MIT", compiled=False), "`licence` isn't a field"),
+        (entry("min_joints: .*", "min_joints: 2"), "says something else"),
+        (entry("commit: ", "comit: ", compiled=False), "`comit` isn't a field"),
         (lambda place: (place / "registry/index.json").unlink(), "index.json isn't made from"),
         (lambda place: (place / "registry/x").symlink_to("/etc/passwd"), "is a link"),
     ):

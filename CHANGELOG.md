@@ -24,6 +24,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ropaca search`, `pull`, `update` and `rm` find, install and remove robot skills that others share. Before it installs one, ropaca shows who
   made it and where its code is, and asks. It refuses files that aren't exactly those in the list, and versions that were revoked, also when they
   are installed already. **The public list is still empty.**
+- `ropaca search --arm so101` also says which robot skills suit an arm, before you install them. If one of them needs a newer ropaca, only that
+  one can't be installed.
 - `ropaca skill validate` checks whether others could use your robot skill, looks for passwords and paths with your name in them, and tries it in
   simulation.
 - `ropaca publish` puts a robot skill in your own GitHub account and asks for a place in the public list, with a pull request. The model of a

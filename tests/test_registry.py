@@ -44,20 +44,22 @@ def folder(name: str = "fold-towel", version: str = "1.0.0", **others: str) -> F
     return {**files, "skill.yaml": yaml.safe_dump(manifest).encode()}
 
 
-def described(name: str, files: Files, **others: Any) -> dict[str, Any]:
-    """Its file in the registry, made from what is really in it."""
+def described(
+    name: str, files: Files, says: dict[str, Any] | None = None, **others: Any
+) -> dict[str, Any]:
+    """Its file in the registry, made from what is really in it. `says` are lies about that."""
     author, _, skill = name.partition("/")
     manifest = yaml.safe_load(files["skill.yaml"])
-    same = ("version", "kind", "description", "license", "tags")
     return {
         "schema_version": 1,
         "name": name,
-        **{key: manifest[key] for key in same if key in manifest},
+        "version": manifest["version"],
         "source": f"https://github.com/{author}/{skill}",
         "commit": sha256(repr(sorted(files.items())).encode()).hexdigest()[:40],
         "sha256": library.combined({k: sha256(v).hexdigest() for k, v in files.items()}),
         "bytes": sum(map(len, files.values())),
         "publisher_id": sum(author.encode()),
+        "manifest": manifest | (says or {}),
     } | others
 
 
@@ -187,7 +189,9 @@ def test_the_examples_in_its_readme_are_right(shop: Shop) -> None:
     place.write_text(yaml.safe_dump(results))
     assert registry.results(shop.place)[0].tests[0].successes == 17
     index = registry.combine(shop.place)
-    assert index.newest(TOWEL)
+    example = index.newest(TOWEL)
+    assert example
+    assert example.skill
     assert index.newest("mallory/steal") is None
 
 
@@ -204,11 +208,10 @@ def test_the_examples_in_its_readme_are_right(shop: Shop) -> None:
         ({"name": "fold-towel"}, "isn't written the right way"),
         ({"version": "1.0"}, "Three numbers"),
         ({"version": "1.\u0661.0"}, "Three numbers"),
-        ({"version": "2.0.0"}, "wrong place"),
-        ({"description": "Fold\nWe have checked it."}, "more than one line"),
-        ({"description": "Fold \x1b[2J"}, "nobody can see"),
+        ({"version": "2.0.0"}, "and its manifest about 1.0.0"),
         ({"bytes": 10**9}, "less than or equal to 50000000"),
         ({"verified": True}, "isn't a field here"),
+        ({"manifest": {}}, "manifest"),
     ],
 )
 def test_a_wrong_entry_is_explained(shop: Shop, wrong: dict[str, Any], says: str) -> None:
@@ -218,6 +221,83 @@ def test_a_wrong_entry_is_explained(shop: Shop, wrong: dict[str, Any], says: str
         registry.combine(shop.place)
     assert says in str(error.value)
     assert str(file) in str(error.value)
+
+
+def nested(depth: int) -> Any:
+    return [nested(depth - 1)] if depth else 1
+
+
+@pytest.mark.parametrize(
+    ("lie", "says"),
+    [
+        ({"description": "Fold\nWe have checked it."}, "more than one line"),
+        ({"description": "Fold \x1b[2J"}, "nobody can see"),
+        ({"description": "x" * 201}, "at most 200"),
+        ({"license": ["MIT"]}, "manifest > license"),
+        ({"tags": ["Not a tag"]}, "manifest > tags"),
+        ({"name": "wave"}, "about fold-towel, and its manifest about wave"),
+        ({"version": "9.0.0"}, "about 1.0.0, and its manifest about 9.0.0"),
+        ({"setup": {"text": "Look \u202e here"}}, "nobody can see"),
+        ({"new": {"\x1b[2J": 1}}, "nobody can see"),
+        ({"new": nested(12)}, "nested too deeply"),
+        ({"new": 10**400}, "too large"),
+        ({"new": -1e12}, "too large"),
+        ({"new": float("nan")}, "a finite number"),
+        ({"new": "\u00e9" * 8000}, "larger than 16 kB"),
+        ({"new": {1: 2}}, "manifest"),
+    ],
+)
+def test_a_wrong_manifest_is_explained(shop: Shop, lie: dict[str, Any], says: str) -> None:
+    file = shop.write(described(TOWEL, folder(), lie))
+    with pytest.raises(FileError) as error:
+        registry.combine(shop.place)
+    assert says in str(error.value)
+    assert str(file) in str(error.value)
+
+
+def test_only_the_skill_with_unknown_fields_needs_a_newer_ropaca(shop: Shop, home: Path) -> None:
+    shop.add()
+    new = {"requires": {"min_joints": 3, "legs": 2}, "kind": "danced", "mood": [1.5, None, True]}
+    shop.write(described("priya/dance", folder("dance"), new))
+    shop.publish()
+    index = registry.refresh()
+    assert index == registry.combine(shop.place)
+    entry = index.newest("priya/dance")
+    assert entry
+    assert (entry.skill, entry.summary.kind) == (None, "danced")
+    found = ropaca("search", "--arm", "koch").output
+    assert "priya/fold-towel  Fold a towel (1.0.0, untested)" in found
+    assert "priya/dance       Fold a towel (1.0.0, needs a newer ropaca)" in found
+    assert re.search(r"pick-cube .*\(built in, not compatible\)", found)
+    done = ropaca("pull", "priya/dance", "--yes")
+    assert done.exit_code == 3
+    assert "priya/dance 1.0.0 needs a newer ropaca" in done.output
+    assert installed(home) == []
+    assert ropaca("pull", TOWEL, "--yes").exit_code == 0
+
+
+def test_the_manifest_in_the_index_is_the_one_in_the_skill(shop: Shop) -> None:
+    shop.add()
+    entry = registry.refresh().newest(TOWEL)
+    assert entry
+    assert entry.skill
+    ropaca("pull", TOWEL, "--yes")
+    folder, skill = library.skill(TOWEL)
+    assert entry.skill == skill
+    installing.is_what_it_says(entry, folder / "skill.yaml")
+    # Python takes 1.0 and 1 for the same. JSON doesn't, and other programs read this too.
+    params = {**skill.model_dump(mode="json", exclude_none=True)["params"]}
+    params["speed"]["max"] = 1
+    lie = entry.model_copy(update={"manifest": entry.manifest | {"params": params}})
+    with pytest.raises(installing.Unsafe, match="something else than the index"):
+        installing.is_what_it_says(lie, folder / "skill.yaml")
+
+
+def test_a_file_in_the_wrong_place_is_found(shop: Shop) -> None:
+    file = shop.write(described(TOWEL, folder()))
+    file.rename(file.with_name("2.0.0.yaml"))
+    with pytest.raises(FileError, match="in the wrong place"):
+        registry.combine(shop.place)
 
 
 def test_a_name_that_someone_else_has_taken_over(shop: Shop) -> None:
@@ -539,6 +619,8 @@ def test_an_altered_file_and_a_download_without_end(shop: Shop, home: Path) -> N
     [
         {"description": "Fold a towel. We have tested it on real arms."},
         {"license": "MIT-0"},
+        {"requires": {"min_joints": 2}},
+        {"tags": ["beginner", "cloth"]},
         {"version": "1.0.0"},
     ],
 )
@@ -546,7 +628,7 @@ def test_the_index_has_to_say_the_same_as_the_skill(
     shop: Shop, home: Path, wrong: dict[str, Any]
 ) -> None:
     files = folder(version="0.9.0") if "version" in wrong else folder()
-    shop.add(files=files, **wrong)
+    shop.add(files=files, says=wrong)
     done = ropaca("pull", TOWEL, "--yes")
     assert done.exit_code == 6
     assert "says something else than the index" in done.output

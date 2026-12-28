@@ -314,4 +314,8 @@ meaning to.
 skill. Nobody has needed that yet, so ropaca refuses lock files instead of ignoring them.
 
 **The index is strict, and its version is in its address.** An older ropaca refuses a field that it doesn't know, because
-that could be the one that says why not to install something. A new format gets a new address, and the old one stays.
+that could be the one that says why not to install something. A new format gets a new address, and the old one stays. Only
+`manifest` may have unknown fields, because they say nothing about whether something is safe to install.
+
+**An entry has the whole `skill.yaml`, and no second copy of its description, license or tags.** Two copies could differ. The whole of it
+also means that a new kind of requirement needs no new format of the index.

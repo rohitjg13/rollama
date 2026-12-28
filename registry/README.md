@@ -11,16 +11,36 @@ so far.** `ropaca publish` adds to it, with a pull request. [The guide](../docs/
 schema_version: 1
 name: priya/fold-towel          # the author's GitHub name, in lower case, and the name in skill.yaml
 version: 1.0.0
-kind: coded                     # this and the next three are the same as in skill.yaml
-description: Fold a towel
-tags: [cloth]
-license: Apache-2.0
 source: https://github.com/priya/fold-towel    # all of the repository is the skill's folder
 commit: 0123456789abcdef0123456789abcdef01234567
 sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 bytes: 48213                    # all files together, unpacked. At most 50 MB
 publisher_id: 12345678          # GitHub's number for the account, which stays the same
+manifest:                       # everything that is in skill.yaml
+  schema_version: 1
+  name: fold-towel
+  version: 1.0.0
+  description: Fold a towel
+  license: Apache-2.0
+  kind: coded
+  sdk: ">=0.1,<0.2"
+  tags: [cloth]
+  requires:
+    min_joints: 5
+    gripper: {type: two_finger, min_opening_mm: 20}
+  simulation: {supported: true, scene: scene.py}
+  success: {check: completed, timeout_s: 60}
 ```
+
+With `manifest`, `ropaca search --arm` and the website can say which arms a robot skill suits before anyone installs it. It has to be the
+same as `skill.yaml`. A newer ropaca may allow fields there that an older one doesn't know. **Then only that robot skill needs a newer
+ropaca**, and the rest of the list still works. So the list itself only asks this of it:
+
+- It has `name`, `version`, `kind`, `description` and `license`, and maybe `tags`. The description and the license are one line of at most 200
+  letters.
+- It takes at most 16 kB as JSON, with at most 12 levels, no number beyond a billion and no invisible characters.
+
+These rules can't get looser. An older ropaca would refuse the whole list.
 
 A published version never changes. Its author can only add `withdrawn: <why>`. Then nobody gets it any more, and those who have it keep it.
 
@@ -82,7 +102,10 @@ changed. Then merge by hand.
 
 ## The index
 
-`uv run scripts/make_index.py` checks all of this and names skills that look like others. `uv run scripts/make_files.py` writes the index, `index.json`:
-one JSON file with the lists `skills` and `revoked`. The website publishes it, and ropaca downloads it from
+`uv run scripts/make_index.py` checks all of this and names skills that look like others. `uv run scripts/make_files.py` writes the
+index, `index.json`, and compares the manifests with the built-in arms for the website. **Run it after merging a new version.** Until
+then, the website says that we haven't compared it yet.
+
+The index is one JSON file with the lists `skills` and `revoked`. The website publishes it, and ropaca downloads it from
 https://ropaca.rohitjg.com/index/v1.json, or uses the address or path in `ROPACA_INDEX`. The formats: [entry](../docs/schemas/entry.schema.json),
 [results](../docs/schemas/results.schema.json), [revoked](../docs/schemas/revoked.schema.json), [index](../docs/schemas/index.schema.json).

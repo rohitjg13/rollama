@@ -169,16 +169,16 @@ class Publication:
             raise Failed(f"GitHub's archive of {self.source} can't be used. {error}") from None
 
     def _entry(self, commit: str, files: Mapping[str, bytes]) -> Entry:
-        same = ("version", "kind", "description", "tags", "license")
         described = {
             "schema_version": 1,
             "name": self.name,
-            **{key: getattr(self.skill, key) for key in same},
+            "version": self.skill.version,
             "source": self.source,
             "commit": commit,
             "sha256": library.combined(installing.hashes(files)),
             "bytes": sum(map(len, files.values())),
             "publisher_id": self.me.id,
+            "manifest": yaml.safe_load(files["skill.yaml"]),
         }
         file = self._place / f"{self.skill.version}.yaml"
         file.write_text(_yaml(described), encoding="utf-8")

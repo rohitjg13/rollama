@@ -57,6 +57,12 @@ def read[T](path: Path, adapter: TypeAdapter[T]) -> T:
         raise FileError(*sorted(problems, key=lambda p: p.line)) from None
 
 
+def fields(path: Path) -> dict[str, Any]:
+    """What is in the file, as its author wrote it. Raises FileError if that can't be read."""
+    _, data = _parse(path)
+    return dict(data)
+
+
 def mistake_at(path: Path, location: Location, problem: str, fix: str) -> FileError:
     """An error that only shows up later, such as a joint that the geometry file doesn't have."""
     root, data = _parse(path)

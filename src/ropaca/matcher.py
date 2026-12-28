@@ -28,6 +28,7 @@ GOOD = 0.7
 # How finely to look at the region that a skill needs.
 STEP = 0.01
 SIDEWAYS = math.radians(15)
+CEILING = 10.0  # metres. No arm gets there, and trying would take for ever.
 
 
 class Level(StrEnum):
@@ -235,6 +236,8 @@ def _can_work(region: Region, planner: Planner) -> Callable[[float, float], bool
         turns = (angle, angle + math.pi / 2) if down else (None,)
         # Rounded, because many skills ask for the same places, and each takes a while.
         distance = round(float(distance), 6)
+        if distance > planner.kinematics.furthest() + STEP or high > CEILING:
+            return False
         return any(_fits(planner, distance, float(angle), low, high, turn) for turn in turns)
 
     return works
@@ -266,11 +269,13 @@ def _reach(region: Region, planner: Planner) -> Check:
     middle = (right + left) / 2
     verb = "work straight down" if region.approach == "down" else "reach"
     works = _can_work(region, planner)
+    # Someone may ask for a kilometre. It is enough to try the first step that is too far.
+    end = min(far, max(near, planner.kinematics.furthest()) + 3 * STEP) + STEP / 2
 
-    ahead = np.arange(max(near, STEP), far + STEP / 2, STEP)
+    ahead = np.arange(max(near, STEP), end, STEP)
     missing = [distance for distance in ahead if not works(distance, middle)]
     if missing:
-        everywhere = np.arange(STEP, far + STEP / 2, STEP)
+        everywhere = np.arange(STEP, min(end, planner.kinematics.furthest() + 3 * STEP), STEP)
         good = [distance for distance in everywhere if works(distance, middle)]
         if not good:
             text = f"can't {verb} anywhere (needs {_cm(near)} to {_cm(far)} cm)"
@@ -285,11 +290,12 @@ def _reach(region: Region, planner: Planner) -> Check:
     sides = np.linspace(right, left, max(2, math.ceil((left - right) / SIDEWAYS)) + 1)
     for angle in sorted(sides, key=lambda side: abs(side - middle)):
         if not all(works(distance, angle) for distance in (max(near, STEP), far)):
-            degrees = abs(math.degrees(angle))
+            degrees = round(abs(math.degrees(angle)), 3)
             text = f"can't {verb} {degrees:.0f} degrees to the side"
             return Check("reach", False, text)
     return Check("reach", True, f"can {verb} from {_cm(near)} to {_cm(far)} cm")
 
 
 def _cm(metres: float) -> str:
-    return f"{metres * 100:.0f}"
+    # First without the last few digits, because not every processor has the same ones there.
+    return f"{round(metres * 100, 3):.0f}"

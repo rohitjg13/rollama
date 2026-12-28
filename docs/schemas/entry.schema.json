@@ -1,5 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "JsonValue": {}
+  },
   "additionalProperties": false,
   "description": "A file in `registry/skills/`, such as `priya/fold-towel/1.0.0.yaml`.",
   "properties": {
@@ -21,44 +24,6 @@
       "maxLength": 32,
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
       "title": "Version",
-      "type": "string"
-    },
-    "kind": {
-      "description": "As in `skill.yaml`.",
-      "enum": [
-        "coded",
-        "learned"
-      ],
-      "title": "Kind",
-      "type": "string"
-    },
-    "description": {
-      "description": "As in `skill.yaml`.",
-      "maxLength": 200,
-      "minLength": 1,
-      "title": "Description",
-      "type": "string"
-    },
-    "tags": {
-      "default": [],
-      "description": "As in `skill.yaml`.",
-      "items": {
-        "description": "Lower-case letters, digits and single hyphens.",
-        "maxLength": 64,
-        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-        "type": "string"
-      },
-      "title": "Tags",
-      "type": "array"
-    },
-    "license": {
-      "description": "As in `skill.yaml`.",
-      "examples": [
-        "Apache-2.0"
-      ],
-      "maxLength": 200,
-      "minLength": 1,
-      "title": "License",
       "type": "string"
     },
     "source": {
@@ -102,6 +67,14 @@
       "title": "Publisher Id",
       "type": "integer"
     },
+    "manifest": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "description": "Everything in `skill.yaml`. It may have fields that an older version doesn't know, and only that one skill is then too new for it.",
+      "title": "Manifest",
+      "type": "object"
+    },
     "withdrawn": {
       "anyOf": [
         {
@@ -129,14 +102,12 @@
   "required": [
     "name",
     "version",
-    "kind",
-    "description",
-    "license",
     "source",
     "commit",
     "sha256",
     "bytes",
     "publisher_id",
+    "manifest",
     "schema_version"
   ],
   "title": "Entry",

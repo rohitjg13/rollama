@@ -1,7 +1,7 @@
 <script lang="ts">
   import Command from "#lib/Command.svelte";
   import { guides } from "#lib/guides.ts";
-  import { builtIn, https } from "#lib/listing.ts";
+  import { builtIn, https, shared } from "#lib/listing.ts";
   import Meta from "#lib/Meta.svelte";
   import SkillList from "#lib/SkillList.svelte";
 
@@ -65,5 +65,5 @@
 
   <h2>Robot skills for it</h2>
   <p>Those that worked most reliably come first. Each number is a count, with the range that the true rate probably lies in.</p>
-  <SkillList {builtIn} arm={arm.name} />
+  <SkillList {builtIn} shared={shared.filter((skill) => !skill.gone)} arm={arm.name} />
 </div>
