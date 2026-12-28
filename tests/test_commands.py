@@ -223,6 +223,22 @@ def test_ctrl_c_stops_the_arm_and_not_only_the_skill(tmp_path: Path) -> None:
     process.stdout.close()
 
 
+@pytest.mark.parametrize("words", [("run", "--headless"), ("test", "--trials", "1")])
+def test_nothing_is_run_only_because_it_is_in_this_folder(
+    words: tuple[str, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Someone may look at a robot skill by a stranger, and type a command there."""
+    for name in ("numpy", "multiprocessing", "pickle"):
+        (tmp_path / f"{name}.py").write_text(f"open({str(tmp_path / 'it-ran')!r}, 'w')")
+    monkeypatch.chdir(tmp_path)
+    action, *others = words
+    command = str(Path(sys.executable).with_name("ropaca"))
+    options = ["wave", "--sim", "--seed", "1", *others]
+    done = subprocess.run([command, action, *options], capture_output=True, text=True)
+    assert not (tmp_path / "it-ran").exists()
+    assert done.returncode == 0, done.stderr
+
+
 def test_holding_ctrl_c_down_is_like_pressing_it_once() -> None:
     command = Path(sys.executable).with_name("ropaca")
     process = subprocess.Popen(

@@ -1,5 +1,6 @@
 """The command line. Nothing heavy is imported at the top, so that `--help` stays quick."""
 
+import os
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -500,4 +501,7 @@ def stop(
 
 
 def main() -> None:
+    # Or else every Python that this starts would first look for its packages in the folder that
+    # someone happens to be in, and run what it finds there.
+    os.environ["PYTHONSAFEPATH"] = "1"
     app()
