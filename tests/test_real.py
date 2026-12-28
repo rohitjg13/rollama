@@ -15,9 +15,11 @@ from typing import Any
 
 import numpy as np
 import pytest
+from typer.testing import CliRunner
 
+from conftest import changed_skill
 from ropaca import library, own, recorder
-from ropaca.cli import real
+from ropaca.cli import app, real
 from ropaca.protocol import Result
 from ropaca.runtime import remote
 from servos import STATUS, TARGET, TORQUE, ServoArm, comes_to_rest, moves, servos, steps
@@ -145,6 +147,17 @@ def test_only_a_success_on_this_very_arm_allows_full_speed(arm: ServoArm) -> Non
     assert real.speed_for(skill, folder, mine) == 0.25
     ran()
     assert real.speed_for(skill, folder, mine) == 1
+
+
+def test_tests_count_only_for_the_files_that_were_tested(arm: ServoArm, tmp_path: Path) -> None:
+    """A folder from elsewhere can have the name and the version of one that is known to work."""
+    for _ in range(20):
+        ran()
+    assert "wave on SO-101: VERIFIED" in CliRunner().invoke(app, ["check", "wave"]).output
+    other = changed_skill(tmp_path / "x", "wave", ("def wave(", "\ndef wave("), file="skill.py")
+    shown = CliRunner().invoke(app, ["check", other]).output
+    assert "wave on SO-101: UNTESTED" in shown
+    assert "Nobody has tested it on a real SO-101." in shown
 
 
 def begin(start: Callable[..., Terminal]) -> Terminal:

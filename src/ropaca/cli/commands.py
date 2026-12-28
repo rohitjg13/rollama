@@ -115,7 +115,7 @@ def run(
         mine = real.mine(robot, config)
         # Whoever starts a real arm has to see what happens, whatever the output is for.
         loud = functools.partial(typer.echo, err=say is _nothing)
-        level = _refuse_unless_it_fits(skill, mine.robot, loud)
+        level = _refuse_unless_it_fits(skill, folder, mine.robot, loud)
         fetching.get(folder, skill, yes=yes)
         with stoppable(real=True) as stop:
             ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop, device)
@@ -123,7 +123,7 @@ def run(
         after = "" if lost else real.how_to_let_go(robot)
     else:
         _refuse_unless_it_can_be_simulated(skill)
-        _refuse_unless_it_fits(skill, robot, say)
+        _refuse_unless_it_fits(skill, folder, robot, say)
         fetching.get(folder, skill, yes=yes)
         seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         missing = robot.profile.display_name if config else "arm"
@@ -141,7 +141,7 @@ def run(
                 show=show,
                 stop=stop,
             )
-        after = _only_simulated(skill, robot)
+        after = _only_simulated(skill, folder, robot)
     recorder.tidy()
     if json:
         typer.echo(ended.model_dump_json(indent=1))
@@ -203,7 +203,7 @@ def test(
         mine = real.mine(robot, config)
         # Whoever starts a real arm has to see what happens, whatever the output is for.
         loud = functools.partial(typer.echo, err=say is _nothing)
-        level = _refuse_unless_it_fits(skill, mine.robot, loud)
+        level = _refuse_unless_it_fits(skill, folder, mine.robot, loud)
         fetching.get(folder, skill, yes=yes)
         first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         with stoppable(real=True) as stop:
@@ -232,7 +232,7 @@ def test(
             raise typer.Exit(words.exit_code(runs[-1].result) if runs else words.HARDWARE)
         raise typer.Exit(words.WORKED)
     _refuse_unless_it_can_be_simulated(skill)
-    _refuse_unless_it_fits(skill, robot, say)
+    _refuse_unless_it_fits(skill, folder, robot, say)
     fetching.get(folder, skill, yes=yes)
     first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
     goal = None
@@ -292,7 +292,7 @@ def test(
     say(f"\n{skill.name} on {robot.profile.display_name}, {how}: {words.count(runs)}")
     if final:
         say(f"\n{approving.all_of_them(folder, skill, list(recorder.newest()))}\n")
-    say(_only_simulated(skill, robot))
+    say(_only_simulated(skill, folder, robot))
     if stop.is_set():
         raise typer.Exit(words.STOPPED)
     raise typer.Exit(words.FAILED if all(ended.invalid for ended in runs) else words.WORKED)
@@ -334,7 +334,8 @@ def demo(arm: str | None, *, headless: bool) -> None:
     robot = _arm(arm)
     codes = []
     for name in dict.fromkeys(name for name, _, _ in DEMO):
-        _refuse_unless_it_fits(library.skill(name)[1], robot, _nothing)
+        folder, skill = library.skill(name)
+        _refuse_unless_it_fits(skill, folder, robot, _nothing)
     typer.echo("This is a simulation, so nothing real moves.")
     with stoppable() as stop, live(not headless, typer.echo) as show:
         for name, params, seed in DEMO:
@@ -368,11 +369,12 @@ def list_skills(arm: str | None, *, json: bool) -> None:
     planner = runtime.planners_for(robot)
     for name in library.skills():
         try:
-            _, skill = library.skill(name)
+            folder, skill = library.skill(name)
         except (NotFound, FileError) as error:
             broken.append(str(error))
             continue
-        found.append((skill, _compare(robot, skill, planner), real.trials(skill, robot)))
+        tested = real.trials(skill, folder, robot)
+        found.append((skill, _compare(robot, skill, planner), tested))
     if json:
         entries = [{"name": s.name, "version": s.version, **_fit(c, k)} for s, c, k in found]
         typer.echo(_json(entries))
@@ -391,9 +393,9 @@ def list_skills(arm: str | None, *, json: bool) -> None:
 def check(name: str, arm: str | None, *, json: bool) -> None:
     arm = which(arm)
     robot = _arm(arm)
-    _, skill = _skill(name)
+    folder, skill = _skill(name)
     checks = _compare(robot, skill)
-    known = real.trials(skill, robot)
+    known = real.trials(skill, folder, robot)
     level = matcher.level(checks, known)
     if json:
         typer.echo(_json({"skill": skill.name, "arm": arm, **_fit(checks, known)}))
@@ -401,7 +403,7 @@ def check(name: str, arm: str | None, *, json: bool) -> None:
         typer.echo(words.headline(skill.name, robot.profile.display_name, level))
         typer.echo(words.table(checks))
         if level is not Level.NOT_COMPATIBLE:
-            typer.echo(real.known(skill, robot))
+            typer.echo(real.known(skill, folder, robot))
         if skill.setup and level is not Level.NOT_COMPATIBLE:
             typer.echo(f"Before you run it on a real arm: {skill.setup.text}")
     raise typer.Exit(words.NOT_COMPATIBLE if level is Level.NOT_COMPATIBLE else words.WORKED)
@@ -695,7 +697,7 @@ def finetune(
         )
     robot = _arm(which(arm))
     plan = teaching.plan(folder, skill, robot, data, out, steps, device, yes=yes)
-    _refuse_unless_it_fits(plan.skill, robot, _nothing)
+    _refuse_unless_it_fits(plan.skill, folder, robot, _nothing)
     if cloud:
         typer.echo(teaching.in_the_cloud(plan))
         return
@@ -836,9 +838,11 @@ def _refuse_unless_it_can_be_simulated(skill: Skill) -> None:
         )
 
 
-def _refuse_unless_it_fits(skill: Skill, robot: Robot, say: Callable[[str], None]) -> Level:
+def _refuse_unless_it_fits(
+    skill: Skill, folder: Path, robot: Robot, say: Callable[[str], None]
+) -> Level:
     checks = _compare(robot, skill)
-    level = matcher.level(checks, real.trials(skill, robot))
+    level = matcher.level(checks, real.trials(skill, folder, robot))
     summary = words.headline(skill.name, robot.profile.display_name, level)
     summary += "\n" + words.table(checks)
     if level is Level.NOT_COMPATIBLE:
@@ -847,10 +851,10 @@ def _refuse_unless_it_fits(skill: Skill, robot: Robot, say: Callable[[str], None
     return level
 
 
-def _only_simulated(skill: Skill, robot: Robot) -> str:
+def _only_simulated(skill: Skill, folder: Path, robot: Robot) -> str:
     """Simulated runs say little about real ones, so say how much is known about those."""
     waits = f"{real.SIMULATION_WAITS}\n" if isinstance(skill, LearnedSkill) else ""
-    return waits + real.known(skill, robot)
+    return waits + real.known(skill, folder, robot)
 
 
 @contextlib.contextmanager

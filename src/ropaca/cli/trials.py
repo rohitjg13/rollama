@@ -61,7 +61,7 @@ def test(
     with real.looking(skill, config, mine) as eyes:
         real.as_in_training(skill, folder, eyes, say)
         speed = real.speed_for(skill, folder, mine)  # the same for all, whatever happens
-        say(real.about_to(skill, mine, config, speed, level, holds=holds))
+        say(real.about_to(skill, folder, mine, config, speed, level, holds=holds))
         if speed < 1:
             say(
                 f"That goes for all {number} trials. To test it at full speed, run it once first: "

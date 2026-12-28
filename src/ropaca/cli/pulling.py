@@ -31,11 +31,11 @@ def search(wanted: list[str], arm: str | None = None, *, json: bool) -> None:
     names = sorted({each.name for each in index.skills})
     shared = [entry for name in names if (entry := index.newest(name))]
     here = {entry.name: entry.version for entry in library.entries()}
-    ours = [library.skill(name)[1] for name in library.built_in_skills()]
+    ours = [library.skill(name) for name in library.built_in_skills()]
     found = []
-    for each, about, skill in (
-        *((each, each, each) for each in ours),
-        *((each, each.summary, each.skill) for each in shared),
+    for each, about, skill, folder in (
+        *((each, each, each, folder) for folder, each in ours),
+        *((each, each.summary, each.skill, library.files_of(each)) for each in shared),
     ):
         text = " ".join([each.name, about.description, *about.tags]).lower()
         if not all(word.lower() in text for word in wanted):
@@ -43,7 +43,8 @@ def search(wanted: list[str], arm: str | None = None, *, json: bool) -> None:
         shares = isinstance(each, Published)
         level = None
         if skill and robot and planner:
-            level = matcher.level(matcher.compare(skill, planner(skill)), real.trials(skill, robot))
+            tested = real.trials(skill, folder, robot)
+            level = matcher.level(matcher.compare(skill, planner(skill)), tested)
         found.append(
             {
                 "name": each.name,

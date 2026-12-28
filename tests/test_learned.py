@@ -491,9 +491,9 @@ def test_half_a_model_is_none(folder: Path, monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_a_model_that_saw_no_real_picture_is_no_secret(folder: Path, so101: Robot) -> None:
     says = "only ever seen simulated pictures. Expect it to fail on a real arm. Untested on"
-    assert says in real.known(changed(folder), so101)
-    assert "Nobody has tested it on a real SO-101." in real.known(changed(folder), so101)
+    assert says in real.known(changed(folder), folder, so101)
+    assert "Nobody has tested it on a real SO-101." in real.known(changed(folder), folder, so101)
     done = CliRunner().invoke(app, ["check", str(folder), "--arm", "so101"])
     assert says in done.output
     seen = changed(folder, ("simulated: true", "simulated: false"))
-    assert "simulated" not in real.known(seen, so101)
+    assert "simulated" not in real.known(seen, folder, so101)

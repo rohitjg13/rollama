@@ -153,7 +153,7 @@ def run(
     with looking(skill, config, mine) as eyes:
         as_in_training(skill, folder, eyes, say)
         speed = speed_for(skill, folder, mine)
-        say(about_to(skill, mine, config, speed, level, holds=holds))
+        say(about_to(skill, folder, mine, config, speed, level, holds=holds))
         in_place = holds or not mine.robot.profile.controller.guesses
         if level is Level.VERIFIED and speed == 1 and in_place:
             need_a_person()
@@ -341,15 +341,16 @@ def _order(what: remote.Order) -> str | None:
         ) from None
 
 
-def trials(skill: Skill, robot: Robot) -> Trials:
-    """How often this version of the skill worked in real tests on this kind of arm."""
-    runs = [run for run in _here(skill, robot) if run.test]
+def trials(skill: Skill, folder: Path, robot: Robot) -> Trials:
+    """How often exactly this skill worked in real tests on this kind of arm."""
+    runs = [run for run in _here(skill, folder, robot) if run.test]
     return Trials(sum(bool(run.result and run.result.success) for run in runs), len(runs))
 
 
-def known(skill: Skill, robot: Robot) -> str:
-    """What real arms have shown so far about this version of the skill."""
-    name, tested, runs = robot.profile.display_name, trials(skill, robot), _here(skill, robot)
+def known(skill: Skill, folder: Path, robot: Robot) -> str:
+    """What real arms have shown so far about exactly this skill."""
+    name, runs = robot.profile.display_name, _here(skill, folder, robot)
+    tested = trials(skill, folder, robot)
     only = isinstance(skill, LearnedSkill) and skill.trained_on.simulated
     pictures = f" {ONLY_SIMULATED}" if only else ""
     if tested.total:
@@ -360,15 +361,18 @@ def known(skill: Skill, robot: Robot) -> str:
     return f"Nobody has tested it on a real {name}.{once}{pictures}"
 
 
-def _here(skill: Skill, robot: Robot) -> list[Run]:
-    """Its real runs on this kind of arm that count, the oldest first."""
-    return [
+def _here(skill: Skill, folder: Path, robot: Robot) -> list[Run]:
+    """Its real runs on this kind of arm that count, the oldest first. Another skill can have the
+    same name and version, so its files have to be the same too."""
+    runs = [
         run
         for run in reversed(list(recorder.newest()))
         if not (run.simulated or run.invalid)
         and (run.skill, run.skill_version) == (skill.name, skill.version)
         and _same_kind(run, robot)
     ]
+    now = library.fingerprint(folder) if runs else ""
+    return [run for run in runs if run.skill_hash == now]
 
 
 def _same_kind(run: Run, robot: Robot) -> bool:
@@ -460,11 +464,18 @@ def ask_beside_a_film(
 
 
 def about_to(
-    skill: Skill, mine: Mine, config: own.Config, speed: float, level: Level, *, holds: bool
+    skill: Skill,
+    folder: Path,
+    mine: Mine,
+    config: own.Config,
+    speed: float,
+    level: Level,
+    *,
+    holds: bool,
 ) -> str:
     robot, name = mine.robot, mine.robot.profile.display_name
     slow = "" if speed == 1 else ", until this version of the skill has worked once on this arm"
-    if speed > min((run.speed for run in _here(skill, robot)[-1:]), default=speed):
+    if speed > min((run.speed for run in _here(skill, folder, robot)[-1:]), default=speed):
         slow = ". That is up to four times as fast as the last time"
     lines = [
         "",
@@ -477,7 +488,8 @@ def about_to(
     lines += ["", *mine.notes]
     often = "It often fails. " if level is Level.UNRELIABLE else ""
     lines += [
-        f"{often}{known(skill, robot)} `{APP_NAME} run {skill.name} --sim` shows it in simulation.",
+        f"{often}{known(skill, folder, robot)} "
+        f"`{APP_NAME} run {skill.name} --sim` shows it in simulation.",
         f"The arm goes to its home pose, and then the skill begins. {stay(robot, holds=holds)}",
         f"The space bar and Ctrl+C stop it, and so does `{APP_NAME} stop` in another terminal.",
         "",
