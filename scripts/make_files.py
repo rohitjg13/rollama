@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from ropaca.schemas.profile import PROFILE
+from ropaca.schemas.registry import ENTRY, INDEX, REVOKED
 from ropaca.schemas.skill import SKILL
 
 ROOT = Path(__file__).parents[1]
@@ -15,7 +16,13 @@ ONLINE = "https://github.com/rohitjg13/ropaca/blob/main/"
 
 
 def schemas() -> dict[Path, str]:
-    formats = {"profile": PROFILE.json_schema(), "skill": SKILL.json_schema()}
+    formats = {
+        "profile": PROFILE.json_schema(),
+        "skill": SKILL.json_schema(),
+        "entry": ENTRY.json_schema(),
+        "revoked": REVOKED.json_schema(),
+        "index": INDEX.json_schema(),
+    }
     return {
         ROOT / f"docs/schemas/{name}.schema.json": json.dumps(
             {"$schema": "https://json-schema.org/draft/2020-12/schema", **schema}, indent=2

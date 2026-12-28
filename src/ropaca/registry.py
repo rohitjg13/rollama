@@ -1,0 +1,197 @@
+"""The index of skills that people share: how it is made, and this computer's copy of it.
+
+The rules about it are here and in `schemas/registry.py`, for the command line, for the checks on
+new entries and for the website.
+"""
+
+import contextlib
+import difflib
+import functools
+import http.client
+import os
+import re
+import threading
+import urllib.error
+import urllib.request
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from pydantic import AwareDatetime, ValidationError
+
+from ropaca import APP_NAME, folders
+from ropaca.schemas import FileError
+from ropaca.schemas.base import Model
+from ropaca.schemas.files import Problem, mistake_at
+from ropaca.schemas.registry import Index, Published, load_entry, load_revoked
+
+# The second one is for when the first can't be reached.
+ADDRESSES = (
+    f"https://rohitjg13.github.io/{APP_NAME}/index/v1.json",
+    f"https://{APP_NAME}.rohitjg.com/index/v1.json",
+)
+VARIABLE = f"{APP_NAME.upper()}_INDEX"  # replaces them, with another address or a file
+
+# Nothing comes over a connection that others can change, except from this computer itself.
+SAFE = re.compile(r"https://|http://127\.0\.0\.1[:/]")
+
+MAX_INDEX = 20_000_000
+PATIENCE = 20.0  # seconds without any answer
+
+# How old the copy may be when an installed skill runs, and how many seconds that may take. This is
+# how people hear that a version was revoked.
+OLD = timedelta(days=1)
+QUICK = 3.0
+
+# Letters that look like others, once hyphens are left out.
+LOOKS = str.maketrans({"-": None, "0": "o", "1": "l", "i": "l", "5": "s"})
+ALIKE = 0.85
+
+
+class Copy(Model):
+    address: str
+    etag: str
+    checked: AwareDatetime
+    index: Index
+
+
+def combine(folder: Path) -> Index:
+    """The index of all files in `registry/`. Raises FileError if something is wrong with them."""
+    problems: list[Problem] = []
+    skills: list[Published] = []
+    entries = folder / "skills"
+    for file in sorted(entries.rglob("*")):
+        if file.is_dir() or file.name.startswith("."):
+            continue
+        try:
+            entry = load_entry(file)
+            place = f"{entry.name}/{entry.version}.yaml"
+            if file.relative_to(entries).as_posix() != place:
+                fix = f"Its place is skills/{place}."
+                raise mistake_at(file, ("name",), "The file is in the wrong place.", fix)
+        except FileError as error:
+            problems += error.problems
+        else:
+            fields = entry.model_dump(exclude={"schema_version"})
+            skills.append(Published.model_validate(fields))
+    try:
+        revoked = load_revoked(folder / "revoked.yaml")
+    except FileError as error:
+        problems += error.problems
+    if problems:
+        raise FileError(*problems)
+    skills.sort(key=lambda each: (each.name, each.number))
+    try:
+        return Index(schema_version=1, skills=skills, revoked=revoked)
+    except ValidationError as error:
+        why = error.errors()[0]["ctx"]
+        raise FileError(Problem(folder, 1, "", why["problem"], why["fix"])) from None
+
+
+def lookalikes(name: str, others: Iterable[str]) -> list[str]:
+    """Skills by others that someone could take for this one. Built-in ones have no author."""
+    author, _, skill = name.rpartition("/")
+    found = []
+    for other in others:
+        whose, _, what = other.rpartition("/")
+        if whose != author and (_alike(skill, what) or (whose and _alike(author, whose))):
+            found.append(other)
+    return found
+
+
+def _alike(one: str, other: str) -> bool:
+    a, b = (word.replace("rn", "m").replace("vv", "w").translate(LOOKS) for word in (one, other))
+    return difflib.SequenceMatcher(None, a, b).ratio() >= ALIKE
+
+
+def copy() -> Copy | None:
+    """What was downloaded last."""
+    try:
+        return Copy.model_validate_json(_file().read_bytes())
+    except (OSError, ValidationError):
+        return None
+
+
+def why_revoked(entry: Published) -> str | None:
+    """As far as this computer knows. It asks nobody."""
+    last = copy()
+    return last.index.why_revoked(entry.name, entry.version) if last else None
+
+
+def refresh() -> Index:
+    """The index as it is now. Raises OSError if it can't be had."""
+    before, why = copy(), ""
+    for address in addresses():
+        try:
+            new = _fetch(address, before)
+        except ValidationError:
+            why = f"What is at {address} isn't an index that this version of {APP_NAME} can read."
+        except OSError as error:
+            why = f"{address}: {error}"
+        else:
+            folders.write(_file(), new.model_dump_json(exclude_defaults=True))
+            return new.index
+    raise OSError(f"The list of skills can't be downloaded. {why}")
+
+
+@functools.cache  # once for each program that runs
+def look_again() -> None:
+    """Refresh a copy that is old, or go on without if that doesn't work at once."""
+    last = copy()
+    if last and abs(datetime.now(UTC) - last.checked) < OLD:
+        return
+
+    def quietly() -> None:
+        with contextlib.suppress(OSError):
+            refresh()
+
+    # A thread, because looking up an address has no time limit of its own.
+    thread = threading.Thread(target=quietly, daemon=True)
+    thread.start()
+    thread.join(QUICK)
+
+
+def addresses() -> tuple[str, ...]:
+    chosen = os.environ.get(VARIABLE)
+    return (chosen,) if chosen else ADDRESSES
+
+
+def download(address: str, most: int, etag: str = "") -> tuple[bytes, str]:
+    """What is there, and its ETag. Raises OSError, also if it is larger than `most` bytes."""
+    if not SAFE.match(address):
+        raise OSError("An address has to begin with https://")
+    headers = {"User-Agent": APP_NAME} | ({"If-None-Match": etag} if etag else {})
+    request = urllib.request.Request(address, headers=headers)  # noqa: S310 - see SAFE
+    try:
+        with urllib.request.urlopen(request, timeout=PATIENCE) as answer:  # noqa: S310
+            if not SAFE.match(answer.url):
+                raise OSError("It was moved to an address that isn't safe.")
+            data: bytes = answer.read(most + 1)
+            if len(data) > most:
+                raise OSError("It is larger than it should be.")
+            return data, answer.headers.get("ETag", "")
+    except urllib.error.HTTPError as error:
+        error.close()
+        raise
+    except http.client.HTTPException as error:
+        raise OSError(f"The connection broke. {error}") from None
+
+
+def _fetch(address: str, before: Copy | None) -> Copy:
+    now = datetime.now(UTC)
+    if "://" not in address:
+        index = Index.model_validate_json(Path(address).expanduser().read_bytes())
+        return Copy(address=address, etag="", checked=now, index=index)
+    known = before if before and before.address == address else None
+    try:
+        data, etag = download(address, MAX_INDEX, known.etag if known else "")
+    except urllib.error.HTTPError as error:
+        if known and error.code == http.HTTPStatus.NOT_MODIFIED:
+            return known.model_copy(update={"checked": now})
+        raise
+    index = Index.model_validate_json(data)
+    return Copy(address=address, etag=etag, checked=now, index=index)
+
+
+def _file() -> Path:
+    return folders.data() / "index.json"

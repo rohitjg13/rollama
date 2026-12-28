@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Published": {
+      "additionalProperties": false,
+      "description": "One version of a skill. Once it is in the list, only `withdrawn` may change.",
+      "properties": {
+        "name": {
+          "description": "The author's name on GitHub and the skill's own, in lower-case letters.",
+          "examples": [
+            "priya/fold-towel"
+          ],
+          "maxLength": 104,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "description": "Three numbers, such as 1.0.0.",
+          "examples": [
+            "1.0.0"
+          ],
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "title": "Version",
+          "type": "string"
+        },
+        "kind": {
+          "description": "As in `skill.yaml`.",
+          "enum": [
+            "coded",
+            "learned"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "description": {
+          "description": "As in `skill.yaml`.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "tags": {
+          "default": [],
+          "description": "As in `skill.yaml`.",
+          "items": {
+            "description": "Lower-case letters, digits and single hyphens.",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "license": {
+          "description": "As in `skill.yaml`.",
+          "examples": [
+            "Apache-2.0"
+          ],
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "License",
+          "type": "string"
+        },
+        "source": {
+          "description": "The author's own repository on GitHub. All of it is the skill's folder.",
+          "examples": [
+            "https://github.com/priya/fold-towel"
+          ],
+          "maxLength": 200,
+          "pattern": "^https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$",
+          "title": "Source",
+          "type": "string"
+        },
+        "commit": {
+          "description": "All 40 characters of the commit hash.",
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Commit",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The hash of all files. `registry/README.md` says how it is made.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "bytes": {
+          "description": "The size of all files together.",
+          "examples": [
+            48213
+          ],
+          "maximum": 50000000,
+          "minimum": 1,
+          "title": "Bytes",
+          "type": "integer"
+        },
+        "publisher_id": {
+          "description": "The number that GitHub gave the author's account. Someone else can take over a name, but not this.",
+          "examples": [
+            12345678
+          ],
+          "minimum": 1,
+          "title": "Publisher Id",
+          "type": "integer"
+        },
+        "withdrawn": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why its author doesn't want new people to install this version.",
+          "title": "Withdrawn"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "kind",
+        "description",
+        "license",
+        "source",
+        "commit",
+        "sha256",
+        "bytes",
+        "publisher_id"
+      ],
+      "title": "Published",
+      "type": "object"
+    },
+    "Revoked": {
+      "additionalProperties": false,
+      "description": "Versions that do harm. ropaca refuses them, also where they are installed already.",
+      "properties": {
+        "name": {
+          "description": "The author's name on GitHub and the skill's own, in lower-case letters.",
+          "examples": [
+            "priya/fold-towel"
+          ],
+          "maxLength": 104,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "Three numbers, such as 1.0.0.",
+                "examples": [
+                  "1.0.0"
+                ],
+                "maxLength": 32,
+                "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "All versions if left out, also those still to come.",
+          "title": "Versions"
+        },
+        "reason": {
+          "description": "People see this.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reason"
+      ],
+      "title": "Revoked",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "All of it in one file. Another `schema_version` gets another address, so that an older ropaca\nstill finds what it can read.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "skills": {
+      "items": {
+        "$ref": "#/$defs/Published"
+      },
+      "title": "Skills",
+      "type": "array"
+    },
+    "revoked": {
+      "items": {
+        "$ref": "#/$defs/Revoked"
+      },
+      "title": "Revoked",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "skills",
+    "revoked"
+  ],
+  "title": "Index",
+  "type": "object"
+}

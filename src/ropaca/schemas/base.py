@@ -72,7 +72,7 @@ Slug = Annotated[
 Version = Annotated[
     str,
     Field(
-        pattern=r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$",
+        pattern=r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$",
         description="Three numbers, such as 1.0.0.",
     ),
 ]

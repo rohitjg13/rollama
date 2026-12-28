@@ -1,15 +1,20 @@
 """Finds skills and arms by name, or by the path of a folder."""
 
 import ast
+import contextlib
 import difflib
 import hashlib
-from collections.abc import Collection
+import re
+from collections.abc import Collection, Iterator, Mapping
 from pathlib import Path
 
-from ropaca import folders
+from pydantic import ValidationError
+
+from ropaca import APP_NAME, folders, registry
 from ropaca.robot import Robot
 from ropaca.schemas import FileError, Skill, load_skill
 from ropaca.schemas.files import Problem
+from ropaca.schemas.registry import SHARED_NAME, Published
 
 # Files that Python makes by itself. They say nothing about what a skill does.
 IGNORED = "__pycache__"
@@ -23,18 +28,119 @@ class NotFound(Exception):
     """There is nothing with that name. The message says what there is instead."""
 
 
+class NotInstalled(NotFound):
+    """The name is one that a shared skill can have."""
+
+
+class Revoked(NotFound):
+    """This version does harm, so nobody gets it any more."""
+
+
 def skills() -> list[str]:
+    """Those that come with ropaca, and then the installed ones, whose names have an author."""
+    return built_in_skills() + sorted(
+        f"{file.parent.name}/{file.stem}" for file in _receipts().glob("*/*.json")
+    )
+
+
+def usable_skills() -> list[str]:
+    """Without those that are broken or revoked."""
+
+    def works(name: str) -> bool:
+        with contextlib.suppress(NotFound, FileError):
+            return bool(skill(name))
+        return False
+
+    return [name for name in skills() if works(name)]
+
+
+def built_in_skills() -> list[str]:
     return _names("skills", "skill.yaml")
 
 
 def skill(name: str) -> tuple[Path, Skill]:
     """A skill's folder and its manifest. Raises NotFound or FileError."""
-    file = _find("skills", "skill", name, "skill.yaml")
+    if is_shared(name):
+        return _installed(name)
+    return read(_find("skills", "skill", name, "skill.yaml"))
+
+
+def read(file: Path) -> tuple[Path, Skill]:
+    """The same for the manifest in any folder. Nothing in it is run."""
     manifest = load_skill(file)
     for code in ("skill.py" if manifest.kind == "coded" else None, manifest.simulation.scene):
         if code:
             _is_python(file.parent / code)
     return file.parent, manifest
+
+
+def is_shared(name: str) -> bool:
+    """`priya/fold-towel` never means a folder that is here. That one is `./priya/fold-towel`."""
+    return re.fullmatch(SHARED_NAME, name) is not None
+
+
+def entry(name: str) -> Published:
+    """What the index said about an installed skill when it was installed. Raises NotFound."""
+    try:
+        return Published.model_validate_json(receipt(name).read_bytes())
+    except FileNotFoundError:
+        if (Path(name) / "skill.yaml").is_file():
+            raise NotFound(f"To use the folder that is here, write `./{name}`.") from None
+        close = difflib.get_close_matches(name, skills(), 1)
+        hint = f"Did you mean `{close[0]}`?" if close else f"`{APP_NAME} pull {name}` does that."
+        raise NotInstalled(f"`{name}` isn't installed. {hint}") from None
+    except ValidationError:
+        raise NotFound(_damaged(name)) from None
+
+
+def entries() -> Iterator[Published]:
+    """Of all installed skills, except those that can't be read."""
+    for name in skills():
+        if is_shared(name):
+            with contextlib.suppress(NotFound):
+                yield entry(name)
+
+
+def receipt(name: str) -> Path:
+    """The file that says that a shared skill is installed, and which version. `name` has to be one
+    that `is_shared`."""
+    return _receipts() / f"{name}.json"
+
+
+def files_of(entry: Published) -> Path:
+    """Named after what is in it, so that a folder never changes into another version."""
+    return folders.data() / "skill-files" / entry.sha256
+
+
+def is_whole(entry: Published) -> bool:
+    """Whether its files are exactly those that someone agreed to."""
+    return fingerprint(files_of(entry), without=()) == entry.sha256
+
+
+def _installed(name: str) -> tuple[Path, Skill]:
+    known = entry(name)
+    if why := registry.why_revoked(known):
+        raise Revoked(
+            f"{name} {known.version} was revoked, and {APP_NAME} doesn't run it any more: {why}\n"
+            f"`{APP_NAME} update {name}` looks for another version, and `{APP_NAME} rm {name}` "
+            "removes it."
+        )
+    if not is_whole(known):
+        raise NotFound(_damaged(name))
+    folder, manifest = read(files_of(known) / "skill.yaml")
+    # With its author, or else its runs would count for another skill that calls itself the same.
+    return folder, manifest.model_copy(update={"name": name})
+
+
+def _damaged(name: str) -> str:
+    return (
+        f"The files of {name} aren't those that were installed. `{APP_NAME} pull {name}` gets them "
+        f"again. To change a skill, make a copy: `{APP_NAME} skill new my-skill --from ...`."
+    )
+
+
+def _receipts() -> Path:
+    return folders.data() / "skills"
 
 
 def arms() -> list[str]:
@@ -63,13 +169,26 @@ def arm_name(said: str) -> str:
 def fingerprint(folder: Path, without: Collection[str] = ABOUT) -> str:
     """The same for the same files, wherever they are. Any change to a file changes it, except to
     those that you leave out."""
+    files = {
+        path.relative_to(folder).as_posix(): path
+        for path in folder.rglob("*")
+        if path.is_file() and IGNORED not in path.parts
+    }
+    return combined(
+        {
+            name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for name, path in files.items()
+            if name not in without
+        }
+    )
+
+
+def combined(hashes: Mapping[str, str]) -> str:
+    """One hash for many files, from the SHA-256 of each. The index has these, so this can't change
+    any more."""
     total = hashlib.sha256()
-    files = (path for path in folder.rglob("*") if path.is_file() and IGNORED not in path.parts)
-    for path in sorted(files):
-        name = path.relative_to(folder).as_posix()
-        if name not in without:
-            content = hashlib.sha256(path.read_bytes()).hexdigest()
-            total.update(f"{content} {name}\n".encode())
+    for name in sorted(hashes, key=lambda name: name.split("/")):
+        total.update(f"{hashes[name]} {name}\n".encode())
     return total.hexdigest()
 
 
@@ -79,7 +198,7 @@ def _is_python(file: Path) -> None:
         ast.parse(file.read_bytes())
     except OSError:
         problem = Problem(file, 1, "", "The skill needs this file.", "Add it, or change its name.")
-    except (SyntaxError, ValueError) as error:
+    except (SyntaxError, ValueError, RecursionError, MemoryError) as error:
         line, what = 1, str(error)
         if isinstance(error, SyntaxError):
             line, what = error.lineno or 1, error.msg
@@ -112,7 +231,7 @@ def _find(kind: str, what: str, name: str, file: str) -> Path:
         if not path.parent.is_dir():
             raise NotFound(f"There is no folder {path.parent}.")
         raise NotFound(f"There is no {file} in {path.parent}.")
-    names = _names(kind, file)
+    names = skills() if kind == "skills" else _names(kind, file)
     if name in names:
         files = (place / name / file for place in _places(kind))
         return next(path for path in files if path.is_file())

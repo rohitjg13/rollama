@@ -1,0 +1,4 @@
+# Versions that do harm. ropaca refuses them with this reason, also where they are installed. Never
+# delete their entries in skills/, or nobody can tell what this list means.
+schema_version: 1
+revoked: []

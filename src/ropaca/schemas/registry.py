@@ -1,0 +1,203 @@
+"""The public list of skills. Each version has a small file in `registry/`, and all of them together
+make the index that ropaca and the website read.
+
+The skills themselves stay with whoever made them. A file here says where exactly, and what has to
+come from there.
+"""
+
+from pathlib import Path
+from typing import Annotated, Literal, Self
+
+from packaging.version import Version as Number
+from pydantic import AfterValidator, Field, TypeAdapter, model_validator
+
+from ropaca.schemas import files
+from ropaca.schemas.base import Model, Slug, Text, Version, mistake
+
+# The most that a skill's folder may hold. Large weights belong on Hugging Face.
+MAX_BYTES = 50_000_000
+
+SHARED_NAME = r"[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*"
+
+
+def _one_line(text: str) -> str:
+    """Or else it could look like something that ropaca says itself."""
+    if "\n" in text:
+        raise mistake("This has more than one line.", "Write it in one.")
+    return text
+
+
+Line = Annotated[Text, Field(max_length=200), AfterValidator(_one_line)]
+SharedName = Annotated[
+    str,
+    Field(
+        pattern=f"^{SHARED_NAME}$",
+        max_length=104,
+        description="The author's name on GitHub and the skill's own, in lower-case letters.",
+        examples=["priya/fold-towel"],
+    ),
+]
+ShortVersion = Annotated[Version, Field(max_length=32, examples=["1.0.0"])]
+
+
+class Published(Model):
+    """One version of a skill. Once it is in the list, only `withdrawn` may change."""
+
+    name: SharedName
+    version: ShortVersion
+    kind: Annotated[Literal["coded", "learned"], Field(description="As in `skill.yaml`.")]
+    description: Annotated[Line, Field(description="As in `skill.yaml`.")]
+    tags: Annotated[list[Slug], Field(description="As in `skill.yaml`.")] = []
+    license: Annotated[Line, Field(description="As in `skill.yaml`.", examples=["Apache-2.0"])]
+    source: Annotated[
+        str,
+        Field(
+            pattern=r"^https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$",
+            max_length=200,
+            description="The author's own repository on GitHub. All of it is the skill's folder.",
+            examples=["https://github.com/priya/fold-towel"],
+        ),
+    ]
+    commit: Annotated[
+        str, Field(pattern="^[0-9a-f]{40}$", description="All 40 characters of the commit hash.")
+    ]
+    sha256: Annotated[
+        str,
+        Field(
+            pattern="^[0-9a-f]{64}$",
+            description="The hash of all files. `registry/README.md` says how it is made.",
+        ),
+    ]
+    bytes: Annotated[
+        int,
+        Field(ge=1, le=MAX_BYTES, description="The size of all files together.", examples=[48213]),
+    ]
+    publisher_id: Annotated[
+        int,
+        Field(
+            ge=1,
+            description="The number that GitHub gave the author's account. Someone else can take "
+            "over a name, but not this.",
+            examples=[12345678],
+        ),
+    ]
+    withdrawn: Annotated[
+        Line | None,
+        Field(description="Why its author doesn't want new people to install this version."),
+    ] = None
+
+    @property
+    def author(self) -> str:
+        return self.name.partition("/")[0]
+
+    @property
+    def repository(self) -> str:
+        return self.source.removeprefix("https://github.com/")
+
+    @property
+    def number(self) -> Number:
+        return Number(self.version)
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        owner, _, repository = self.repository.partition("/")
+        if owner.lower() != self.author:
+            raise mistake(
+                f"This repository belongs to {owner}, and the skill's name says {self.author}.",
+                "Both have to be the same account.",
+                "source",
+            )
+        if repository in (".", "..") or repository.endswith(".git"):
+            raise mistake("This isn't the page of a repository.", "Leave out `.git`.", "source")
+        return self
+
+
+class Entry(Published):
+    """A file in `registry/skills/`, such as `priya/fold-towel/1.0.0.yaml`."""
+
+    schema_version: Annotated[Literal[1], Field(examples=[1])]
+
+
+class Revoked(Model):
+    """Versions that do harm. ropaca refuses them, also where they are installed already."""
+
+    name: SharedName
+    versions: Annotated[
+        list[ShortVersion] | None,
+        Field(min_length=1, description="All versions if left out, also those still to come."),
+    ] = None
+    reason: Annotated[Line, Field(description="People see this.")]
+
+
+class RevokedFile(Model):
+    """The file `registry/revoked.yaml`."""
+
+    schema_version: Annotated[Literal[1], Field(examples=[1])]
+    revoked: list[Revoked]
+
+
+class Index(Model):
+    """All of it in one file. Another `schema_version` gets another address, so that an older ropaca
+    still finds what it can read."""
+
+    schema_version: Literal[1]
+    skills: list[Published]
+    revoked: list[Revoked]
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        known: set[tuple[str, str]] = set()
+        numbers: dict[str, int] = {}
+        for each in self.skills:
+            if (each.name, each.version) in known:
+                raise mistake(f"{each.name} {each.version} is there twice.", "Remove one.")
+            known.add((each.name, each.version))
+            if numbers.setdefault(each.author, each.publisher_id) != each.publisher_id:
+                raise mistake(
+                    f"The skills of {each.author} come from two different accounts on GitHub.",
+                    "Find out whether someone has taken over that name.",
+                )
+        names = {name for name, _ in known}
+        for bad in self.revoked:
+            missing = [v for v in bad.versions or [] if (bad.name, v) not in known]
+            if bad.name not in names or missing:
+                what = " ".join([bad.name, *missing[:1]])
+                raise mistake(f"There is no {what} to revoke.", "Correct its name or version.")
+        return self
+
+    def why_revoked(self, name: str, version: str) -> str | None:
+        for each in self.revoked:
+            if each.name == name and (each.versions is None or version in each.versions):
+                return each.reason
+        return None
+
+    def versions(self, name: str) -> list[Published]:
+        """The newest first."""
+        found = [each for each in self.skills if each.name == name]
+        return sorted(found, key=lambda each: each.number, reverse=True)
+
+    def newest(self, name: str) -> Published | None:
+        """The version that people should get now, if there is one."""
+        return next(
+            (
+                each
+                for each in self.versions(name)
+                if each.withdrawn is None and self.why_revoked(name, each.version) is None
+            ),
+            None,
+        )
+
+
+ENTRY: TypeAdapter[Entry] = TypeAdapter(Entry)
+REVOKED: TypeAdapter[RevokedFile] = TypeAdapter(RevokedFile)
+INDEX: TypeAdapter[Index] = TypeAdapter(Index)
+
+
+def load_entry(path: Path) -> Entry:
+    """Raises FileError if anything is wrong with the file."""
+    return files.read(path, ENTRY)
+
+
+def load_revoked(path: Path) -> list[Revoked]:
+    """Raises FileError if anything is wrong with the file."""
+    return files.read(path, REVOKED).revoked

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Revoked": {
+      "additionalProperties": false,
+      "description": "Versions that do harm. ropaca refuses them, also where they are installed already.",
+      "properties": {
+        "name": {
+          "description": "The author's name on GitHub and the skill's own, in lower-case letters.",
+          "examples": [
+            "priya/fold-towel"
+          ],
+          "maxLength": 104,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "Three numbers, such as 1.0.0.",
+                "examples": [
+                  "1.0.0"
+                ],
+                "maxLength": 32,
+                "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "All versions if left out, also those still to come.",
+          "title": "Versions"
+        },
+        "reason": {
+          "description": "People see this.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "reason"
+      ],
+      "title": "Revoked",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The file `registry/revoked.yaml`.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "examples": [
+        1
+      ],
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "revoked": {
+      "items": {
+        "$ref": "#/$defs/Revoked"
+      },
+      "title": "Revoked",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "revoked"
+  ],
+  "title": "RevokedFile",
+  "type": "object"
+}
