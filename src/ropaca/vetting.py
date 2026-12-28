@@ -47,7 +47,7 @@ SECRET_FILES = re.compile(
 
 # `/home/you` and the like are examples, and say nothing about anyone.
 HOMES = re.compile(
-    rb"(?<![\w.])(?:/Users/|/home/|[A-Za-z]:(?:\\\\?|/)Users(?:\\\\?|/))"
+    rb"(?<![\w.])(?:(?:/mnt/[a-z])?/Users/|/home/|[A-Za-z]:(?:\\\\?|/)Users(?:\\\\?|/))"
     rb"(?!(?:you|user|username|name|me|Shared)\b)\w[\w.-]*"
 )
 

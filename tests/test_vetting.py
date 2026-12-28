@@ -52,6 +52,7 @@ def test_a_secret_is_found_and_not_repeated(skill: Path, secret: str) -> None:
     [
         "/Users/mia/robots/cube.png",
         "/home/mia/cube.png",
+        "/mnt/c/Users/mia/cube.png",  # Windows, seen from the Linux in it
         r"C:\Users\mia\cube.png",
         r"C:\\Users\\mia",
         str(Path.home() / "x"),
