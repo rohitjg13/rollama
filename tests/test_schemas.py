@@ -1,6 +1,7 @@
 """The two file formats, and above all what they say when something is wrong."""
 
 import math
+import sys
 from pathlib import Path
 
 import pytest
@@ -281,7 +282,8 @@ def test_files_that_are_not_ours(folder: Path, text: str, expected: str) -> None
 
 def test_an_explanation_cannot_rewrite_the_screen(folder: Path) -> None:
     """Someone may only want to look at what a stranger wrote."""
-    file = folder / "a\x1b[2Jb.yaml"
+    # Windows doesn't allow such a name.
+    file = folder / ("a.yaml" if sys.platform == "win32" else "a\x1b[2Jb.yaml")
     file.write_text('"\\e]0;x\\a": 1\n"\\u202e": 1\nkind: coded\n')
     with pytest.raises(FileError) as error:
         load_skill(file)

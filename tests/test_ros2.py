@@ -2,7 +2,6 @@
 
 import itertools
 import json
-import stat
 import threading
 from collections.abc import Iterator
 from pathlib import Path
@@ -13,6 +12,7 @@ from ropaca_ros import driving, messages
 from ropaca_ros.driving import Driving
 from ropaca_ros.server import Server
 
+from conftest import others_can_read
 from ropaca import ros2
 from ropaca.robot import Robot
 from ropaca.ros2 import RosArm
@@ -187,7 +187,7 @@ def test_over_a_real_connection(
 ) -> None:
     monkeypatch.setattr(driving, "LATE", 10)  # this computer may be busy
     arm, _ = real
-    assert stat.S_IMODE((home / "bridge.json").stat().st_mode) == 0o600
+    assert not others_can_read(home / "bridge.json")
     backend = RosArm(arm.robot)
     try:
         assert "in ROS 2 Jazzy" in backend.connect().description

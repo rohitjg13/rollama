@@ -41,6 +41,17 @@ says where, and you can delete it too.
 - "OpenGL doesn't work on this computer": then a simulated camera sees nothing, and robot skills that have to see fail. That happens on
   servers and in containers. On Ubuntu and Debian, `sudo apt-get install libegl1 libgl1-mesa-dri` helps. A graphics card isn't needed.
 
+## On Windows
+
+ropaca only simulates there, in versions after 0.5.0. An automatic test tries that on GitHub's computers, but no person has used it on Windows
+yet. So please [tell us](https://github.com/rohitjg13/ropaca/issues/new?template=bug.yml) what you see, also if it works.
+
+- "Real arms need Linux or a Mac": that is on purpose. [Why](decisions.md).
+- "can't run or train neural networks on Windows yet": they need Linux or a Mac too.
+- "OpenGL doesn't work on this computer": a newer driver for the graphics card may help. A computer without such a card, for example a virtual
+  machine, can draw with [Mesa](https://github.com/pal1000/mesa-dist-win), as our test does.
+- If your own robot skill starts another program, that one goes on when the robot skill has ended.
+
 ## The robot skill doesn't suit the arm
 
 `NOT COMPATIBLE` means that nothing has moved. An `x` marks what is missing:

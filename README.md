@@ -11,7 +11,8 @@ uvx ropaca demo
 ```
 
 No robot, no GPU, no account. A simulated arm starts moving on your laptop. You need
-[uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon. Nobody has tried it on Windows.
+[uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon. On Windows, versions after 0.5.0
+can only simulate. An automatic test tries that on GitHub's computers, but no person has used it there yet.
 
 **So far, "no arm at all" is the only one of the three that has been tried.** What ropaca needs for a real
 SO-101 or a [homemade arm](#a-homemade-arm) is written, but untested on hardware.

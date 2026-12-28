@@ -30,7 +30,8 @@
     that installs Python programs. Then type this in a terminal:</p>
     <Command text={"uv tool install ropaca\nropaca demo"} label="Commands to install and try ropaca" button="Copy both commands" />
     <p>A page opens in your browser, and a simulated arm starts to move. You need Linux or a Mac with Apple
-    silicon. Nobody has tried it on Windows.</p>
+    silicon. On Windows, versions after 0.5.0 can only simulate. An automatic test tries that on GitHub's
+    computers, but no person has used it there yet.</p>
   </div>
 
   <Clip name="pick-cube"

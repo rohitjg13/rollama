@@ -84,6 +84,8 @@ def test_its_cameras(plugged_in: tuple[str, ServoArm], monkeypatch: pytest.Monke
 
 
 def test_an_arm_that_is_not_plugged_in(home: Path) -> None:
+    if sys.platform == "win32":
+        pytest.skip("ropaca moves no real arm on Windows")
     own.save(own.Config(arm="so101", port="/dev/nothing"))
     done = CliRunner().invoke(app, ["doctor"])
     assert "there is none, so nothing may move the arm. Run `ropaca setup`" in done.output

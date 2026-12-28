@@ -176,6 +176,7 @@ def test_a_real_arm_is_held_while_the_skill_thinks(layer: FakeLayer) -> None:
         assert layer.sent[-1].joints[0] == pytest.approx(1)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="its clock only goes on every 16 ms there")
 def test_a_late_tick_never_makes_the_arm_jump(layer: FakeLayer) -> None:
     def dawdle(targets: JointTargets) -> JointTargets:
         if len(layer.sent) == 10:

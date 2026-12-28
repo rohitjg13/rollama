@@ -240,7 +240,7 @@ def guide() -> dict[Path, str]:
 
     def online(link: re.Match[str]) -> str:
         path, _, heading = link[1].partition("#")
-        target = (GUIDE.parent / path).resolve().relative_to(ROOT)
+        target = (GUIDE.parent / path).resolve().relative_to(ROOT).as_posix()
         return f"]({ONLINE}{target}{'#' + heading if heading else ''})"
 
     text = re.sub(r"\]\((?!https?:|#)([^)]+)\)", online, GUIDE.read_text())

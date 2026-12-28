@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 from typer.testing import CliRunner
 
-from conftest import changed_skill
+from conftest import changed_skill, others_can_read
 from ropaca import library, own, recorder
 from ropaca.cli import app, real
 from ropaca.protocol import Result
@@ -364,7 +364,7 @@ def test_only_the_same_user_can_stop_it(home: Path, capfd: pytest.CaptureFixture
 
     with remote.reachable("a test", obey):
         file = home / "running.json"
-        assert file.stat().st_mode & 0o077 == 0
+        assert not others_can_read(file)
         port = json.loads(file.read_text())["port"]
         silent = socket.create_connection(("127.0.0.1", port))  # says nothing, and holds up nobody
         strange = b"GET / HTTP/1.1\r\n\r\n", b"\xff\xfe\n", b"\xff stop\n"

@@ -28,7 +28,8 @@ def test_it_is_the_same_arm(name: str, tmp_path: Path, sketch: Robot, drawn: Rob
     text = urdf.write(robot, tmp_path)
     assert (tmp_path / urdf.MODEL).read_text() == text
     keep = '<mujoco><compiler fusestatic="false" discardvisual="false" strippath="false"/></mujoco>'
-    text = text.replace("file://", "").replace("</robot>", f"{keep}</robot>")
+    text = text.replace(tmp_path.as_uri(), tmp_path.as_posix())  # MuJoCo wants no address
+    text = text.replace("</robot>", f"{keep}</robot>")
     model = mujoco.MjModel.from_xml_string(text)
     for body in range(robot.model.nbody):  # what never moves has a shape too
         link = robot.model.body(body).name.removeprefix(PREFIX) if body else urdf.BASE

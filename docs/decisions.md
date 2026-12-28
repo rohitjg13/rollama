@@ -191,8 +191,9 @@ have to install those. The file has 214 kB. CI builds it again from the source a
 take our word for what is in it. Only 65 bytes of checksums may differ, because they depend on the folder it was built in.
 
 **On Windows, ropaca refuses real arms.** The space bar and Ctrl+C have to stop an arm, also when something else goes wrong. Windows does
-both in its own way, and none of our tests with fake arms can run there. A simulation can't hurt anyone, so that is allowed, although nobody
-has tried it on Windows yet.
+both in its own way, and our tests that stop a fake arm from a terminal can't run there. With Python 3.12, the clock is too coarse there as well:
+it goes on in steps of 16 ms, and the control loop has 20 ms for all it does. A simulation can't hurt anyone, so that is allowed. An automatic test tries it on
+GitHub's computers, and no person has used it on Windows yet.
 
 **The flash tool stays outside.** Espressif's `esptool` puts programs on their chips, and it has the GPL as its licence. ropaca
 is under Apache-2.0. So ropaca doesn't contain or import it. It is an extra that you install on purpose, `ropaca[flash]`, and

@@ -1,6 +1,7 @@
 """What nobody may share."""
 
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -97,6 +98,8 @@ def test_harmless_text(skill: Path, text: str) -> None:
     ],
 )
 def test_what_is_refused(skill: Path, file: str, content: str, says: str) -> None:
+    if sys.platform == "win32" and "?" in file:
+        pytest.skip("Windows allows no such name either")
     (skill / file).parent.mkdir(exist_ok=True)
     (skill / file).write_text(content)
     assert says in wrong(skill)

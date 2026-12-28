@@ -72,7 +72,8 @@ class FakeBoard:
         self.catch_up()
 
     def __del__(self) -> None:
-        self._library.board_delete(self._board)
+        if hasattr(self, "_board"):  # not if the test was skipped before there was one
+            self._library.board_delete(self._board)
 
     def _microseconds(self, seconds: float) -> int:
         return round(seconds * 1e6) & 0xFFFFFFFF

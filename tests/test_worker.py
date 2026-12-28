@@ -316,7 +316,14 @@ RAW = "raw = ctx.arm._ask.__self__\n"
 @pytest.mark.parametrize(
     ("body", "why"),
     [
-        ("os.close(raw._outbox.fileno()); time.sleep(60)", "stopped talking"),
+        pytest.param(
+            "os.close(raw._outbox.fileno()); time.sleep(60)",
+            "stopped talking",
+            marks=pytest.mark.skipif(
+                sys.platform == "win32",
+                reason="what starts Python there keeps the pipe open, so only the patience ends it",
+            ),
+        ),
         ("os.write(raw._outbox.fileno(), b'[' * 200_000 + b'\\n'); time.sleep(60)", "isn't JSON"),
         (
             "from ropaca import protocol\n"

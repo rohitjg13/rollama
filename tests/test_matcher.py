@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -111,7 +112,8 @@ def test_a_computer_that_is_too_small_is_refused(sketch: Robot) -> None:
         }
     )
     checks = compare(more, planner_for(sketch, more))
-    assert {check.name for check in checks if not check.ok} == {"memory", "gpu"}
+    unknown = {"memory"} if sys.platform == "win32" else set()  # Python can't tell it there
+    assert {check.name for check in checks if not check.ok} == {"memory", "gpu"} - unknown
 
 
 def test_a_learned_skill_is_refused_on_an_arm_it_never_saw(sketch: Robot, tmp_path: Path) -> None:

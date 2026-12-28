@@ -3,6 +3,7 @@
 import io
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
@@ -53,6 +54,18 @@ def test_the_doctor_knows(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("windows")
+def test_a_computer_without_opengl(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_: object) -> None:
+        warnings.warn("(65542) b'WGL: The driver does not appear to support OpenGL'", stacklevel=1)
+        raise RuntimeError("gladLoadGL error")
+
+    monkeypatch.setattr("mujoco.Renderer", broken)
+    done = CliRunner().invoke(app, ["doctor"])
+    assert done.exit_code == 4
+    assert "newer driver for the graphics card may help. MuJoCo says: gladLoadGL" in done.output
+
+
+@pytest.mark.usefixtures("windows")
 def test_nothing_is_downloaded_for_a_neural_network(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(typer.Exit):
         fetching.for_training(yes=True)
@@ -81,6 +94,31 @@ def test_a_folder_on_another_drive(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(library, "skill", look)
     assert CliRunner().invoke(app, ["skill", "validate", folder]).exit_code == 2
     assert asked == [folder]
+
+
+def test_the_terminal_is_whole_after_the_live_view(home: Path, tmp_path: Path) -> None:
+    """On Windows it needs a real one, in a window of its own, and only shows if nothing breaks."""
+    code = """
+import os, sys, typer
+from ropaca.cli import commands
+sys.stderr = open(sys.argv[1], "w", buffering=1)
+assert sys.platform != "win32" or sys.stdout.isatty()
+sys.platform = "win32"
+typer.echo("one")
+with commands._mujocos_log_apart():
+    typer.echo("two")
+    os.write(1, b"a log")
+typer.echo("three")
+"""
+    wrong, real = tmp_path / "wrong.txt", sys.platform == "win32"
+    done = subprocess.run(
+        [sys.executable, "-c", code, str(wrong)],
+        stdout=None if real else subprocess.PIPE,
+        creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+    )
+    assert done.returncode == 0, wrong.read_text()
+    assert (home / "live-view.log").read_bytes() == b"a log"
+    assert real or done.stdout == b"one\ntwo\nthree\n"
 
 
 # Windows sends Ctrl+C to every program in a window. So the command gets a window of its own,

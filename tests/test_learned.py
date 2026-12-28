@@ -437,6 +437,8 @@ def test_every_other_arm_is_refused_before_anything_is_downloaded(folder: Path) 
 def test_nothing_is_downloaded_without_a_yes(
     folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    if sys.platform == "win32":
+        pytest.skip("ropaca runs no neural network on Windows, see test_windows.py")
     commit = "0123456789" * 4
     changed(folder, ("./weights", f"someone/pick@{commit}"))
     done: list[Any] = []

@@ -2,6 +2,7 @@
 
 import math
 import sys
+import warnings
 import weakref
 from collections.abc import Callable, Mapping, Sequence
 
@@ -225,11 +226,16 @@ class Simulation:
 def renderer_for(model: mujoco.MjModel, height: int, width: int) -> mujoco.Renderer:
     """Raises OSError with a sentence for the user."""
     try:
-        return mujoco.Renderer(model, height, width)
+        with warnings.catch_warnings():
+            # GLFW's, only on Windows. The same comes as an error right after them.
+            warnings.filterwarnings("ignore", r"\(\d+\) b['\"]")
+            return mujoco.Renderer(model, height, width)
     except Exception as error:  # each system has its own kind of error
         what = "OpenGL doesn't work on this computer, so nobody can draw what a camera would see. "
         if sys.platform == "linux":
             what += "On Ubuntu and Debian, `sudo apt-get install libegl1 libgl1-mesa-dri` helps. "
+        elif sys.platform == "win32":
+            what += "A newer driver for the graphics card may help. "
         raise OSError(f"{what}MuJoCo says: {error}") from error
 
 

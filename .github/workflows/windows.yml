@@ -1,5 +1,5 @@
-# Finds out what works on Windows, where nobody has tried ropaca yet. A failure here is a list of what
-# is left to do. Nothing has to wait for this.
+# Tries ropaca on Windows, where no person has used it yet. A failure here is a list of what is left to
+# do. Nothing has to wait for this.
 name: Windows
 
 on:
@@ -65,9 +65,10 @@ jobs:
         timeout-minutes: 8
         shell: pwsh
         run: |
-          $demo = Start-Process clean\Scripts\ropaca.exe demo -PassThru
+          $demo = Start-Process cmd '/c clean\Scripts\ropaca.exe demo 2> demo.txt' -PassThru
           $null = $demo.Handle # or else nobody hears how it ended
-          if (-not $demo.WaitForExit(300000)) { $demo.Kill(); throw "It didn't end." }
+          if (-not $demo.WaitForExit(300000)) { throw "It didn't end." }
+          Get-Content demo.txt # what went wrong, or nothing
           clean\Scripts\ropaca.exe logs
           if (-not (Test-Path $env:LOCALAPPDATA\ropaca\live-view.log)) { throw "There was no live view." }
           exit $demo.ExitCode
@@ -83,8 +84,13 @@ jobs:
           ls -S tests/test_*.py | xargs -P 3 -n 1 sh -c '
             log=logs/$(basename $0).txt
             timeout -k 10 600 .venv/Scripts/python -m pytest -v -ra \
-              -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true $0 > $log 2>&1 \
-              || { echo "FAILED $0 ended with code $?" >> $log; tail -n 150 $log; exit 1; }
+              -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true $0 > $log 2>&1
+            code=$?
+            if [ $code -ne 0 ] && [ $code -ne 5 ]; then # 5 means that nothing in it is for Windows
+              echo "FAILED $0 ended with code $code" >> $log
+              tail -n 150 $log
+              exit 1
+            fi
             echo "$(date +%T) $0 $(tail -n 1 $log)"'
       - name: The list of what fails (code 124 means that the time was over)
         if: ${{ !cancelled() }}

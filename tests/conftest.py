@@ -1,7 +1,9 @@
 import contextlib
 import math
 import os
+import re
 import shutil
+import subprocess
 import sys
 import threading
 from collections.abc import Callable, Iterator
@@ -108,6 +110,17 @@ def plugged_in(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[str, ServoArm]
 
     with at_a_port(answer) as port:
         yield port, arm
+
+
+def others_can_read(file: Path) -> bool:
+    if sys.platform != "win32":
+        return file.stat().st_mode & 0o077 != 0
+    # Python doesn't know the rights there. In this list, they stand after short names for groups:
+    # everyone, whoever is signed in, users, whoever sits at the computer, and guests.
+    ask = ["powershell", "-NoProfile", "-Command", f"(Get-Acl -LiteralPath '{file}').Sddl"]
+    rights = subprocess.run(ask, capture_output=True, text=True, check=True).stdout
+    assert "(A;" in rights
+    return re.search(r"\(A;[^)]*;(WD|AU|BU|IU|BG)\)", rights) is not None
 
 
 @pytest.fixture

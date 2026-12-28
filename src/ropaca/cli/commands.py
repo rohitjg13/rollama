@@ -954,8 +954,13 @@ def _mujocos_log_apart() -> Iterator[None]:
             yield
     finally:
         os.dup2(before, 1)
-        os.close(before)
-        sys.stdout = python
+        if sys.platform == "win32":
+            # `dup2` closes what typer remembers as the terminal there, and its next word would end
+            # the program. It writes to any other stream as it is, so leave it a copy.
+            sys.stdout = os.fdopen(before, "w", buffering=1, encoding="utf-8")
+        else:
+            os.close(before)
+            sys.stdout = python
 
 
 def _interrupt() -> None:

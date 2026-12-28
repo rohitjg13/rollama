@@ -54,6 +54,8 @@ def reachable(what: str, obey: Callable[[Order], bool]) -> Iterator[None]:
         # and the arm would begin to move all the same.
         new = _file().with_suffix(".new")
         new.unlink(missing_ok=True)  # one that a crashed program left behind
+        # Windows ignores 0o600. There, only the rights of the folder keep others out. They do so in
+        # %LOCALAPPDATA%, but not everywhere that ROPACA_HOME can lead.
         with os.fdopen(os.open(new, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as file:
             json.dump({"what": what, "port": server.server_address[1], "key": key}, file)
         new.replace(_file())
