@@ -77,9 +77,10 @@ def worse(simulation: Simulation, errors: str, chance: np.random.Generator) -> N
 
 def middle(light: Array) -> Array | None:
     """Of what is light in a picture. None if there is too little of it."""
-    y, x = np.mgrid[: light.shape[0], : light.shape[1]]
-    total = light.sum()
-    return None if total < 255 * SEEN else np.array([(light * x).sum(), (light * y).sum()]) / total
+    columns, rows = light.sum(axis=0, dtype=float), light.sum(axis=1, dtype=float)
+    if columns.sum() < 255 * SEEN:
+        return None
+    return np.array([side @ np.arange(len(side)) / side.sum() for side in (columns, rows)])
 
 
 def pixel(point: Array, view: View) -> Array:

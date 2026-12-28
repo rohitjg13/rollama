@@ -205,7 +205,9 @@ def sample(image: Picture, points: Array) -> Array:
 
 def straighten(points: Array, lens: Lens) -> Array:
     """Where these pixels would be 1 m in front of a lens that doesn't bend straight lines."""
-    seen = (points - (lens.cx, lens.cy)) / (lens.fx, lens.fy)
+    seen: Array = (points - (lens.cx, lens.cy)) / (lens.fx, lens.fy)
+    if not any(lens.distortion):
+        return seen
     k1, k2, p1, p2, k3 = (*lens.distortion, 0, 0, 0, 0, 0)[:5]
     x, y = seen.T
     for _ in range(10):  # there is no formula for this direction, only for the other one
