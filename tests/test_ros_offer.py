@@ -16,6 +16,7 @@ from ropaca_ros.offering import Offering, Order
 from ropaca_ros.server import Server
 
 from boards import BoardArm
+from conftest import changed_skill
 from ropaca import recorder
 from ropaca.bridge import Point
 from ropaca.cli.offering import NOBODY_MEASURED, Trajectory, offer
@@ -179,6 +180,22 @@ def test_ros_starts_robot_skills(ros: Watching, start: Callable[..., Terminal]) 
     assert ros.move((1, ros.place)).success  # and the arm is there for the next one
     program.program.send_signal(signal.SIGINT)
     assert program.ends() == 0, program.shown
+
+
+def test_ros_starts_nothing_by_its_path(
+    ros: Watching, start: Callable[..., Terminal], tmp_path: Path
+) -> None:
+    """Or else whoever is in the network could run any program that lies on this computer."""
+    code = changed_skill(tmp_path / "x", "wave", file="skill.py")
+    trace = tmp_path / "it-ran"
+    skill = Path(code) / "skill.py"
+    skill.write_text(f"open({str(trace)!r}, 'w')\n{skill.read_text()}")
+    program = start("ros", "--sim", "--headless", "--arm", "so101", "--allow-moves", "--speed", "1")
+    program.until("run_skill")
+    ros.until(lambda: ros.arm)
+    order = ros.run(code, {"times": 1})
+    assert not trace.exists()
+    assert (order.success, order.code) == (False, "wrong_skill")
 
 
 def test_an_arm_that_cannot_do_it(ros: Watching, start: Callable[..., Terminal]) -> None:

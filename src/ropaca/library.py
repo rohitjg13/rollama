@@ -159,7 +159,7 @@ def arm(name: str) -> Robot:
 
 def arm_name(said: str) -> str:
     """What to call an arm from now on. `SO-101` is `so101`, and a folder is found from anywhere."""
-    if _is_path(said):
+    if is_path(said):
         path = Path(said).expanduser().resolve()
         return str(path.parent if path.name == "profile.yaml" else path)
     short = "".join(filter(str.isalnum, said.lower()))
@@ -217,13 +217,13 @@ def _places(kind: str) -> list[Path]:
     return [built_in, own_arms()] if kind == "profiles" else [built_in]
 
 
-def _is_path(name: str) -> bool:
+def is_path(name: str) -> bool:
     """A name never means a folder that happens to be here, so nothing can be run by accident."""
     return "/" in name or "\\" in name or name in (".", "..")
 
 
 def _find(kind: str, what: str, name: str, file: str) -> Path:
-    if _is_path(name):
+    if is_path(name):
         path = Path(name).expanduser().resolve()
         path = path if path.name == file else path / file
         if path.is_file():

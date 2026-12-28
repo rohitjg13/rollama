@@ -439,6 +439,9 @@ def _why_not(trajectory: Trajectory, steps: Steps, sent: JointTargets) -> str | 
 def _check(order: RunSkill, robot: Robot, mine: real.Mine | None, ros: _Ros) -> _Job | None:
     """The same checks as in `ropaca run`, before anything moves. If one fails, ROS hears why."""
     try:
+        # Everything in the network can ask for this, and a path could lead to any program.
+        if library.is_path(order.skill) and not library.is_shared(order.skill):
+            raise library.NotFound("ROS can only start robot skills by their name.")
         folder, skill = library.skill(order.skill)
         checks = matcher.compare(skill, runtime.planner_for(robot, skill))
     except (library.NotFound, FileError) as error:
