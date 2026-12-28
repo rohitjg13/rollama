@@ -132,6 +132,14 @@ def _needs_to_be_installed(name: str) -> None:
         library.entry(name)
 
 
+def newest(name: str) -> tuple[Index, Published]:
+    """The version that people should have now, and the list that it is from."""
+    index = _index()
+    if new := index.newest(name):
+        return index, new
+    raise words.stop(_why_not(index, name), words.NETWORK)
+
+
 def _get(index: Index, name: str, *, yes: bool) -> None:
     """The version that people should have now, unless it is here."""
     new, before = index.newest(name), None
@@ -164,7 +172,7 @@ def _get(index: Index, name: str, *, yes: bool) -> None:
     for other in library.entries():
         if other.author == new.author and (why := _other_account(other, index)):
             raise words.stop(why, words.NETWORK)
-    typer.echo(_about(index, new, before), err=True)
+    typer.echo(about(index, new, before), err=True)
     if not yes:
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             raise words.stop(
@@ -215,7 +223,7 @@ def _why_not(index: Index, name: str) -> str:
     return f"The author of {name} has withdrawn it: {last.withdrawn}"
 
 
-def _about(index: Index, new: Published, before: Published | None) -> str:
+def about(index: Index, new: Published, before: Published | None = None) -> str:
     """Who made it and what it can do, in our words. What the author says is marked as theirs."""
     size = f"{new.bytes / 1e6:.1f} MB" if new.bytes >= 1e6 else f"{new.bytes / 1e3:.1f} KB"
     lines = [

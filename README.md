@@ -31,7 +31,7 @@ ropaca test pick-cube --object "red cube" --trials 20
 ```
 
 `ropaca logs` lists what has been run, and `ropaca replay` shows one of those runs again. `ropaca control`
-lets you move the arm yourself, with the keyboard.
+lets you move the arm yourself, with the keyboard. `ropaca show` says what a robot skill needs.
 
 Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 

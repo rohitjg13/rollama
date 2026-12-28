@@ -422,7 +422,7 @@ def logs(number: int | None, count: int, invalid: str | None, *, json: bool) -> 
             recorder.leave_out(number, invalid)
     with _readable():
         ended = recorder.load(number)
-    typer.echo(ended.model_dump_json(indent=1) if json else _explain(ended))
+    typer.echo(ended.model_dump_json(indent=1) if json else explain(ended))
 
 
 def replay(number: int, *, headless: bool, picture: Path | None, clip: Path | None) -> None:
@@ -1064,7 +1064,7 @@ def _on_what(run: Run) -> str:
     return f"{run.arm_name}, simulated" + (", true positions" if run.true_positions else "")
 
 
-def _explain(ended: Run) -> str:
+def explain(ended: Run) -> str:
     when = ended.started.astimezone().strftime("%d %B %Y at %H:%M")
     options = ", ".join(f"{key} {value}" for key, value in ended.params.items())
     lines = [

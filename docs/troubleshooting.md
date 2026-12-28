@@ -2,6 +2,7 @@
 
 `ropaca doctor` looks at your computer and at your arm, and says what to do about what it finds. Nothing moves. If your problem
 isn't on this page, [tell us](https://github.com/rohitjg13/ropaca/issues/new?template=bug.yml), with the command and all that it said.
+If a run went wrong, `ropaca report 7` writes a file about run 7, and leaves out your name, your folders and serial numbers. Nothing is sent.
 
 **Nobody has used ropaca with a real arm yet.** What this page says about cameras, cables and motors was only tried with fake ones, so it
 is untested on hardware.

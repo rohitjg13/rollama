@@ -56,6 +56,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   that all of it is **untested on hardware**. If you choose your arm there, your browser remembers it and nobody else gets to know.
 - New guides: [if something doesn't work](docs/troubleshooting.md), and all fields of [skill.yaml](docs/skill-yaml.md) and
   [profile.yaml](docs/profile-yaml.md).
+- `ropaca show` says what a robot skill does, what it needs and who made it, also before you install it.
+- `ropaca report` writes a file about a run that went wrong, for a bug report. It leaves out your name, your folders and serial numbers, shows
+  you all of it, and sends nothing.
 - `ropaca setup` puts settings aside that nobody can read any more, and makes new ones. Before, almost no command worked then.
 - On a Linux computer that can't draw, ropaca says which packages are missing.
 - Forgotten quotes, as in `--object red cube`, are explained, and `-h` works. `ropaca list` shows each line as soon as it is known.

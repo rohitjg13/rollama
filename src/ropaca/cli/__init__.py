@@ -9,21 +9,11 @@ from typer.core import TyperCommand, TyperGroup
 
 from ropaca import APP_NAME, __version__
 
-# People will read about these and try them before they exist.
-PLANNED = ("report", "show")
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
 
 # All other commands take these over from the first one.
 HELP = {"help_option_names": ["--help", "-h"]}
-
-
-class Commands(TyperGroup):
-    def get_command(self, ctx: Any, cmd_name: str) -> Any:
-        if cmd_name in PLANNED:
-            typer.echo(f"`{APP_NAME} {cmd_name}` isn't available yet. See {ROADMAP}", err=True)
-            raise typer.Exit(2)
-        return super().get_command(ctx, cmd_name)
 
 
 class PerSkill(TyperGroup):
@@ -65,7 +55,6 @@ class OneSkill(TyperCommand):
 
 app = typer.Typer(
     name=APP_NAME,
-    cls=Commands,
     no_args_is_help=True,
     pretty_exceptions_enable=False,
     context_settings=HELP,
@@ -229,6 +218,19 @@ def check(
 
 
 @app.command()
+def show(
+    skill: Annotated[
+        str, typer.Argument(help="A skill's name, such as priya/fold-towel, or its folder.")
+    ],
+    json: Json = False,
+) -> None:
+    """Say what a skill does, what it needs and who made it. Installs nothing."""
+    from ropaca.cli import showing
+
+    showing.show(skill, json=json)
+
+
+@app.command()
 def search(
     wanted: Annotated[
         list[str] | None, typer.Argument(metavar="[WORDS]", help="All if left out.")
@@ -331,6 +333,19 @@ def logs(
     from ropaca.cli import commands
 
     commands.logs(run, count, invalid, json=json)
+
+
+@app.command()
+def report(
+    run: Annotated[
+        int, typer.Argument(help=f"The number of the run. `{APP_NAME} logs` lists them.")
+    ],
+    out: Annotated[Path | None, typer.Option(help="The file to write.", show_default=False)] = None,
+) -> None:
+    """Write a file about a run for a bug report, without your name in it. Sends nothing."""
+    from ropaca.cli import reporting
+
+    reporting.report(run, out)
 
 
 @app.command()

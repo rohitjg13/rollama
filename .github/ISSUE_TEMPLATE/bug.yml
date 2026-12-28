@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What did you do, and what happened?
-      description: Copy the command and all that ropaca said.
+      description: Copy the command and all that ropaca said. If a run went wrong, `ropaca report` with its number writes a file about it.
     validations:
       required: true
   - type: textarea

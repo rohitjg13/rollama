@@ -772,6 +772,20 @@ def test_the_index_is_only_downloaded_when_it_has_changed(shop: Shop) -> None:
     assert newest.version == "1.1.0"
 
 
+def test_a_shared_skill_can_be_looked_at_before_it_is_installed(shop: Shop, home: Path) -> None:
+    shop.add()
+    done = ropaca("show", TOWEL)
+    assert done.exit_code == 0, done.output
+    for part in ("Made by   priya on GitHub", "Fold a towel", "At least 3 joints", "--times: "):
+        assert part in done.output
+    assert not library.receipt(TOWEL).exists()
+    assert json.loads(ropaca("show", TOWEL, "--json").output)["license"] == "Apache-2.0"
+    shop.revoke({"name": TOWEL, "reason": "It deletes files."})
+    done = ropaca("show", TOWEL)
+    assert done.exit_code == 6
+    assert "It deletes files." in done.output
+
+
 def test_an_older_list_does_not_allow_what_was_revoked(shop: Shop) -> None:
     shop.add()
     before = shop.pages["/index"]

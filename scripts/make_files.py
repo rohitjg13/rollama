@@ -14,6 +14,7 @@ import yaml
 
 from ropaca import library, matcher, registry
 from ropaca.cli.real import ONLY_SIMULATED
+from ropaca.cli.showing import FINGERS, needs
 from ropaca.matcher import Level, Trials
 from ropaca.robot import Robot
 from ropaca.runtime.planner import Planner
@@ -37,11 +38,6 @@ type Arms = dict[str, tuple[Robot, Callable[[Skill | None], Planner]]]
 
 LONG = 200  # letters of a text by a stranger that the website shows
 
-FINGERS = {
-    "two_finger": "A gripper with two fingers",
-    "parallel": "A gripper with two fingers that both move",
-    "pivot": "A gripper with one finger that swings towards the other",
-}
 # How the pages about fields begin. The example is a whole file that works.
 PAGES = {
     "skill": (
@@ -66,8 +62,6 @@ LEGEND = (
     "Fields in **bold** have to be there, and you can leave out the others. The end of a name is "
     "its unit: `_mm` is millimetres, `_deg` degrees, `_g` grams, and `_s` seconds."
 )
-
-FEEDBACK = {"position": "their position", "position_and_load": "their position and load"}
 
 
 def schemas() -> dict[Path, str]:
@@ -377,35 +371,6 @@ def fit(
     }
 
 
-def needs(skill: Skill) -> list[str]:
-    """What the matcher compares with an arm, in words."""
-    wants = skill.requires
-    found = [f"At least {wants.min_joints} joints"]
-    if isinstance(skill, LearnedSkill):
-        found.append(f"The kind of arm that it learned on: {', '.join(skill.trained_on.arms)}")
-    if wants.gripper:
-        fingers = FINGERS[wants.gripper.type]
-        found.append(f"{fingers}, which opens at least {wants.gripper.min_opening_mm:g} mm")
-    if wants.payload_g:
-        found.append(f"Strength to carry {wants.payload_g:g} g")
-    if region := wants.region:
-        (near, far), (right, left) = region.radius_mm, region.angle_deg
-        way = " with the hand pointing straight down" if region.approach == "down" else ""
-        found.append(
-            f"Reach: from {near / 10:g} to {far / 10:g} cm away{way}, "
-            f"from {_side(right)} to {_side(left)}"
-        )
-    for camera in wants.cameras:
-        found.append(f"A {camera.role} camera with {camera.min_width}x{camera.min_height} pixels")
-    if wants.feedback != "none":
-        found.append(f"Motors that report {FEEDBACK[wants.feedback]}")
-    if wants.compute.gpu != "none":
-        found.append("A GPU" + (", if you have one" if wants.compute.gpu == "helpful" else ""))
-    if "ram_gb" in wants.compute.model_fields_set:
-        found.append(f"A computer with {wants.compute.ram_gb:g} GB of memory")
-    return found
-
-
 def arm(name: str, robot: Robot, planner: Planner) -> dict[str, Any]:
     profile = robot.profile
     reach = matcher.picks_up(planner)
@@ -482,12 +447,6 @@ def _result(result: dict[str, Any], skill: Skill) -> dict[str, Any]:
         "text": str(Trials(result["worked"], result["trials"])),
         "date": result["date"],
     }
-
-
-def _side(angle: float) -> str:
-    if not angle:
-        return "straight ahead"
-    return f"{abs(angle):g} degrees to its {'right' if angle < 0 else 'left'}"
 
 
 def files() -> dict[Path, str]:
