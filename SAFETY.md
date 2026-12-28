@@ -105,5 +105,4 @@ If you are right, the version goes on
 [a list](registry/revoked.yaml) of what ropaca refuses to install and to run, with the reason. On computers that already have
 it, this can take a day to arrive, and it never arrives without a connection.
 
-Found a way to get an unsafe movement past the checks? Please
-[tell us](https://github.com/rohitjg13/ropaca/issues).
+Found a way to get an unsafe movement past the checks? Please [tell us in private](SECURITY.md#report-a-problem).

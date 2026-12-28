@@ -56,6 +56,16 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   that all of it is **untested on hardware**. If you choose your arm there, your browser remembers it and nobody else gets to know.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
 - With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
+- Three new pages: [what helps if something doesn't work](docs/troubleshooting.md), and all fields of [skill.yaml](docs/skill-yaml.md) and
+  [profile.yaml](docs/profile-yaml.md).
+- On a Linux computer without OpenGL, such as a server, ropaca says what to install. Before, a robot skill that has to see ended with many lines
+  of an error in Python. `ropaca doctor` looks for that too.
+- `ropaca setup` also works if the old settings can't be read any more. It keeps them as `config.old` and `calibration.old`. Before, nothing
+  worked until you deleted the file.
+- ropaca names both extras when it tells you to install one, because `uv` takes away the one that it isn't told again.
+- `-h` is short for `--help` everywhere, and a forgotten quote, as in `--object red cube`, is explained.
+- `ropaca replay` says which files it wrote, `ropaca list` shows each line as soon as it is known, and more errors say what to do next.
+- `ropaca profile export` needs `--arm` if no arm is set up. Before, it copied our SO-101, with your name as its author.
 
 ## 0.4.5, 28 December 2026
 

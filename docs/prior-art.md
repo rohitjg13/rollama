@@ -23,7 +23,7 @@ someone who built their own arm.
 
 [LeRobot](https://github.com/huggingface/lerobot) records data, trains policies and runs them, and has
 drivers for many arms. ropaca doesn't rebuild any of that. Its learned robot skills are LeRobot policies,
-and its recordings will use LeRobot's format.
+and its recordings use LeRobot's format.
 
 Two things are left to us. LeRobot's [guide for new
 hardware](https://huggingface.co/docs/lerobot/integrate_hardware) asks for a Python class, and none of its
@@ -36,8 +36,8 @@ you want to train on that arm, start there.
 
 ## Coding agents that write robot programs
 
-We plan `ropaca-skill-maker`, an agent skill that writes robot skills for people who can't program. An
-[experiment](../experiments/skill-maker/README.md) says that it can work. Most of its parts exist already. We
+[`ropaca-skill-maker`](../agent-skills/ropaca-skill-maker/SKILL.md) is an agent skill that writes robot skills for people who can't program. An
+[experiment](../experiments/skill-maker/README.md) says that it can work. Most of its ideas existed already. We
 read these projects on 27 December 2026, without running them.
 
 | | What it does | What is different here |
@@ -49,21 +49,21 @@ read these projects on 27 December 2026, without running them.
 What we reuse are ideas, and no code: checks inside the program after each step, one change at a time starting at
 the first step that went wrong, and a last test on scenes that nobody has seen.
 
-What we want to add is that ropaca itself enforces the rules, because an agent can forget instructions. It draws the
+What we add is that ropaca itself enforces the rules, because an agent can forget instructions. It draws the
 seeds of the last test, counts how many of them there were, shows all of their results, and notices if the
 scene or the check was changed after the user approved it.
 
 ## ROS 2
 
 [ROS 2](https://docs.ros.org) is the common language of research robots, and most arms in it are driven
-through [ros2_control](https://control.ros.org). ropaca doesn't need ROS and won't. A separate package is
-[planned](../ROADMAP.md) to connect the two in both directions. Nothing of it exists yet.
+through [ros2_control](https://control.ros.org). ropaca doesn't need ROS and won't. [A separate package](../ros/README.md)
+connects the two in both directions. It is untested on hardware.
 
 [lerobot-ros](https://github.com/ycheng517/lerobot-ros) already connects LeRobot to ROS arms, for Jazzy.
 If you want to record data or run a LeRobot policy on such an arm, use it. We read its source on 27
 December 2026, at commit `dabe6c6`, before planning our own bridge.
 
-| | lerobot-ros | Our plan |
+| | lerobot-ros | Ours |
 |---|---|---|
 | Reading the arm | `/joint_states`, matched by joint name | The same |
 | Moving the arm | ros2_control's position or trajectory controller, or MoveIt Servo | Only the trajectory controller |
@@ -75,7 +75,7 @@ December 2026, at commit `dabe6c6`, before planning our own bridge.
 | From ROS to the other side | Not covered | MoveIt drives a ropaca arm, and robot skills become a ROS action |
 
 What we reuse are its ideas: how it finds joints by name, and that a gripper needs two ways to be driven.
-We don't plan to copy its code.
+We haven't copied its code.
 
 ## What we reuse
 
@@ -84,7 +84,7 @@ We don't plan to copy its code.
 - [OpenCV](https://opencv.org) checks our own image processing in the tests.
 - The [SO-101](https://github.com/TheRobotStudio/SO-ARM100) by TheRobotStudio is the first arm, with the
   model from [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie).
-- LeRobot will train and run learned robot skills, as described above.
+- LeRobot trains and runs learned robot skills, as described above.
 
 [THIRD_PARTY.md](../THIRD_PARTY.md) lists every file in this repository that someone else made.
 

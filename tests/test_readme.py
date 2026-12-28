@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
+import ropaca
 from ropaca.cli import app
 from ropaca.matcher import Trials
 
@@ -94,6 +95,13 @@ def test_its_numbers_are_the_recorded_ones() -> None:
     example = re.search(r"(\d+) of (\d+) means that the true rate is probably (\S+)\.", README)
     assert example
     assert f"likely {example[3]}" in str(Trials(int(example[1]), int(example[2])))
+
+
+def test_it_says_whether_it_is_ahead_of_the_released_version() -> None:
+    """Or else people install that one, and miss half of what they read about."""
+    ahead = re.findall(r"ahead of the released version, ([\d.]+)\.\*\*", README)
+    unreleased = "\n## Not released yet\n" in (ROOT / "CHANGELOG.md").read_text()
+    assert ahead == ([ropaca.__version__] if unreleased else [])
 
 
 def test_the_website_is_complete_and_its_number_is_recorded() -> None:

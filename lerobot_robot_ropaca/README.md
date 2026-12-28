@@ -48,7 +48,7 @@ lerobot-rollout --robot.type=ropaca --policy.path=FOLDER --duration=20
 | Option | Without it | |
 |---|---|---|
 | `--robot.sim=true` | `false` | Move a simulated arm. Its table is empty |
-| `--robot.arm=so101` | the arm that is set up | A name from `ropaca list`, or a folder |
+| `--robot.arm=so101` | the arm that is set up | A built-in arm, one that you have set up, or a folder |
 | `--robot.speed=0.5` | `0.25` | The most that the arm gets of its full speed |
 | `--robot.fps=30` | `30` | How often the program sends. Give both the same number, at most 50. `lerobot-teleoperate` needs `--fps=50` or less |
 | `--robot.follow_from_here=true` | `false` | The first action means "stay where you are", and all others count from there. For a leader arm, whose zero points are others. Not for policies |
