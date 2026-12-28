@@ -67,15 +67,20 @@ print(json.dumps(answer))
 """
 
 HF = """
-import hashlib, json, os, shutil, sys
+import fnmatch, hashlib, json, os, shutil, sys
 from pathlib import Path
 place = Path(os.environ["ONLINE"])
 match sys.argv[1:]:
     case ["auth", "whoami", "--format", "json"]:
         print(json.dumps({"user": "priya-hf", "orgs": None}))
-    case ["upload", repository, folder, ".", *_]:
+    case ["upload", repository, folder, ".", *options]:
         there = place / "hub" / repository
-        shutil.copytree(folder, there, dirs_exist_ok=True)
+        wanted = [value for name, value in zip(options, options[1:]) if name == "--include"]
+        for file in Path(folder).rglob("*"):
+            name = file.relative_to(folder)
+            if file.is_file() and any(fnmatch.fnmatch(str(name), each) for each in wanted):
+                (there / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(file, there / name)
         files = sorted(there.rglob("*.*"))
         digest = hashlib.sha1(b"".join(each.read_bytes() for each in files)).hexdigest()
         there.with_suffix(".commit").write_text(digest)

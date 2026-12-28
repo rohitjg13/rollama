@@ -345,6 +345,9 @@ def learned(folder: Path) -> None:
 
 def test_a_model_goes_to_hugging_face(online: Online, towel: Path, start: Start) -> None:
     learned(towel)
+    git(towel / "weights", "init", "-q")
+    (towel / "weights/.git/info/exclude").write_text("private.json")
+    (towel / "weights/private.json").write_text("{}")
     mine = (towel / "skill.yaml").read_text()
     name = yaml.safe_load(mine)["name"]
     version = yaml.safe_load(mine)["version"]
@@ -357,6 +360,11 @@ def test_a_model_goes_to_hugging_face(online: Online, towel: Path, start: Start)
     shown = agrees(start, online, "publish", "./fold-towel")
     assert "nothing, it is there already" in shown
     assert "Uploading the model" not in shown
+
+    # Only what was shown.
+    assert "private.json" not in shown
+    uploaded = {path.name for path in (online.place / f"hub/priya-hf/{name}").iterdir()}
+    assert uploaded == {"config.json", "model.safetensors"}
 
     commit = (online.place / f"hub/priya-hf/{name}.commit").read_text()
     there = yaml.safe_load(online.show("main", "skill.yaml", of=f"Priya/{name}"))

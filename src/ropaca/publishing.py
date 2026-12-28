@@ -5,6 +5,7 @@ never sees their tokens. What is there already is left as it is, so all of this 
 after it was cut short.
 """
 
+import glob
 import hashlib
 import http
 import json
@@ -294,7 +295,8 @@ class Weights:
 
     def upload(self, message: str) -> None:
         words = ["upload", self.repository, str(self._folder), ".", "--no-private"]
-        words += ["--include", "*.json", "--include", "*.safetensors"]
+        # By name, because someone has seen and agreed to these, and there may be others.
+        words += [part for name in self.files for part in ("--include", glob.escape(name))]
         _run(["hf", *words, "--commit-message", message], quiet=False)
 
         def find() -> str:
