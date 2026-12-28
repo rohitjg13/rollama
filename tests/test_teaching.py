@@ -1,0 +1,226 @@
+"""Recording and training, with programs that only pretend to be LeRobot's."""
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+from typer.testing import CliRunner, Result
+
+from ropaca import cameras, learned, own
+from ropaca.cli import app, commands, teaching
+from servos import ServoArm
+
+pytestmark = pytest.mark.usefixtures("home")
+
+# Leaves behind what the real ones do, as far as ropaca looks at it.
+FAKE = """\
+#!{python}
+import importlib.metadata, importlib.util, json, os, sys
+from pathlib import Path
+
+said = dict(word[2:].split("=", 1) for word in sys.argv[1:])
+plugins = [each.metadata["Name"] for each in importlib.metadata.distributions()]
+Path({log!r}).write_text(json.dumps({{
+    "said": said,
+    "offline": os.environ.get("HF_HUB_OFFLINE"),
+    "plugin": "lerobot_robot_ropaca" in plugins
+    and bool(importlib.util.find_spec("lerobot_robot_ropaca")),
+}}))
+if "record" in sys.argv[0]:
+    folder, episodes = Path(said["dataset.root"]), {episodes}
+    file = folder / "meta/info.json"
+    if said["resume"] == "true":
+        episodes += json.loads(file.read_text())["total_episodes"]
+    file.parent.mkdir(parents=True, exist_ok=True)
+    kind = "ropaca_" + said["robot.arm"] + ("_simulated" if "robot.sim" in said else "")
+    names = [name + ".pos" for name in {names}]
+    numbers = {{"names": names, "shape": [len(names)]}}
+    file.write_text(json.dumps({{
+        "codebase_version": "v3.0", "robot_type": kind, "fps": int(said["dataset.fps"]),
+        "total_episodes": episodes, "total_frames": 50 * episodes,
+        "features": {{
+            "action": numbers, "observation.state": numbers,
+            "observation.images.front": {{"shape": [240, 320, 3]}},
+        }},
+    }}))
+else:
+    at = Path(said.get("output_dir", "")) / "checkpoints/last"
+    if "config_path" in said:
+        at = Path(said["config_path"]).parents[1]
+    (at / "pretrained_model").mkdir(parents=True, exist_ok=True)
+    (at / "training_state").mkdir(exist_ok=True)
+    for name in ("model.safetensors", "policy_preprocessor.json"):
+        (at / "pretrained_model" / name).write_text("{{}}")
+    (at / "pretrained_model/config.json").write_text('{{"pretrained_path": "/home/me/secret"}}')
+    if "config_path" not in said:
+        root = {{"dataset": {{"root": said["dataset.root"]}}}}
+        (at / "pretrained_model/train_config.json").write_text(json.dumps(root))
+    done = {{"step": int(said["steps"]) // {divided}}}
+    (at / "training_state/training_step.json").write_text(json.dumps(done))
+sys.exit({code})
+"""
+JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
+
+
+class LeRobot:
+    """What its programs do, and what they were told."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder, self.log = folder, folder / "log.json"
+        self.acts()
+
+    def acts(
+        self, *, code: int = 0, episodes: int = 3, names: list[str] = JOINTS, divided: int = 1
+    ) -> None:
+        for name in ("lerobot-record", "lerobot-train"):
+            program = self.folder / name
+            program.write_text(
+                FAKE.format(
+                    python=sys.executable, log=str(self.log), code=code, episodes=episodes,
+                    names=names, divided=divided,
+                )
+            )  # fmt: skip
+            program.chmod(0o755)
+
+    @property
+    def heard(self) -> dict[str, Any]:
+        log: dict[str, Any] = json.loads(self.log.read_text())
+        self.log.unlink()
+        assert log["offline"] == "1"
+        assert log["plugin"]
+        said: dict[str, Any] = log["said"]
+        return said
+
+
+@pytest.fixture
+def lerobot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> LeRobot:
+    monkeypatch.setattr(commands, "_needs_a_keyboard", lambda: None)
+    monkeypatch.setattr(learned, "installed", lambda **options: True)
+    monkeypatch.setattr(learned, "program", lambda name: str(tmp_path / name))
+    monkeypatch.chdir(tmp_path)
+    return LeRobot(tmp_path)
+
+
+def ropaca(*words: str) -> Result:
+    return CliRunner().invoke(app, words)
+
+
+def record(*more: str) -> Result:
+    return ropaca("record", "Pick up the cube", "--out", "cubes", *more)
+
+
+# --- Recording ---
+
+
+def test_what_is_recorded_stays_here(lerobot: LeRobot) -> None:
+    done = record("--sim", "--headless")
+    assert done.exit_code == 0, done.output
+    assert "its table is empty" in done.output
+    assert "cubes has 3 simulated examples, 5.0 seconds each on average." in done.output
+    said = lerobot.heard
+    assert said["dataset.push_to_hub"] == "false"
+    assert said["dataset.single_task"] == "Pick up the cube"
+    assert said["teleop.type"] == "ropaca_keys"
+    assert said["robot.sim"] == "true"
+    assert said["robot.fps"] == said["dataset.fps"] == "10"
+    assert said["resume"] == "false"
+
+    # More on another day
+    done = record("--sim", "--headless", "--leader", "/dev/leader")
+    assert "cubes has 3 already" in done.output
+    assert "cubes has 6 simulated examples" in done.output
+    said = lerobot.heard
+    assert said["resume"] == "true"
+    assert said["teleop.type"] == "so101_leader"
+    assert said["teleop.port"] == "/dev/leader"
+    assert said["robot.follow_from_here"] == "true"
+
+
+def test_an_empty_recording_leaves_nothing_behind(lerobot: LeRobot, tmp_path: Path) -> None:
+    lerobot.acts(code=130, episodes=0)
+    done = record("--sim")
+    assert done.exit_code == 130
+    assert "Nothing was recorded." in done.output
+    assert not (tmp_path / "cubes").exists()
+
+    (tmp_path / "cubes").mkdir()
+    (tmp_path / "cubes/mine.txt").touch()
+    lerobot.log.unlink()
+    assert record("--sim").exit_code == 2
+    assert (tmp_path / "cubes/mine.txt").exists()
+    assert not lerobot.log.exists()
+
+
+def test_what_has_to_be_right_before(lerobot: LeRobot) -> None:
+    done = record()
+    assert done.exit_code == 4
+    assert "No real SO-101 is set up on this computer." in done.output
+    done = record("--sim", "--arm", "panda", "--leader", "/dev/leader")
+    assert done.exit_code == 3
+    assert "has other joints than a Franka Panda" in done.output
+    assert not lerobot.log.exists()
+
+
+@pytest.mark.parametrize("bright", [10, 90])
+def test_the_camera_of_a_real_arm(
+    lerobot: LeRobot, arm: ServoArm, monkeypatch: pytest.MonkeyPatch, bright: int
+) -> None:
+    done = record()
+    assert "no camera is calibrated yet" in done.output
+
+    config, calibration = own.config(), own.calibration()
+    assert config
+    assert calibration
+    place = own.CameraPlace(
+        made=calibration.made, width=640, height=480, focal_px=(600, 600), centre_px=(320, 240),
+        distortion=[], position_mm=(0, 0, 500), rotation=(1, 0, 0, 0), error_mm=1,
+    )  # fmt: skip
+    own.save(config.model_copy(update={"cameras": {"front": 2}}))
+    own.save(calibration.model_copy(update={"cameras": {"front": place}}))
+    closed, times = list[int](), iter(range(1000))
+
+    class Webcam:
+        def __init__(self, number: int, place: own.CameraPlace) -> None:
+            self.number = number
+
+        def picture(self, after: float = 0) -> tuple[Any, float]:
+            return np.full((480, 640, 3), bright, np.uint8), next(times)
+
+        def close(self) -> None:
+            closed.append(self.number)
+
+    monkeypatch.setattr(cameras, "Webcam", Webcam)
+    monkeypatch.setattr(cameras, "found", dict)
+    done = record()
+    assert closed == [2]
+    if bright < teaching.DARK:
+        assert done.exit_code == 4
+        assert "front camera's picture is too dark" in done.output
+        assert not lerobot.log.exists()
+        return
+    assert done.exit_code == 0, done.output
+    assert "cubes has 3 examples" in done.output
+    said = lerobot.heard
+    assert "robot.sim" not in said
+    eye = json.loads(said["robot.cameras"])["front"]
+    assert (eye["index_or_path"], eye["width"], eye["height"]) == (2, 640, 480)
+
+
+def test_nothing_is_downloaded_without_a_yes(
+    lerobot: LeRobot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    there: set[str] = set()
+    monkeypatch.setattr(
+        learned, "installed", lambda training=False: there >= {"base", *["more"][:training]}
+    )
+    monkeypatch.setattr(learned, "install", lambda: there.add("base"))
+    monkeypatch.setattr(learned, "install_training", lambda: there.add("more"))
+    done = record("--sim")
+    assert done.exit_code == 2
+    assert f"{learned.size()} for LeRobot and PyTorch, and {learned.MORE}" in done.output
+    assert not there
+    assert record("--sim", "--yes").exit_code == 0
+    assert there == {"base", "more"}

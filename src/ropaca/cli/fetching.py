@@ -41,6 +41,25 @@ def get(folder: Path, skill: Skill, *, yes: bool) -> None:
         raise words.stop(str(error), words.NETWORK) from None
 
 
+def for_training(*, yes: bool) -> None:
+    """All that LeRobot needs to record and to train, unless it is here already."""
+    if learned.installed(training=True):
+        return
+    first = "" if learned.installed() else f"{learned.size()} for LeRobot and PyTorch, and "
+    try:
+        _ask(
+            "\nLeRobot records and trains. It needs more for that, once, in a folder of its own. "
+            f"That is a download\nof about {first}{learned.MORE} for what it needs besides, and "
+            "takes several times as much space on the disk.",
+            yes,
+        )
+        if not learned.installed():
+            learned.install()
+        learned.install_training()
+    except OSError as error:
+        raise words.stop(str(error), words.NETWORK) from None
+
+
 def _ask(what: str, yes: bool) -> None:
     typer.echo(what, err=True)
     if yes:

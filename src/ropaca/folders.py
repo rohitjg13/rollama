@@ -19,10 +19,11 @@ def data() -> Path:
 
 
 def built_in(kind: str) -> Path:
-    """The skills or profiles that come with ropaca."""
-    packed = Path(__file__).parent / "built_in" / kind
+    """The skills, the profiles or the plugin that come with ropaca."""
+    here = Path(__file__).resolve()  # LeRobot's programs get here through a link
+    packed = here.parent / "built_in" / kind
     # In a copy of the repository they are at the top, where people look for them.
-    return packed if packed.is_dir() else Path(__file__).parents[2] / kind
+    return packed if packed.is_dir() else here.parents[2] / kind
 
 
 def write(file: Path, text: str) -> None:

@@ -1,25 +1,34 @@
 """What learned skills need besides ropaca: LeRobot in an environment of its own, and weights.
+Recording and training happen there too.
 
 LeRobot can't share one with ropaca. It needs PyTorch, which is many times larger, and an older
 OpenCV than real cameras do. Nothing here downloads anything unless `install` or `fetch` is called,
 and whoever calls them has to ask first.
 """
 
+import contextlib
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import venv
+from collections.abc import Iterator
 from pathlib import Path
 
+import ropaca
 from ropaca import APP_NAME, folders
-from ropaca.runtime.worker import WorkerFailed
+from ropaca.runtime.worker import WorkerFailed, lend
 
 # PyTorch for computers without an NVIDIA card. PyPI's own would bring 2.5 GB for one.
 SMALLER = "https://download.pytorch.org/whl/cpu"
 
 # Added up from the files that each of them really gets, in December 2026.
 MAC, LINUX, NVIDIA = "250 MB", "400 MB", "3.2 GB"
+# For recording and training, on top of that.
+MORE = "80 MB" if sys.platform == "darwin" else "120 MB"
+
+TRAINING = Path(__file__).with_name("training.txt")
 
 # Runs in the new environment. Only data, never code, and without anyone's login.
 FETCH = """
@@ -44,10 +53,14 @@ def python() -> str:
     return str(_python())
 
 
-def installed() -> bool:
+def installed(*, training: bool = False) -> bool:
     """Whether all of it is there, and in the versions that this ropaca wants."""
+    lists = {_receipt(): _wanted(), **({_receipt("training"): TRAINING} if training else {})}
     try:
-        return _receipt().read_text(encoding="utf-8") == _wanted().read_text(encoding="utf-8")
+        return all(
+            receipt.read_text(encoding="utf-8") == wanted.read_text(encoding="utf-8")
+            for receipt, wanted in lists.items()
+        )
     except OSError:
         return False
 
@@ -61,15 +74,43 @@ def size() -> str:
 
 def install() -> None:
     """Raises OSError if it doesn't work."""
-    # Everything is pinned, with a hash of each file. Wheels only, as others run code to install.
-    options = ["--require-hashes", "--only-binary", ":all:", "--extra-index-url", SMALLER]
-    command = [str(_python()), "-m", "pip", "--disable-pip-version-check", "install", "-q"]
     try:
         venv.create(_folder(), clear=True, symlinks=os.name != "nt", with_pip=True)
-        subprocess.run([*command, *options, "-r", str(_wanted())], check=True)  # noqa: S603
+    except subprocess.CalledProcessError:
+        raise OSError("LeRobot's folder couldn't be made. The reason may be above.") from None
+    _install(_wanted(), _receipt(), "--extra-index-url", SMALLER)
+
+
+def install_training() -> None:
+    """On top of `install`. Raises OSError if it doesn't work."""
+    _install(TRAINING, _receipt("training"), "--no-deps")
+
+
+def _install(wanted: Path, receipt: Path, *more: str) -> None:
+    # Everything is pinned, with a hash of each file. Wheels only, as others run code to install.
+    options = ["--require-hashes", "--only-binary", ":all:", *more, "-r", str(wanted)]
+    command = [str(_python()), "-m", "pip", "--disable-pip-version-check", "install", "-q"]
+    try:
+        subprocess.run([*command, *options], check=True)  # noqa: S603
     except subprocess.CalledProcessError:
         raise OSError("LeRobot couldn't be installed. The reason may be above.") from None
-    folders.write(_receipt(), _wanted().read_text(encoding="utf-8"))  # last, so it means all
+    folders.write(receipt, wanted.read_text(encoding="utf-8"))  # last, so it means all
+
+
+def program(name: str) -> str:
+    """One of LeRobot's own programs."""
+    return str(_python().with_name(f"{name}.exe" if os.name == "nt" else name))
+
+
+@contextlib.contextmanager
+def surroundings() -> Iterator[dict[str, str]]:
+    """The environment variables with which LeRobot's programs find this very ropaca and its plugin,
+    and can't reach Hugging Face, whatever their options say."""
+    plugin = f"lerobot_robot_{APP_NAME}"
+    with tempfile.TemporaryDirectory(prefix=f"{APP_NAME}-") as folder:
+        lend(Path(folder), Path(ropaca.__file__).parent)
+        lend(Path(folder), folders.built_in(plugin) / plugin)
+        yield {**os.environ, "PYTHONPATH": folder, "HF_HUB_OFFLINE": "1", "SVT_LOG": "1"}
 
 
 def weights(skill: Path, where: str) -> Path:
@@ -123,8 +164,8 @@ def _python() -> Path:
     return _folder() / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
-def _receipt() -> Path:
-    return _folder() / "installed.txt"
+def _receipt(what: str = "installed") -> Path:
+    return _folder() / f"{what}.txt"
 
 
 def _downloaded(where: str) -> Path:

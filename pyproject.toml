@@ -40,7 +40,7 @@ build-backend = "hatchling.build"
 
 # By name, because a folder can have files that Git ignores and that nobody else should get.
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/profiles", "/skills", "/firmware", "/CHANGELOG.md", "/SAFETY.md"]
+include = ["/src", "/profiles", "/skills", "/firmware", "/lerobot_robot_ropaca/lerobot_robot_ropaca", "/CHANGELOG.md", "/SAFETY.md"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ropaca"]
@@ -48,6 +48,8 @@ packages = ["src/ropaca"]
 [tool.hatch.build.targets.wheel.force-include]
 profiles = "ropaca/built_in/profiles"
 skills = "ropaca/built_in/skills"
+# Only LeRobot imports it, in the environment that ropaca makes for it.
+"lerobot_robot_ropaca/lerobot_robot_ropaca" = "ropaca/built_in/lerobot_robot_ropaca/lerobot_robot_ropaca"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

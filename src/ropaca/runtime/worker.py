@@ -39,6 +39,16 @@ class WorkerFailed(Exception):
     """The skill's process died, froze or sent nonsense."""
 
 
+def lend(folder: Path, package: Path) -> None:
+    """For a Python that looks for packages in `folder`, this one is installed."""
+    about = folder / f"{package.name}.dist-info/METADATA"
+    about.parent.mkdir(parents=True)
+    about.write_text(
+        f"Metadata-Version: 2.1\nName: {package.name}\nVersion: {ropaca.__version__}\n"
+    )
+    (folder / package.name).symlink_to(package, target_is_directory=True)
+
+
 class Worker:
     """Use as a context manager, so that the process never outlives the run."""
 
@@ -77,12 +87,7 @@ class Worker:
         """For a Python without ropaca: this very one, so that the two can't be different versions.
         That Python needs its own copies of what ropaca depends on."""
         folder = Path(self._folder.name, "lent")
-        about = folder / f"{APP_NAME}.dist-info/METADATA"
-        about.parent.mkdir(parents=True)
-        about.write_text(
-            f"Metadata-Version: 2.1\nName: {APP_NAME}\nVersion: {ropaca.__version__}\n"
-        )
-        (folder / "ropaca").symlink_to(Path(ropaca.__file__).parent, target_is_directory=True)
+        lend(folder, Path(ropaca.__file__).parent)
         return {**os.environ, "PYTHONPATH": str(folder)}
 
     def _listen(self) -> None:

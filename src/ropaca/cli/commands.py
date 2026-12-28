@@ -634,6 +634,35 @@ def control(arm: str | None, *, sim: bool, headless: bool) -> None:
         typer.echo(real.how_to_let_go(robot))
 
 
+def record(
+    arm: str | None,
+    task: str,
+    out: Path,
+    leader: str | None,
+    episodes: int,
+    seconds: float,
+    rate: int,
+    speed: float,
+    *,
+    sim: bool,
+    headless: bool,
+    yes: bool,
+) -> None:
+    from ropaca.cli import teaching
+
+    arm = _which(arm)
+    robot, config = _arm(arm), _config()
+    if not sim and (config is None or config.arm != arm):
+        raise words.stop(
+            f"No real {robot.profile.display_name} is set up on this computer. Run `{APP_NAME} "
+            "setup`, or add --sim to practise with a simulated one.",
+            words.HARDWARE,
+        )
+    _needs_a_keyboard()
+    how = teaching.How(task, out, leader, episodes, seconds, rate, speed, headless)
+    raise typer.Exit(teaching.record(arm, robot, None if sim else config, how, yes=yes))
+
+
 def ros(arm: str | None, *, sim: bool, headless: bool, allow_moves: bool, speed: float) -> None:
     from ropaca.cli import offering
 

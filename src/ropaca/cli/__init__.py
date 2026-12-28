@@ -10,8 +10,7 @@ from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "finetune", "publish", "pull", "record", "report",
-    "rm", "search", "show", "submit", "update",
+    "finetune", "publish", "pull", "report", "rm", "search", "show", "submit", "update",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
@@ -279,6 +278,54 @@ def control(arm: Arm = None, sim: Sim = False, headless: Headless = False) -> No
     from ropaca.cli import commands
 
     commands.control(arm, sim=sim, headless=headless)
+
+
+@app.command()
+def record(
+    task: Annotated[
+        str, typer.Argument(help='What the arm shall learn, in words: "Pick up the red cube".')
+    ],
+    out: Annotated[
+        Path,
+        typer.Option(help="The folder for the examples. If it has some already, more are added."),
+    ],
+    leader: Annotated[
+        str | None,
+        typer.Option(
+            metavar="PORT",
+            help="Move the arm with an SO-101 leader arm that is plugged in here. Without this, "
+            "you use the keyboard. Gamepads don't work yet.",
+        ),
+    ] = None,
+    episodes: Annotated[int, typer.Option(min=1, help="How many examples to record now.")] = 50,
+    seconds: Annotated[
+        float, typer.Option(min=1, help="The longest that one of them may take.")
+    ] = 30,
+    fps: Annotated[
+        int,
+        typer.Option(
+            min=1, max=50, help="Pictures a second. To train a skill further, use its `rate_hz`."
+        ),
+    ] = 10,
+    speed: Annotated[
+        float, typer.Option(min=0.01, max=1, help="A share of the arm's full speed.")
+    ] = 0.25,
+    arm: Arm = None,
+    sim: Sim = False,
+    headless: Headless = False,
+    yes: Annotated[
+        bool, typer.Option("--yes", help="Download what is missing without asking.")
+    ] = False,
+) -> None:
+    """Record examples that a neural network can learn from. They stay on this computer.
+
+    You move the arm, and LeRobot records it. A real arm asks first.
+    """
+    from ropaca.cli import commands
+
+    commands.record(
+        arm, task, out, leader, episodes, seconds, fps, speed, sim=sim, headless=headless, yes=yes
+    )
 
 
 @app.command()
