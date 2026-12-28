@@ -4,13 +4,15 @@
     uv run --group media scripts/make_media.py website/static/pick-cube.webp
     uv run --group media scripts/make_media.py website/static/arms
 
-The first shows the same command on every arm in ARMS, next to each other. The second shows only the
-first of these arms, larger and without the command, and puts a still picture next to the clip. The
-third makes a picture of every built-in arm. After it, run make_files.py.
+The first shows the same command on every arm in ARMS, next to each other. The second shows the
+robot skill that the file is named after, only on the first of these arms, larger and without the
+command, and puts a still picture next to the clip. The third makes a picture of every built-in arm.
+After the last two, run make_files.py.
 """
 
 import contextlib
 import itertools
+import math
 import re
 import sys
 from collections.abc import Iterator
@@ -25,17 +27,26 @@ from ropaca.matcher import Trials
 from ropaca.protocol import ParamValue
 from ropaca.robot import Robot
 from ropaca.runtime import run as runtime
+from ropaca.schemas import Skill
 from ropaca.sim import Simulation
 from ropaca.types import TICK
 
 ARMS = ("so101", "wx250s")
 SKILL, SEED = "pick-cube", 7
-PARAMS: dict[str, ParamValue] = {"object": "red cube", "speed": 0.5}
+# What differs from the usual options, or has to be given.
+PARAMS: dict[str, dict[str, ParamValue]] = {
+    "pick-cube": {"object": "red cube"},
+    "press-button": {"button": "red button"},
+    "draw-shape": {"shape": "star"},
+    "tic-tac-toe": {"speed": 1.0},
+}
+SEEDS = {"draw-shape": 5}  # in this scene, the pen has a colour that is easy to see
 COMMAND = 'ropaca run pick-cube --object "red cube" --arm '
 
 WIDTH, PICTURE, TEXT = 960, 400, 176  # pixels
 EVERY = 4  # ticks from one frame to the next
 WEBSITE = (960, 600)  # pixels
+MOST = 170  # frames of a clip there. What takes longer is shown faster, and the clip says so.
 HOLD = 1500  # milliseconds that the last frame stays, on the website
 TYPING, PAUSE, ENDING = 14, 8, 26  # frames
 
@@ -54,9 +65,16 @@ class Take:
     lines: list[tuple[int, str]] = field(default_factory=list)
 
 
-def film(arm: str, width: int, height: int = PICTURE, label_size: int = SIZE) -> Take:
+def film(
+    arm: str,
+    width: int,
+    height: int = PICTURE,
+    label_size: int = SIZE,
+    name: str = SKILL,
+    times: int = 1,
+) -> Take:
     robot = library.arm(arm)
-    folder, skill = library.skill(SKILL)
+    folder, skill = library.skill(name)
     take = Take(COMMAND + arm)
     checks = matcher.compare(skill, runtime.planner_for(robot, skill))
     level = matcher.level(checks, Trials(0, 0))
@@ -68,7 +86,7 @@ def film(arm: str, width: int, height: int = PICTURE, label_size: int = SIZE) ->
         ticks = itertools.count()
 
         def look() -> None:
-            if next(ticks) % EVERY == 0:
+            if next(ticks) % (EVERY * times) == 0:
                 large = Image.fromarray(simulation.picture(2 * width, 2 * height))
                 take.pictures.append(large.resize((width, height), Image.Resampling.LANCZOS))
 
@@ -80,8 +98,8 @@ def film(arm: str, width: int, height: int = PICTURE, label_size: int = SIZE) ->
         robot,
         folder,
         skill,
-        PARAMS,
-        runtime.Options(seed=SEED),
+        options(skill),
+        runtime.Options(seed=SEEDS.get(skill.name, SEED)),
         say=lambda text: take.lines.append((len(take.pictures), f"  {text}")),
         show=show,
     )
@@ -91,8 +109,28 @@ def film(arm: str, width: int, height: int = PICTURE, label_size: int = SIZE) ->
     take.lines.append((end, words.ending(ended)))
     take.pictures = take.pictures[: end + ENDING]
     for picture in take.pictures:
-        _label(picture, robot, label_size)
+        _label(picture, robot, label_size, f", {times} times as fast" if times > 1 else "")
     return take
+
+
+def options(skill: Skill) -> dict[str, ParamValue]:
+    usual = {key: param.default for key, param in skill.params.items() if param.default is not None}
+    return {**usual, **PARAMS.get(skill.name, {})}
+
+
+def clip(name: str) -> list[Image.Image]:
+    """One robot skill on the first arm, as fast as it takes to fit."""
+    folder, skill = library.skill(name)
+    seen = runtime.simulate(
+        ARMS[0],
+        library.arm(ARMS[0]),
+        folder,
+        skill,
+        options(skill),
+        runtime.Options(seed=SEEDS.get(skill.name, SEED)),
+    )
+    times = max(1, math.ceil(seen.seconds / (EVERY * TICK) / MOST))
+    return film(ARMS[0], *WEBSITE, label_size=30, name=name, times=times).pictures
 
 
 def portrait(robot: Robot) -> Image.Image:
@@ -107,9 +145,9 @@ def portrait(robot: Robot) -> Image.Image:
     return picture
 
 
-def _label(picture: Image.Image, robot: Robot, size: int) -> None:
+def _label(picture: Image.Image, robot: Robot, size: int, more: str = "") -> None:
     place = (picture.width - 12, picture.height - 10)
-    text = f"Simulated {robot.profile.display_name}"
+    text = f"Simulated {robot.profile.display_name}{more}"
     ImageDraw.Draw(picture).text(place, text, "#3b4a45", _font(size), anchor="rs")
 
 
@@ -197,6 +235,6 @@ if __name__ == "__main__":
             portrait(Robot.load(profile)).save(goal, quality=80, method=6)
         sys.exit()
     if sys.argv[1].endswith(".webp"):
-        save_for_website(film(ARMS[0], *WEBSITE, label_size=30).pictures, Path(sys.argv[1]))
+        save_for_website(clip(Path(sys.argv[1]).stem), Path(sys.argv[1]))
         sys.exit()
     save(compose([film(arm, WIDTH // len(ARMS)) for arm in ARMS]), Path(sys.argv[1]))
