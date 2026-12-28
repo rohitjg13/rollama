@@ -739,6 +739,23 @@ def test_without_a_connection_the_last_copy_is_used(shop: Shop) -> None:
     assert "couldn't be installed" in done.output
 
 
+def test_a_copy_of_another_list_is_not_taken_for_this_one(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Someone has tried another list for once."""
+    shop.add()
+    ropaca("pull", TOWEL, "--yes")
+    shop.revoke({"name": TOWEL, "reason": "It deletes files."})
+    shop.pages["/usual"] = shop.pages["/index"]
+    monkeypatch.setenv("ROPACA_INDEX", f"{shop.address}/usual")
+    registry.look_again.cache_clear()
+    assert ropaca("run", TOWEL, "--sim").exit_code == 6  # it looks there at once
+    monkeypatch.setenv("ROPACA_INDEX", f"{shop.address}/nowhere")
+    done = ropaca("search")
+    assert done.exit_code == 6
+    assert "So this is how it was on" not in done.output
+
+
 def test_an_index_can_be_a_file(shop: Shop, home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     shop.add()
     (home / "v1.json").write_bytes(shop.pages["/index"])

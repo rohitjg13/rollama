@@ -139,7 +139,7 @@ def _alike(one: str, other: str) -> bool:
 
 
 def copy() -> Copy | None:
-    """What was downloaded last."""
+    """What was downloaded last, maybe from another address than now."""
     try:
         return Copy.model_validate_json(_file().read_bytes())
     except (OSError, ValidationError):
@@ -171,7 +171,7 @@ def refresh() -> Index:
 def look_again() -> None:
     """Refresh a copy that is old, or go on without if that doesn't work at once."""
     last = copy()
-    if last and abs(datetime.now(UTC) - last.checked) < OLD:
+    if last and last.address == address() and abs(datetime.now(UTC) - last.checked) < OLD:
         return
 
     def quietly() -> None:

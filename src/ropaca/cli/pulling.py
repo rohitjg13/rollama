@@ -244,7 +244,7 @@ def _index() -> Index:
         return registry.refresh()
     except OSError as error:
         last = registry.copy()
-        if last is None:
+        if last is None or last.address != registry.address():
             raise words.stop(str(error), words.NETWORK) from None
         when = f"{last.checked.astimezone():%d %B %Y}"
         typer.echo(f"{error}\nSo this is how it was on {when}.", err=True)
