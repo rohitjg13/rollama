@@ -12,11 +12,15 @@ from typing import Any, Self
 
 import mujoco
 import numpy as np
-from mujoco.studio import launch_web, messages, plugin, viewer_protocol
+from mujoco.studio import launch_web, messages, plugin, viewer_protocol, web_viewer
 
 from ropaca import APP_NAME
 from ropaca.sim import Simulation, scene
 from ropaca.types import TICK
+
+# It prints "Model changed" for its developers, in the middle of what we say. Only its own `print`
+# is replaced by this.
+web_viewer.print = lambda *_, **__: None
 
 # How long to wait for the browser. After that the run starts anyway.
 PATIENCE = 8.0

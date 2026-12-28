@@ -283,6 +283,22 @@ def test_the_page_opens_no_other_model(
     assert opened == []
 
 
+def test_the_page_says_nothing_when_the_next_simulation_begins(
+    simulation: Simulation,
+    sketch: Robot,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(viewer, "PATIENCE", 0.5)
+    with viewer.LiveView(lambda address: None, open_browser=False) as page:
+        for each in (simulation, Simulation(sketch, THINGS, seed=1)):
+            with page.watch(each):
+                each.connect()
+                each.enable()
+                move(each, sketch.home + 0.1, 0, ticks=30)
+    assert capsys.readouterr().out == ""
+
+
 def test_the_table_has_the_height_that_everything_assumes(simulation: Simulation) -> None:
     table = simulation.model.geom("table")
     assert table.pos[2] + table.size[2] == pytest.approx(0)
