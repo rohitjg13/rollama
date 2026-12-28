@@ -17,6 +17,14 @@ MAX_BYTES = 256 * 1024
 MAX_DEPTH = 30
 
 
+def visible(text: str) -> str:
+    """Strangers may have written it. So it can't do anything to a terminal but show letters."""
+    return "".join(
+        letter if letter.isprintable() or letter == "\n" else "\N{REPLACEMENT CHARACTER}"
+        for letter in text
+    )
+
+
 @dataclass(frozen=True)
 class Problem:
     file: Path
@@ -29,7 +37,7 @@ class Problem:
         where = f"{self.file}, line {self.line}"
         if self.field:
             where += f": {self.field}"
-        return f"{where}\n  Problem: {self.problem}\n  Fix:     {self.fix}"
+        return visible(f"{where}\n  Problem: {self.problem}\n  Fix:     {self.fix}")
 
 
 class FileError(Exception):

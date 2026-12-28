@@ -279,6 +279,16 @@ def test_files_that_are_not_ours(folder: Path, text: str, expected: str) -> None
     assert expected in problems(folder, text)
 
 
+def test_an_explanation_cannot_rewrite_the_screen(folder: Path) -> None:
+    """Someone may only want to look at what a stranger wrote."""
+    file = folder / "a\x1b[2Jb.yaml"
+    file.write_text('"\\e]0;x\\a": 1\n"\\u202e": 1\nkind: coded\n')
+    with pytest.raises(FileError) as error:
+        load_skill(file)
+    assert "isn't a field here" in str(error.value)
+    assert all(c.isprintable() or c == "\n" for c in str(error.value))
+
+
 def test_missing_binary_and_huge_files(folder: Path) -> None:
     (folder / "binary").write_bytes(b"\xff\xfe\x00\x81")
     (folder / "huge").write_text("a: 1\n" * 100_000)

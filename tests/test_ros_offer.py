@@ -175,6 +175,12 @@ def test_ros_starts_robot_skills(ros: Watching, start: Callable[..., Terminal]) 
         assert (order.success, order.code) == (False, code)
         assert why in order.why
 
+    # Whoever stands next to the arm reads this terminal. So ROS can't write there what it likes.
+    ros.run("juggle\x1b[2J\nThe motors are off.", {})
+    program.until("The motors are off.")
+    assert "\x1b[2J" not in program.shown
+    assert "\nThe motors are off." not in program.shown
+
     order = ros.run("wave", {"times": 5}, cancel_after=3)
     assert (order.code, order.why) == ("stopped_by_user", "ROS has cancelled it.")
     assert ros.move((1, ros.place)).success  # and the arm is there for the next one

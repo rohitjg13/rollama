@@ -62,6 +62,7 @@ from ropaca.runtime.run import (
 from ropaca.safety import Obstacles, SafetyLayer, SafetyStop
 from ropaca.safety.steps import Steps
 from ropaca.schemas import FileError, LearnedSkill, Skill
+from ropaca.schemas.files import visible
 from ropaca.sim import Simulation
 from ropaca.types import TICK, Array, Backend, JointTargets, RobotState, now
 
@@ -163,7 +164,8 @@ class _Ros:
             self._link.tell(message)
 
     def refuse(self, code: str, why: str) -> None:
-        typer.echo(f"Refused what ROS wanted. {why}")
+        said = visible(" ".join(why.split()))  # it may repeat what came from the network
+        typer.echo(f"Refused what ROS wanted. {said}")
         self.tell(bridge.Refused(number=self.number, code=code, why=why))
         self.number = 0
 
