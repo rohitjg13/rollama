@@ -772,6 +772,37 @@ def test_the_index_is_only_downloaded_when_it_has_changed(shop: Shop) -> None:
     assert newest.version == "1.1.0"
 
 
+def test_an_older_list_does_not_allow_what_was_revoked(shop: Shop) -> None:
+    shop.add()
+    before = shop.pages["/index"]
+    ropaca("pull", TOWEL, "--yes")
+    shop.revoke({"name": TOWEL, "versions": ["1.0.0"], "reason": "It deletes files."})
+    registry.refresh()
+    for older in (before, b'{"schema_version": 1, "skills": [], "revoked": []}'):
+        shop.pages["/index"] = older
+        registry.refresh()
+        registry.refresh()  # and it stays that way
+        assert ropaca("check", TOWEL).exit_code == 6
+        done = ropaca("pull", TOWEL, "--yes")
+        assert done.exit_code == 6
+        assert "It deletes files." in done.output
+
+
+def test_people_hear_that_the_list_is_very_old(shop: Shop, home: Path) -> None:
+    shop.add()
+    ropaca("pull", TOWEL, "--yes")
+    assert "couldn't be downloaded" not in ropaca("check", TOWEL).output
+    last = registry.copy()
+    assert last
+    old = last.model_copy(update={"checked": last.checked - timedelta(days=31)})
+    (home / "index.json").write_text(old.model_dump_json(exclude_defaults=True))
+    shop.pages.pop("/index")
+    registry.look_again.cache_clear()
+    done = ropaca("run", TOWEL, "--sim", "--headless")
+    assert done.exit_code == 0
+    assert "couldn't be downloaded since" in done.output
+
+
 def test_without_a_connection_the_last_copy_is_used(shop: Shop) -> None:
     good = shop.add()
     shop.pages["/bad"] = b'{"schema_version": 2}'

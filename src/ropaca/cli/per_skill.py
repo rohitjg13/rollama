@@ -19,6 +19,8 @@ def command(action: str, name: str, *, completing: bool = False) -> Any:
     """`ropaca <action> <name>`, with the skill's options followed by those of the action."""
     if library.is_shared(name) and not completing:
         registry.look_again()  # it may have been revoked
+        if library.receipt(name).is_file() and (old := registry.too_old()):
+            typer.echo(old, err=True)
     try:
         try:
             folder, manifest = library.skill(name)

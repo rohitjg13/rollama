@@ -45,6 +45,7 @@ PATIENCE = 20.0  # seconds without any answer
 # How old the copy may be when an installed skill runs, and how many seconds that may take. This is
 # how people hear that a version was revoked.
 OLD = timedelta(days=1)
+VERY_OLD = timedelta(days=30)  # then people get to know
 QUICK = 3.0
 
 # Letters that look like others, once hyphens are left out.
@@ -155,9 +156,9 @@ def why_revoked(entry: Published) -> str | None:
 
 def refresh() -> Index:
     """The index as it is now. Raises OSError if it can't be had."""
-    where = address()
+    where, before = address(), copy()
     try:
-        new = _fetch(where, copy())
+        new = _remembering(_fetch(where, before), before)
     except ValidationError:
         why = f"What is at {where} isn't an index that this version of {APP_NAME} can read."
     except OSError as error:
@@ -166,6 +167,39 @@ def refresh() -> Index:
         folders.write(_file(), new.model_dump_json(exclude_defaults=True))
         return new.index
     raise OSError(f"The list of skills can't be downloaded. {why}")
+
+
+def _remembering(new: Copy, before: Copy | None) -> Copy:
+    """With every revocation that this computer knows already. If someone puts an older list there,
+    by mistake or not, nothing harmful may run again."""
+    if before is None or before.address != new.address:
+        return new
+    kept = [each for each in before.index.revoked if each not in new.index.revoked]
+    there = {(each.name, each.version) for each in new.index.skills}
+    names = {each.name for each in kept}
+    gone = [
+        each
+        for each in before.index.skills
+        if each.name in names and (each.name, each.version) not in there
+    ]
+    index = Index(
+        schema_version=1,
+        skills=[*new.index.skills, *gone],
+        revoked=[*new.index.revoked, *kept],
+    )
+    return new.model_copy(update={"index": index})
+
+
+def too_old() -> str | None:
+    """What to say if this computer hasn't heard of revoked skills for a long time."""
+    last = copy()
+    if last and datetime.now(UTC) - last.checked < VERY_OLD:
+        return None
+    since = f"since {last.checked.astimezone():%d %B %Y}" if last else "yet"
+    return (
+        f"The list of shared skills couldn't be downloaded {since}. "
+        f"So {APP_NAME} may not know that a skill turned out to be harmful."
+    )
 
 
 @functools.cache  # once for each program that runs
