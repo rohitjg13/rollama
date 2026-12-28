@@ -34,16 +34,12 @@ jobs:
       - run: shellcheck deploy/*.sh website/*.sh
 
   test:
-    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    name: Tests (Linux, Python ${{ matrix.python }})
     strategy:
       fail-fast: false
       matrix:
-        # One macOS job, because GitHub has few of those machines and drops jobs that wait too long.
-        include:
-          - { os: ubuntu-latest, python: "3.12" }
-          - { os: ubuntu-latest, python: "3.14" }
-          - { os: macos-latest, python: "3.12" }
-    runs-on: ${{ matrix.os }}
+        python: ["3.12", "3.14"] # mac.yml has the ones on macOS
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       UV_PYTHON: ${{ matrix.python }}
@@ -53,7 +49,6 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install what simulated cameras draw with
-        if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libegl1 libgl1-mesa-dri
       - run: uv sync --locked
       - name: Tests, three files at a time
@@ -63,14 +58,14 @@ jobs:
           mkdir logs
           ls -S tests/test_*.py | xargs -P 3 -I{} sh -c '
             log=logs/$(basename {}).txt
-            uv run pytest -ra {} > $log 2>&1 || { cat $log; exit 1; }'
+            uv run pytest -ra -o faulthandler_timeout=240 -o faulthandler_exit_on_timeout=true {} > $log 2>&1 || { cat $log; exit 1; }'
           tail -qn 1 logs/*.txt
       - name: The built package runs on its own, and takes less than 300 MB
         run: |
           uv build
           uv venv clean
           uv pip install --python clean/bin/python dist/*.whl
-          clean/bin/ropaca ${{ runner.os == 'Linux' && 'demo' || 'run wave' }} --headless # GitHub's Macs can't draw
+          clean/bin/ropaca demo --headless
           size=$(du -sm clean | cut -f1)
           echo "$size MB"
           [ "$size" -lt 300 ]

@@ -1,0 +1,47 @@
+# Apart from CI, because GitHub has few Macs. They are slow, and some jobs wait for one for hours.
+# Nothing has to wait for this.
+name: Mac
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests (macOS, Python 3.12)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      UV_PYTHON: "3.12"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Tests, three files at a time
+        env:
+          LP_NUM_THREADS: 1 # so that each drawing keeps to one core
+        run: |
+          mkdir logs
+          ls -S tests/test_*.py | xargs -P 3 -I{} sh -c '
+            log=logs/$(basename {}).txt
+            uv run pytest -ra -o faulthandler_timeout=240 -o faulthandler_exit_on_timeout=true {} > $log 2>&1 || { cat $log; exit 1; }'
+          tail -qn 1 logs/*.txt
+      - name: The built package runs on its own, and takes less than 300 MB
+        run: |
+          uv build
+          uv venv clean
+          uv pip install --python clean/bin/python dist/*.whl
+          clean/bin/ropaca run wave --headless # these Macs can't draw
+          size=$(du -sm clean | cut -f1)
+          echo "$size MB"
+          [ "$size" -lt 300 ]
