@@ -825,6 +825,12 @@ def test_unsafe_addresses_are_refused(shop: Shop) -> None:
     shop.moved["/moved"] = shop.address.replace("127.0.0.1", "localhost") + "/plain"
     with pytest.raises(OSError, match="isn't safe"):
         registry.download(f"{shop.address}/moved", 10)
+    # Also if that one leads back to a safe one, because on the way someone could change where.
+    shop.moved["/plain"] = f"{shop.address}/end"
+    shop.pages["/end"] = b"x"
+    with pytest.raises(OSError, match="isn't safe"):
+        registry.download(f"{shop.address}/moved", 10)
+    assert "/end" not in [path for path, _ in shop.asked]
 
 
 def test_a_connection_that_hangs_does_not_hold_up_a_run(

@@ -16,6 +16,7 @@ import urllib.request
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from pydantic import AwareDatetime, ValidationError
 
@@ -188,6 +189,15 @@ def address() -> str:
     return os.environ.get(VARIABLE) or ADDRESS
 
 
+class _Moved(urllib.request.HTTPRedirectHandler):
+    """Every step on the way has to be safe, not only the last one."""
+
+    def redirect_request(self, *known: Any) -> urllib.request.Request | None:
+        if not SAFE.match(known[-1]):
+            raise OSError("It was moved to an address that isn't safe.")
+        return super().redirect_request(*known)
+
+
 def download(address: str, most: int, etag: str = "") -> tuple[bytes, str]:
     """What is there, and its ETag. Raises OSError, also if it is larger than `most` bytes."""
     if not SAFE.match(address):
@@ -195,9 +205,7 @@ def download(address: str, most: int, etag: str = "") -> tuple[bytes, str]:
     headers = {"User-Agent": APP_NAME} | ({"If-None-Match": etag} if etag else {})
     request = urllib.request.Request(address, headers=headers)  # noqa: S310 - see SAFE
     try:
-        with urllib.request.urlopen(request, timeout=PATIENCE) as answer:  # noqa: S310
-            if not SAFE.match(answer.url):
-                raise OSError("It was moved to an address that isn't safe.")
+        with urllib.request.build_opener(_Moved).open(request, timeout=PATIENCE) as answer:
             data: bytes = answer.read(most + 1)
             if len(data) > most:
                 raise OSError("It is larger than it should be.")
