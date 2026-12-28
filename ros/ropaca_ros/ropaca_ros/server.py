@@ -74,7 +74,10 @@ class _Connection(socketserver.StreamRequestHandler):
         with contextlib.suppress(OSError, messages.Wrong):  # it has gone, or isn't ropaca
             self.connection.settimeout(PATIENCE)
             hello = self._next()
-            if hello["kind"] != "hello" or not hmac.compare_digest(hello["key"], self.server.key):
+            key = self.server.key.encode()
+            if hello["kind"] != "hello" or not hmac.compare_digest(
+                hello["key"].encode(errors="replace"), key
+            ):
                 return
             self._say("hello", protocol=messages.VERSION, version=self.server.version, key="")
             if hello["protocol"] != messages.VERSION:

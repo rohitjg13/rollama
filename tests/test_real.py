@@ -342,7 +342,7 @@ def test_a_stop_while_it_starts_to_listen(home: Path, monkeypatch: pytest.Monkey
         assert remote.order("stop") == "a test"
 
 
-def test_only_the_same_user_can_stop_it(home: Path) -> None:
+def test_only_the_same_user_can_stop_it(home: Path, capfd: pytest.CaptureFixture[str]) -> None:
     orders: list[str] = []
 
     def obey(order: remote.Order) -> bool:
@@ -354,7 +354,8 @@ def test_only_the_same_user_can_stop_it(home: Path) -> None:
         assert file.stat().st_mode & 0o077 == 0
         port = json.loads(file.read_text())["port"]
         silent = socket.create_connection(("127.0.0.1", port))  # says nothing, and holds up nobody
-        for said in (b"stop\n", b"0000 stop\n", b"GET / HTTP/1.1\r\n\r\n", b"\xff\xfe\n"):
+        strange = b"GET / HTTP/1.1\r\n\r\n", b"\xff\xfe\n", b"\xff stop\n"
+        for said in (b"stop\n", b"0000 stop\n", *strange):
             with socket.create_connection(("127.0.0.1", port), 1) as stranger:
                 stranger.sendall(said)
                 assert stranger.makefile("rb").read() == b""
@@ -363,6 +364,7 @@ def test_only_the_same_user_can_stop_it(home: Path) -> None:
         assert orders == ["release"]
         silent.close()
     assert remote.order("stop") is None
+    assert capfd.readouterr() == ("", "")  # whoever watches the arm reads this terminal
 
 
 def test_an_arm_that_does_not_confirm_the_stop() -> None:

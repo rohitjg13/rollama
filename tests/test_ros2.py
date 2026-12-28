@@ -207,11 +207,15 @@ def test_over_a_real_connection(
         backend.disconnect()
 
 
-def test_who_does_not_know_the_key_gets_nothing(real: tuple[ArmInRos, Server], home: Path) -> None:
+@pytest.mark.parametrize("key", ["guessed", "gu\u00e9ssed"])
+def test_who_does_not_know_the_key_gets_nothing(
+    real: tuple[ArmInRos, Server], home: Path, key: str, capfd: pytest.CaptureFixture[str]
+) -> None:
     there = json.loads((home / "bridge.json").read_text())
-    (home / "bridge.json").write_text(json.dumps(there | {"key": "guessed"}))
+    (home / "bridge.json").write_text(json.dumps(there | {"key": key}))
     with pytest.raises(OSError, match="It has ended"):
         RosArm(real[0].robot).connect()
+    assert capfd.readouterr().err == ""
 
 
 def test_another_version(real: tuple[ArmInRos, Server], monkeypatch: pytest.MonkeyPatch) -> None:

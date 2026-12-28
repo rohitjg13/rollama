@@ -40,9 +40,9 @@ def reachable(what: str, obey: Callable[[Order], bool]) -> Iterator[None]:
 
         def handle(self) -> None:
             with contextlib.suppress(OSError):
-                said = self.rfile.readline(100).decode("ascii", "replace").split()
-                if len(said) == 2 and hmac.compare_digest(said[0], key):
-                    done = obey("release" if said[1] == "release" else "stop")
+                said = self.rfile.readline(100).split()
+                if len(said) == 2 and hmac.compare_digest(said[0], key.encode()):
+                    done = obey("release" if said[1] == b"release" else "stop")
                     self.wfile.write(STOPPED if done else NO_REACTION)
 
     with socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler) as server:
