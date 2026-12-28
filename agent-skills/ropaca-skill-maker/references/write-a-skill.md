@@ -119,8 +119,10 @@ What you `print` isn't shown anywhere, so use `ctx.log`.
 
 ropaca can recognise a red, orange, yellow, green, blue or purple `cube`, `block`, `ball` or `button`. It tells things
 apart by their colour, so two of the same colour that touch each other look like one strange thing, and it finds
-neither. In simulation, what it sees is typically 3 to 6 mm off, and sometimes a centimetre. So leave 1 or 2 cm of room
-wherever something has to fit.
+neither. That also happens if one stands closely behind the other, because the camera looks down at an angle: with cubes
+of 24 mm on a grid, it missed some in 17 of 40 pictures with 5 cm from one middle to the next, and in none with 6 cm. In
+simulation, what it sees is typically 3 to 6 mm off, and sometimes a centimetre. So leave 1 or 2 cm of room wherever
+something has to fit.
 
 ### What you get back
 
@@ -129,6 +131,9 @@ wherever something has to fit.
 - A **grasp**, from `top_down`: `pose`, and `width`, which is how wide the thing is between the fingers. You can give a
   grasp to everything that wants a pose.
 - A **pose**: `position` and `rotation`. `pose.moved(z=0.05)` is the same one, 5 cm higher.
+
+Where it has a choice, the hand keeps clear of other things, but only of those that your robot skill has looked for. So
+before it picks up or puts down something in a crowd, look for what stands around there, too.
 
 ### When something can't be done
 
@@ -217,8 +222,10 @@ Under `success`, name one of these checks. They go by where things really are at
 | `buttons_pressed` | the arm pressed exactly these buttons, in this order | `order: [red button, blue button, red button]` |
 | `lines_drawn` | there is a line wherever one should be, and nowhere else. 5 mm off is still fine, or less if you say so | `drawings:`, see below |
 
-For an area, a stack and a row, the arm also has to have let go. An option in braces stands for what the user asked
-for, as in `object: "{object}"`. Areas are rectangles in millimetres, measured from the middle of the arm's base:
+In a row, the same thing can be named three times, if three of it are there. An area has to be larger than what goes
+into it: turned by 45 degrees, a cube is 1.4 times as wide as it is long, and the camera's error comes on top. For an
+area, a stack and a row, the arm also has to have let go. An option in braces stands for what the user asked for, as in
+`object: "{object}"`. Areas are rectangles in millimetres, measured from the middle of the arm's base:
 
 ```yaml
 success:
@@ -371,6 +378,7 @@ tried it on a real arm.
 - `skill.py` and `scene.py` can't import each other. What both need goes in a third file, which then counts as part
   of the scene.
 - A trial doesn't count if everything already is as it should be before the arm has moved.
+- If `scene.py` leaves nothing to chance, 100 trials are nearly the same trial 100 times. Say so beside the result.
 - Your code runs in a process of its own. If it crashes or hangs, the arm still stops safely.
 - That is no protection against bad intentions. A robot skill can read your files like any other program, so
   only run robot skills you trust.

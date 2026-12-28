@@ -1,0 +1,38 @@
+schema_version: 1
+name: tic-tac-toe
+version: 0.1.0
+description: "Play tic-tac-toe with three cubes each. The arm moves both sides, and one of them plays at random"
+license: Apache-2.0
+kind: coded
+sdk: ">=0.1.1,<0.2"
+tags: [pick, place, game, fun]
+
+requires:
+  min_joints: 5
+  gripper: {type: two_finger, min_opening_mm: 35}
+  payload_g: 30
+  region:                      # where the hand must be able to work
+    shape: table_arc
+    radius_mm: [170, 300]
+    angle_deg: [-45, 45]
+    height_mm: [0, 60]
+    approach: down
+  cameras:
+    - {role: front}
+
+params:
+  player: {type: string, default: red cube, choices: [red cube, orange cube, yellow cube, green cube, blue cube, purple cube], help: "Whose side thinks, and begins."}
+  opponent: {type: string, default: blue cube, choices: [red cube, orange cube, yellow cube, green cube, blue cube, purple cube], help: "Whose side plays at random."}
+  speed: {type: number, default: 0.7, min: 0.1, max: 1.0, help: "From 0.1 (slow) to 1 (as fast as the arm may go)"}
+
+setup:
+  text: "Put three cubes of each colour, 2 to 2.5 cm wide, beside the board: the player's 12 to 16 cm to the left of the arm, and the opponent's as far to the right. The board is 17 to 29 cm in front of the arm and has 6 cm from the middle of one square to the next."
+
+simulation:
+  supported: true
+  scene: scene.py
+
+success:                       # the player won. That it kept to the rules, nobody checks
+  check: objects_in_row
+  objects: ["{player}", "{player}", "{player}"]
+  timeout_s: 600

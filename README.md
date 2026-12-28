@@ -44,6 +44,19 @@ Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 | `rx200` | ReactorX-200 | 5 | Two fingers slide |
 | `koch` | Koch low-cost arm | 5 | One finger swings towards the other |
 
+These robot skills are built in. `ropaca run NAME --help` shows their options.
+
+| Robot skill | What the arm does |
+|---|---|
+| [`wave`](skills/wave/README.md) | Raises its hand and waves. The first one to try on a new arm |
+| [`dance`](skills/dance/README.md) | Dances to a beat, as fast as you say |
+| [`pick-cube`](skills/pick-cube/README.md) | Picks up a cube of the colour that you name |
+| [`stack-cubes`](skills/stack-cubes/README.md) | Puts one cube on top of another |
+| [`sort-by-colour`](skills/sort-by-colour/README.md) | Puts the cubes of one colour on the left, and those of another on the right |
+| [`press-button`](skills/press-button/README.md) | Presses the button that you name, once, and no other |
+| [`draw-shape`](skills/draw-shape/README.md) | Draws a star, a heart, a house or another shape with a pen |
+| [`tic-tac-toe`](skills/tic-tac-toe/README.md) | Plays with three cubes for each side, and moves both |
+
 ## Can your arm do it?
 
 A robot skill says what it needs: how far to reach, how wide to open, how much to carry. For the reach, ropaca
@@ -150,8 +163,15 @@ We publish the numbers, including the bad ones.
 | pick-cube, red cube | ReactorX-200 | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, green block | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
 | pick-cube, blue ball | SO-101 | 0 of 100 (0%, likely 0-4%) | not tried yet |
+| stack-cubes, red cube, blue cube | SO-101 | 96 of 100 (96%, likely 90-98%) | not tried yet |
+| press-button, red button | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
+| sort-by-colour, red cube, blue cube | SO-101 | 97 of 100 (97%, likely 92-99%) | not tried yet |
+| draw-shape, star | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
+| draw-shape, star | WidowX 250 S | 0 of 20 (0%, likely 0-16%) | not tried yet |
+| tic-tac-toe, red cube, blue cube | SO-101 | 89 of 100 (89%, likely 81-94%) | not tried yet |
 
-The robot skill isn't made for balls: they roll away as the gripper closes. All numbers, and the seeds to
+`pick-cube` isn't made for balls: they roll away as the gripper closes. The README of each newer robot skill has its
+results on the other arms, some of them worse. All numbers in this table, and the seeds to
 repeat them, are in [results.json](docs/results.json).
 
 All arms run the same file, unchanged. Each number is a count, with the range that the true rate probably

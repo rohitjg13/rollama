@@ -1,6 +1,335 @@
 {
  "skills": [
   {
+   "name": "dance",
+   "version": "0.1.0",
+   "kind": "coded",
+   "description": "Dance to a beat, with the tempo that you give",
+   "tags": [
+    "fun"
+   ],
+   "license": "Apache-2.0",
+   "about": "Sways, bobs, draws circles in the air and claps with its fingers. Every step begins on a beat.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/dance",
+   "command": "ropaca run dance --sim",
+   "clip": false,
+   "setup": "Clear everything away that the arm could hit. It needs room above the table and to both sides, and moves fast.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 3 joints"
+   ],
+   "options": [
+    {
+     "name": "--bpm",
+     "help": "Beats per minute",
+     "default": "100",
+     "allowed": "at least 40, at most 180"
+    },
+    {
+     "name": "--bars",
+     "help": "How long to dance. A bar has four beats",
+     "default": "8",
+     "allowed": "at least 1, at most 32"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "koch",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    }
+   ]
+  },
+  {
+   "name": "draw-shape",
+   "version": "0.1.0",
+   "kind": "coded",
+   "description": "Draw a star, a heart, a house or another shape with a pen",
+   "tags": [
+    "draw",
+    "fun"
+   ],
+   "license": "Apache-2.0",
+   "about": "Draws a shape about 5 to 7 cm wide on paper, in one line, with a pen that the hand holds from the beginning.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/draw-shape",
+   "command": "ropaca run draw-shape --sim --shape star",
+   "clip": false,
+   "setup": "Tape paper to the table, 19 to 28 cm in front of the arm. The hand has to hold a pen that sticks out 4 cm beyond its fingertips, not more.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 5 joints",
+    "A gripper with two fingers, which opens at least 15 mm",
+    "Reach: from 18 to 28 cm away with the hand pointing straight down, from 15 degrees to its right to 15 degrees to its left"
+   ],
+   "options": [
+    {
+     "name": "--shape",
+     "help": "What to draw.",
+     "default": null,
+     "allowed": "triangle, square, pentagon, hexagon, circle, star, house, heart"
+    },
+    {
+     "name": "--speed",
+     "help": "From 0.1 (slow) to 1 (as fast as the arm may go)",
+     "default": "0.3",
+     "allowed": "at least 0.1, at most 1"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 97 mm (needs 15 mm)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 18 to 28 cm"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "koch",
+     "level": "not compatible",
+     "rank": 0,
+     "checks": [
+      {
+       "name": "reach",
+       "ok": false,
+       "text": "can't work straight down beyond 21 cm (needs 28 cm)"
+      },
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 49 mm (needs 15 mm)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 80 mm (needs 15 mm)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 18 to 28 cm"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 56 mm (needs 15 mm)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 18 to 28 cm"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2.963,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 71 mm (needs 15 mm)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 18 to 28 cm"
+      }
+     ],
+     "simulation": "100 of 100 (100%, likely 96-100%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "shape star",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-28"
+      }
+     ]
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 54 mm (needs 15 mm)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 18 to 28 cm"
+      }
+     ],
+     "simulation": "0 of 20 (0%, likely 0-16%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "shape star",
+       "text": "0 of 20 (0%, likely 0-16%)",
+       "date": "2026-12-28"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "pick-cube",
    "version": "0.2.0",
    "kind": "coded",
@@ -295,6 +624,997 @@
        "date": "2026-12-27"
       }
      ]
+    }
+   ]
+  },
+  {
+   "name": "press-button",
+   "version": "0.1.0",
+   "kind": "coded",
+   "description": "Press the button of the colour that you name, once, and no other",
+   "tags": [
+    "press"
+   ],
+   "license": "Apache-2.0",
+   "about": "Presses the button of the colour that you name, once, from above. If it can't see that button, or sees two of them, it presses nothing and says why.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/press-button",
+   "command": "ropaca run press-button --sim --button \"red button\"",
+   "clip": false,
+   "setup": "Put the buttons, 3 to 4 cm wide, on the table, 17 to 30 cm in front of the arm and at least 4 cm apart. Only one of each colour.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 5 joints",
+    "Reach: from 17 to 30 cm away with the hand pointing straight down, from 45 degrees to its right to 45 degrees to its left",
+    "A front camera with 640x480 pixels"
+   ],
+   "options": [
+    {
+     "name": "--button",
+     "help": "Which one to press.",
+     "default": null,
+     "allowed": "red button, orange button, yellow button, green button, blue button, purple button"
+    },
+    {
+     "name": "--speed",
+     "help": "From 0.1 (slow) to 1 (as fast as the arm may go)",
+     "default": "0.5",
+     "allowed": "at least 0.1, at most 1"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "koch",
+     "level": "not compatible",
+     "rank": 0,
+     "checks": [
+      {
+       "name": "reach",
+       "ok": false,
+       "text": "can't work straight down beyond 23 cm (needs 30 cm)"
+      },
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2.963,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "100 of 100 (100%, likely 96-100%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "button red button",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-28"
+      }
+     ]
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    }
+   ]
+  },
+  {
+   "name": "sort-by-colour",
+   "version": "0.1.0",
+   "kind": "coded",
+   "description": "Put the cubes of one colour on the left and those of another on the right",
+   "tags": [
+    "pick",
+    "place",
+    "sort"
+   ],
+   "license": "Apache-2.0",
+   "about": "Puts all cubes of one colour into an area on the left of the arm, and those of another into one on the right. It looks again after every cube, and leaves alone what already lies in the right place.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/sort-by-colour",
+   "command": "ropaca run sort-by-colour --sim",
+   "clip": false,
+   "setup": "Put up to four cubes of each colour, 2 to 3 cm wide, on the table, 17 to 30 cm in front of the arm and at least 4 cm apart.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 5 joints",
+    "A gripper with two fingers, which opens at least 35 mm",
+    "Strength to carry 30 g",
+    "Reach: from 17 to 30 cm away with the hand pointing straight down, from 45 degrees to its right to 45 degrees to its left",
+    "A front camera with 640x480 pixels"
+   ],
+   "options": [
+    {
+     "name": "--left",
+     "help": "What goes to the left of the arm.",
+     "default": "red cube",
+     "allowed": "red cube, orange cube, yellow cube, green cube, blue cube, purple cube"
+    },
+    {
+     "name": "--right",
+     "help": "What goes to its right.",
+     "default": "blue cube",
+     "allowed": "red cube, orange cube, yellow cube, green cube, blue cube, purple cube"
+    },
+    {
+     "name": "--speed",
+     "help": "From 0.1 (slow) to 1 (as fast as the arm may go)",
+     "default": "0.5",
+     "allowed": "at least 0.1, at most 1"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 97 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, manufacturer (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "koch",
+     "level": "not compatible",
+     "rank": 0,
+     "checks": [
+      {
+       "name": "reach",
+       "ok": false,
+       "text": "can't work straight down beyond 23 cm (needs 30 cm)"
+      },
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 49 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 50 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 80 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2000 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 56 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 60 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2.9155,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 71 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 200 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "97 of 100 (97%, likely 92-99%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "97 of 100 (97%, likely 92-99%)",
+       "date": "2026-12-28"
+      }
+     ]
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 54 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 100 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    }
+   ]
+  },
+  {
+   "name": "stack-cubes",
+   "version": "0.1.0",
+   "kind": "coded",
+   "description": "Put one coloured cube on top of another",
+   "tags": [
+    "pick",
+    "place",
+    "stack"
+   ],
+   "license": "Apache-2.0",
+   "about": "Picks up one cube, puts it on top of another and looks again. If it fell down, it tries again, three times in all.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/stack-cubes",
+   "command": "ropaca run stack-cubes --sim",
+   "clip": false,
+   "setup": "Put both cubes, 2 to 3 cm wide, on the table, 17 to 30 cm in front of the arm and at least 4 cm apart.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 5 joints",
+    "A gripper with two fingers, which opens at least 35 mm",
+    "Strength to carry 30 g",
+    "Reach: from 17 to 30 cm away with the hand pointing straight down, from 45 degrees to its right to 45 degrees to its left",
+    "A front camera with 640x480 pixels"
+   ],
+   "options": [
+    {
+     "name": "--top",
+     "help": "The cube that goes on top.",
+     "default": "red cube",
+     "allowed": "red cube, orange cube, yellow cube, green cube, blue cube, purple cube"
+    },
+    {
+     "name": "--bottom",
+     "help": "The cube that stays where it is.",
+     "default": "blue cube",
+     "allowed": "red cube, orange cube, yellow cube, green cube, blue cube, purple cube"
+    },
+    {
+     "name": "--speed",
+     "help": "From 0.1 (slow) to 1 (as fast as the arm may go)",
+     "default": "0.5",
+     "allowed": "at least 0.1, at most 1"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 97 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, manufacturer (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "koch",
+     "level": "not compatible",
+     "rank": 0,
+     "checks": [
+      {
+       "name": "reach",
+       "ok": false,
+       "text": "can't work straight down beyond 23 cm (needs 30 cm)"
+      },
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 49 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 50 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 80 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2000 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 56 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 60 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2.9016,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 71 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 200 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "96 of 100 (96%, likely 90-98%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "96 of 100 (96%, likely 90-98%)",
+       "date": "2026-12-28"
+      }
+     ]
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 54 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 100 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    }
+   ]
+  },
+  {
+   "name": "tic-tac-toe",
+   "version": "0.1.0",
+   "kind": "coded",
+   "description": "Play tic-tac-toe with three cubes each. The arm moves both sides, and one of them plays at random",
+   "tags": [
+    "pick",
+    "place",
+    "game",
+    "fun"
+   ],
+   "license": "Apache-2.0",
+   "about": "Plays a game with three cubes for each side. The arm moves both. One side thinks a few moves ahead, and begins. The other plays at random, so you can guess who wins.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/tic-tac-toe",
+   "command": "ropaca run tic-tac-toe --sim",
+   "clip": false,
+   "setup": "Put three cubes of each colour, 2 to 2.5 cm wide, beside the board: the player's 12 to 16 cm to the left of the arm, and the opponent's as far to the right. The board is 17 to 29 cm in front of the arm and has 6 cm from the middle of one square to the next.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 5 joints",
+    "A gripper with two fingers, which opens at least 35 mm",
+    "Strength to carry 30 g",
+    "Reach: from 17 to 30 cm away with the hand pointing straight down, from 45 degrees to its right to 45 degrees to its left",
+    "A front camera with 640x480 pixels"
+   ],
+   "options": [
+    {
+     "name": "--player",
+     "help": "Whose side thinks, and begins.",
+     "default": "red cube",
+     "allowed": "red cube, orange cube, yellow cube, green cube, blue cube, purple cube"
+    },
+    {
+     "name": "--opponent",
+     "help": "Whose side plays at random.",
+     "default": "blue cube",
+     "allowed": "red cube, orange cube, yellow cube, green cube, blue cube, purple cube"
+    },
+    {
+     "name": "--speed",
+     "help": "From 0.1 (slow) to 1 (as fast as the arm may go)",
+     "default": "0.7",
+     "allowed": "at least 0.1, at most 1"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 97 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, manufacturer (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "koch",
+     "level": "not compatible",
+     "rank": 0,
+     "checks": [
+      {
+       "name": "reach",
+       "ok": false,
+       "text": "can't work straight down beyond 23 cm (needs 30 cm)"
+      },
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 49 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 50 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 80 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2000 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 56 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 60 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2.8137,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 71 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 200 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "89 of 100 (89%, likely 81-94%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "89 of 100 (89%, likely 81-94%)",
+       "date": "2026-12-28"
+      }
+     ]
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 54 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 100 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
     }
    ]
   },

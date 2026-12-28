@@ -158,5 +158,128 @@
     "trials": 100,
     "left_out": 0,
     "date": "2026-12-27"
+  },
+  {
+    "command": "ropaca test stack-cubes --arm so101 --sim --trials 100 --seed 365603",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.4.5",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 96,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-28"
+  },
+  {
+    "command": "ropaca test press-button --button 'red button' --arm so101 --sim --trials 100 --seed 905199",
+    "skill": "press-button",
+    "skill_version": "0.1.0",
+    "params": {
+      "button": "red button",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.4.5",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-28"
+  },
+  {
+    "command": "ropaca test sort-by-colour --arm so101 --sim --trials 100 --seed 971345",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.4.5",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 97,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-28"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --arm so101 --sim --trials 100 --seed 2168",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.4.5",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-28"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --arm so101 --sim --trials 100 --seed 366119",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.4.5",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 89,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-28"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --arm wx250s --sim --seed 99360",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "wx250s",
+    "arm_model": "wx250s",
+    "arm_name": "WidowX 250 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.4.5",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 0,
+    "trials": 20,
+    "left_out": 0,
+    "date": "2026-12-28"
   }
 ]

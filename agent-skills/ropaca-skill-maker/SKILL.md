@@ -143,7 +143,8 @@ and put your work into the order of things, and into looking again and trying ag
    helped. Then test it in new ones, without `--seed`.
 
 Once it works, try 20 scenes on every other arm with `--arm`: `so101`, `wx250s`, `rx200`, `panda`, `gen3lite`. Some are larger
-and slower, so mistakes show up that the first arm forgives. Repair what helps all of them. Never write
+and slower, so mistakes show up that the first arm forgives. If there are options, try each choice on each arm: one arm drew a
+house and a heart, and never got a star right. Repair what helps all of them. Never write
 `if` this arm, `then` that. If an arm isn't compatible, or if it can't do the task, that is a result too.
 
 **Stop** when 50 new scenes give what the plan calls good enough. Also stop after 10 rounds, or after 3 in a row
@@ -194,13 +195,17 @@ hardware too. Then help them one step at a time, and wait after each:
   A target that you found earlier says where the thing *was*.
 - The camera can't tell how high something is. Whatever it finds, it takes to stand on the table, so for a
   cube on top of another one, the position is a little off.
-- `skill.py` uses metres, and the areas and drawings in `skill.yaml` are in millimetres.
-- `skill.py` can't read `skill.yaml` or `scene.py`, so a place that both need is written in both.
-- Two things of the same colour that touch look like one strange thing, and neither is found. Leave gaps of 2 cm or more.
-- If something may lie where something else should go, either keep that place free in `scene.py`, if the plan says it is
-  free, or move it away first.
-- Only the first `ctx.check_success()` counts. Call it once, at the end.
-- `ctx.gripper.is_holding()` can be `None`, which means that this arm can't tell. Compare with `is False`.
-- `print` shows nothing. Use `ctx.log("...")`, and read it with `ropaca logs`.
-- A Gen3 lite needs up to 30 seconds to move one cube, and `timeout_s` counts for the whole run.
-- `ropaca` prints what is wrong with a file, in which line, and how to repair it. Read all of it.
+- **The hand only keeps clear of things that `skill.py` has looked for** since they last moved, and only if it has a
+  choice. So before you pick up or put down one cube, call `ctx.vision.find_all(...)` for everything else that may stand
+  close by, too. - `skill.py` uses metres, and the areas and drawings in `skill.yaml` are in millimetres. - `skill.py`
+  can't read `skill.yaml` or `scene.py`, so a place that both need is written in both. - Two things of the same colour that touch look like one strange thing, and neither is found. The camera looks down at
+  an angle, so that also happens to two with a gap, if one stands behind the other. Leave gaps of 2 cm from side to
+  side, and 3.5 cm from front to back. - **A thing that isn't found may only be hidden,** behind a taller one or one in front of it. So remember where the arm
+  has put things, and don't take "I can't see the lower cube" to mean that the upper one stands on it. It may have
+  fallen down in front of it. - If something may lie where something else should go, either keep that place free in
+  `scene.py`, if the plan says it is free, or move it away first. `ctx.arm.put_down` doesn't look for a free place. -
+  Only the first `ctx.check_success()` counts. Call it once, at the end. - `ctx.gripper.is_holding()` can be `None`,
+  which means that this arm can't tell. Compare with `is False`. - For a beat, use `ctx.time`. How long a movement takes
+  depends on the arm, and `ctx.wait` alone can't make up for that. - `print` shows nothing. Use `ctx.log("...")`, and
+  read it with `ropaca logs`. - A Gen3 lite needs up to 30 seconds to move one cube, and `timeout_s` counts for the
+  whole run. - `ropaca` prints what is wrong with a file, in which line, and how to repair it. Read all of it.

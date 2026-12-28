@@ -1,0 +1,26 @@
+schema_version: 1
+name: dance
+version: 0.1.0
+description: "Dance to a beat, with the tempo that you give"
+license: Apache-2.0
+kind: coded
+sdk: ">=0.1.2,<0.2"
+tags: [fun]
+
+requires:
+  min_joints: 3
+
+params:
+  bpm: {type: integer, default: 100, min: 40, max: 180, help: "Beats per minute"}
+  bars: {type: integer, default: 8, min: 1, max: 32, help: "How long to dance. A bar has four beats"}
+
+setup:
+  text: "Clear everything away that the arm could hit. It needs room above the table and to both sides, and moves fast."
+
+simulation:
+  supported: true
+  scene: scene.py
+
+success:
+  check: completed             # nothing can tell whether it looks good
+  timeout_s: 300

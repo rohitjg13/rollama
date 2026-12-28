@@ -53,7 +53,7 @@ def test_a_folder_never_replaces_a_name(tmp_path: Path, monkeypatch: pytest.Monk
     ("name", "hint"),
     [
         ("pick-cub", "Did you mean `pick-cube`"),
-        ("make-coffee", "There is: pick-cube, wave"),
+        ("make-coffee", "There is: dance, draw-shape, pick-cube"),
         ("./nowhere", "There is no folder .*nowhere"),
         ("..", "There is no skill.yaml in"),
     ],

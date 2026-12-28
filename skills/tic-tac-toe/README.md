@@ -1,0 +1,53 @@
+# tic-tac-toe
+
+Plays a game with three cubes for each side. The arm moves both. One side thinks a few moves ahead, and begins. The other plays at
+random, so you can guess who wins.
+
+    ropaca run tic-tac-toe --sim
+    ropaca run tic-tac-toe --sim --player "green cube" --opponent "purple cube"
+
+| Option | Default | |
+|---|---|---|
+| `--player` | `red cube` | Whose side thinks. Red, orange, yellow, green, blue or purple |
+| `--opponent` | `blue cube` | Whose side plays at random. It needs another colour |
+| `--speed` | 0.7 | From 0.1 (slow) to 1 (as fast as the arm may go) |
+
+**The rules:** three in a row win. Once all six cubes are on the board, a move takes one of your own to any free square. So a game
+never ends in a draw.
+
+**Needs:** at least 5 joints, a gripper with two fingers that opens 35 mm, and a front camera. The hand must be able to
+point down at the table between 17 and 30 cm from the arm's base. The board needs no lines: its squares are 6 cm wide, and the one in
+the middle is 23 cm in front of the arm's base. The cubes are 2 to 2.5 cm wide and lie beside it, 12 to 16 cm to each side, at least
+3.5 cm apart.
+
+**It worked if** the player's three cubes lie in a straight line in the end, at most 12 cm from one to the next, and the arm has let
+go. ropaca checks that itself.
+
+**Limits:**
+
+- **You can't play against it.** You would have to reach under the arm while it is switched on, and
+  [nobody should do that](https://github.com/rohitjg13/ropaca/blob/main/SAFETY.md).
+- ropaca checks the end of the game, and not whether both sides kept to the rules. `ropaca logs` shows every move.
+- If two cubes of one colour stand closely behind each other as seen from the camera, they look like one. Then it says so, and
+  doesn't begin.
+
+## Tested
+
+In simulation, in new scenes, with ropaca 0.4.5 and the camera. These were ordinary tests and not ropaca's `--final` ones, because those need a
+person who has agreed to the scenes. Their seeds weren't used while the robot skill was written.
+
+| Arm | The player won, simulated |
+|---|---|
+| SO-101 | 89 of 100 |
+| WidowX 250 S | 27 of 30 |
+| ReactorX-200 | 24 of 30 |
+| Franka Panda | 21 of 30 |
+| Kinova Gen3 lite | 24 of 30 |
+
+In 27 of the 35 failures, two cubes looked like one from the beginning, and the arm moved nothing. In 5, the three cubes weren't
+in a straight line in the end. In 3, all with the Panda, the arm couldn't get at a cube.
+
+In 8 of the 45 games that the two largest arms, the Panda and the Gen3 lite, won, a cube lay more than 15 mm from the middle of
+its square in the end, or somewhere else.
+
+**Untested on hardware.** Nobody has tried it on a real arm.

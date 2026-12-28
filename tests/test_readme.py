@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import CliRunner
@@ -70,8 +71,12 @@ def test_its_example_of_a_check_is_real() -> None:
 def test_its_numbers_are_the_recorded_ones() -> None:
     results = json.loads((ROOT / "docs/results.json").read_text())
     shown = re.findall(r"^\| .* \| \d+ of .*$", README, re.M)
+
+    def words(params: dict[str, Any]) -> str:
+        return ", ".join(value for value in params.values() if isinstance(value, str))
+
     expected = [
-        f"| {each['skill']}, {each['params']['object']} | {each['arm_name']} | "
+        f"| {each['skill']}, {words(each['params'])} | {each['arm_name']} | "
         f"{Trials(each['worked'], each['trials'])} | not tried yet |"
         for each in results
         if not each["true_positions"]
