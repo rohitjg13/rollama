@@ -50,6 +50,9 @@ QUICK = 3.0
 LOOKS = str.maketrans({"-": None, "0": "o", "1": "l", "i": "l", "5": "s"})
 ALIKE = 0.85
 
+# Anyone can have the second one on GitHub, and others with one of these in them.
+OURS = ("rohitjg13", APP_NAME)
+
 
 class Copy(Model):
     address: str
@@ -119,9 +122,10 @@ def compiled(index: Index) -> str:
 
 
 def lookalikes(name: str, others: Iterable[str]) -> list[str]:
-    """Skills by others that someone could take for this one. Built-in ones have no author."""
+    """Skills by others that someone could take for this one. Built-in ones have no author. And
+    ourselves, if its author's name looks like ours."""
     author, _, skill = name.rpartition("/")
-    found = []
+    found = [us for us in OURS if author != OURS[0] and (us in author or _alike(author, us))]
     for other in others:
         whose, _, what = other.rpartition("/")
         if whose != author and (_alike(skill, what) or (whose and _alike(author, whose))):

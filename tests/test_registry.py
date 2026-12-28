@@ -324,6 +324,11 @@ def test_only_what_exists_can_be_revoked(shop: Shop) -> None:
         ("prlya/wipe", [TOWEL]),
         ("mallory/stack-cups", []),
         ("priya/fold-towels", []),  # her own
+        ("ropaca/stack-cups", ["ropaca"]),  # anyone could take that name on GitHub
+        ("r0paca/stack-cups", ["ropaca"]),
+        ("ropaca-official/stack-cups", ["ropaca"]),
+        ("rohitjgl3/stack-cups", ["rohitjg13"]),
+        ("rohitjg13/stack-cups", []),
     ],
 )
 def test_names_that_look_alike(name: str, like: list[str]) -> None:
@@ -495,6 +500,9 @@ def test_a_shared_skill_never_stands_for_another_one(
     assert library.skill("mallory/wave")[1].name == "mallory/wave"
     assert ropaca("rm", "wave").exit_code == 2
     assert "comes with ropaca" in ropaca("pull", "wave").output
+    shop.add("ropaca-team/stack-cups")
+    done = ropaca("pull", "ropaca-team/stack-cups", "--yes")
+    assert "Careful: this isn't ropaca, and the names are alike." in done.output
     # A folder that is here isn't one either, and neither is a skill with only a similar name.
     shutil.copytree(ROOT / "skills/wave", tmp_path / "here/priya/fold-towel")
     monkeypatch.chdir(tmp_path / "here")
