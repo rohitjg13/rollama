@@ -4,6 +4,10 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 ## Not released yet
 
+- **Two security fixes for people who use 0.4.5.** With `ropaca ros --allow-moves`, any program in the ROS network could start any folder on
+  this computer as a robot skill. Now it can only name an installed or built-in one. And `ropaca run` and `test` could run Python files that
+  happened to be in the current folder, if they were called like one of ropaca's packages.
+- Results on a real arm only count for exactly the files that were tested. If you change your robot skill, the count starts anew.
 - ropaca can run learned robot skills: neural networks of the kind ACT that were trained with LeRobot 0.7.1. **No trained one exists yet**, and all
   of this is **untested on hardware**. So far a model with random weights has moved a simulated SO-101, which shows that it runs and nothing more.
 - LeRobot and PyTorch get an environment of their own, the first time that you run a learned robot skill. ropaca says how large the download is and
