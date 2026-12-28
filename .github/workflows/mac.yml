@@ -32,11 +32,12 @@ jobs:
           LP_NUM_THREADS: 1 # so that each drawing keeps to one core
         run: |
           mkdir logs
-          ls -S tests/test_*.py | xargs -P 3 -I{} sh -c '
-            log=logs/$(basename {}).txt
-            perl -e "alarm 420; exec @ARGV" .venv/bin/python -X faulthandler -m pytest -v -ra -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true {} > $log 2>&1 \
-              || { echo "FAILED {}"; tail -n 150 $log; exit 1; }
-            echo "$(date +%T) {} $(tail -n 1 $log)"'
+          ls -S tests/test_*.py | xargs -P 3 -n 1 sh -c '
+            log=logs/$(basename $0).txt
+            perl -e "alarm 420; exec @ARGV" .venv/bin/python -m pytest -v -ra \
+              -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true $0 > $log 2>&1 \
+              || { echo "FAILED $0"; tail -n 150 $log; exit 1; }
+            echo "$(date +%T) $0 $(tail -n 1 $log)"'
       - name: The built package runs on its own, and takes less than 300 MB
         run: |
           uv build
