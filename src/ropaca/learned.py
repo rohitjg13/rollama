@@ -93,7 +93,10 @@ def _install(wanted: Path, receipt: Path, *more: str) -> None:
     try:
         subprocess.run([*command, *options], check=True)  # noqa: S603
     except subprocess.CalledProcessError:
-        raise OSError("LeRobot couldn't be installed. The reason may be above.") from None
+        raise OSError(
+            "LeRobot couldn't be installed. The reason may be above. If it was the connection, run "
+            "the same command again."
+        ) from None
     folders.write(receipt, wanted.read_text(encoding="utf-8"))  # last, so it means all
 
 

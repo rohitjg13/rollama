@@ -161,8 +161,10 @@ def refresh() -> Index:
         new = _remembering(_fetch(where, before), before)
     except ValidationError:
         why = f"What is at {where} isn't an index that this version of {APP_NAME} can read."
-    except OSError as error:
+    except urllib.error.HTTPError as error:
         why = f"{where}: {error}"
+    except OSError as error:
+        why = f"{where}: {getattr(error, 'reason', error)}. Is this computer online?"
     else:
         folders.write(_file(), new.model_dump_json(exclude_defaults=True))
         return new.index

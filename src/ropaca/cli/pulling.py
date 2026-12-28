@@ -65,14 +65,18 @@ def search(wanted: list[str], arm: str | None = None, *, json: bool) -> None:
         return
     if not found:
         typer.echo("There is no such skill.")
-        return
-    width = max(len(str(row["name"])) for row in found)
+    width = max((len(str(row["name"])) for row in found), default=0)
     for row in found:
         state = "built in" if row["built_in"] else row["version"]
         state = f"{state}, installed" if row["name"] in here else state
         state = f"{state}, needs a newer {APP_NAME}" if row["too_new"] else state
         state = f"{state}, {row['level']}" if row["level"] else state
         typer.echo(words.theirs(f"  {row['name']:<{width}}  ", f"{row['description']} ({state})"))
+    if not index.skills:
+        typer.echo(
+            f"\nNobody shares one yet, so only those that come with {APP_NAME} are here. "
+            f"`{APP_NAME} skill new` begins one of your own."
+        )
     if not all(row["built_in"] for row in found):
         typer.echo(
             f"\nThose with an author's name are programs by people we don't know. {NO_RESULTS}\n"

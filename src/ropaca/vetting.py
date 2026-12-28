@@ -181,7 +181,7 @@ def _papers(folder: Path, files: Mapping[str, bytes], skill: Skill) -> Iterator[
             "Use one from https://spdx.org/licenses, such as `Apache-2.0`.",
         )
     if not any(files.get(name, b"").strip() for name in LICENSES):
-        fix = f"Put the whole text of {skill.license} there."
+        fix = f"Put the whole text of {skill.license} there. https://spdx.org/licenses has it."
         why = "There is no license, so nobody would be allowed to use the skill."
         yield Problem(folder / "LICENSE", 1, "", why, fix)
     if not files.get("README.md", b"").strip():

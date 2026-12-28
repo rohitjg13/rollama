@@ -95,7 +95,8 @@ class Examples:
         try:
             info = json.loads(file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            raise ValueError(f"There are no examples in {folder}.") from None
+            how = f'`{APP_NAME} record "Pick up the red cube" --out {folder}` makes some.'
+            raise ValueError(f"There are no examples in {folder}. {how}") from None
         try:
             maker, _, rest = str(info["robot_type"]).partition("_")
             if maker != APP_NAME or not rest:

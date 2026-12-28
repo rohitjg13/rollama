@@ -154,7 +154,8 @@ def _model(skill: LearnedSkill, planner: Planner) -> list[Check]:
 
 def _examples(skill: LearnedSkill) -> str:
     kind = "simulated " if skill.trained_on.simulated else ""
-    return f"{skill.trained_on.episodes} {kind}examples"
+    count = skill.trained_on.episodes
+    return f"{count} {kind}example{'s' if count > 1 else ''}"
 
 
 def _gripper(skill: Skill, planner: Planner) -> Check:

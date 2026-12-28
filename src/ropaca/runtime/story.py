@@ -44,7 +44,7 @@ def tell(request: protocol.Request[Any], answer: Any, before: protocol.Vector) -
                 None: "Couldn't feel whether it is holding something.",
             }[answer]
         case protocol.Wait():
-            return f"Waited {request.seconds:g} seconds."
+            return f"Waited {request.seconds:g} s."
         case protocol.Log():
             return f"The skill says: {request.text}"
     return None
