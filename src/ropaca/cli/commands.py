@@ -128,7 +128,7 @@ def run(
         missing = robot.profile.display_name if config else "arm"
         why = "." if sim else f", because no real {missing} is set up."
         say(f"\nThis is a simulation{why} Its seed is {seed}.")
-        with stoppable() as stop, _live(not (headless or json), say) as show:
+        with stoppable() as stop, live(not (headless or json), say) as show:
             ended = runtime.simulate(
                 arm,
                 robot,
@@ -335,7 +335,7 @@ def demo(arm: str | None, *, headless: bool) -> None:
     for name in dict.fromkeys(name for name, _, _ in DEMO):
         _refuse_unless_it_fits(library.skill(name)[1], robot, _nothing)
     typer.echo("This is a simulation, so nothing real moves.")
-    with stoppable() as stop, _live(not headless, typer.echo) as show:
+    with stoppable() as stop, live(not headless, typer.echo) as show:
         for name, params, seed in DEMO:
             folder, skill = library.skill(name)
             chosen = " ".join(f'--{key} "{value}"' for key, value in params.items())
@@ -423,7 +423,7 @@ def replay(number: int, *, headless: bool, picture: Path | None, clip: Path | No
         )
     typer.echo(f"Run {number}: {ended.skill} on {ended.arm_name}, in simulation.")
 
-    with stoppable() as stop, _live(not headless, typer.echo) as watch:
+    with stoppable() as stop, live(not headless, typer.echo) as watch:
 
         @contextlib.contextmanager
         def show(simulation: Simulation) -> Iterator[None]:
@@ -627,7 +627,7 @@ def control(arm: str | None, *, sim: bool, headless: bool) -> None:
     if sim or not config or config.arm != arm:
         config = None
     _needs_a_keyboard()
-    with stoppable(real=bool(config)) as stop, _live(not (headless or config), typer.echo) as show:
+    with stoppable(real=bool(config)) as stop, live(not (headless or config), typer.echo) as show:
         steering.control(robot, config, stop, show)
     typer.echo("")
     if config:
@@ -643,7 +643,7 @@ def ros(arm: str | None, *, sim: bool, headless: bool, allow_moves: bool, speed:
         config = None
     with (
         stoppable(real=bool(config)) as stop,
-        _live(not (headless or config), typer.echo) as show,
+        live(not (headless or config), typer.echo) as show,
     ):
         try:
             offering.offer(arm, robot, config, stop, show, moves=allow_moves, speed=speed)
@@ -782,7 +782,7 @@ def _only_simulated(skill: Skill, robot: Robot) -> str:
 
 
 @contextlib.contextmanager
-def _live(wanted: bool, say: Callable[[str], None]) -> Iterator[Show]:
+def live(wanted: bool, say: Callable[[str], None]) -> Iterator[Show]:
     """The live view, unless nobody is there to see it."""
     if not (wanted and sys.stdout.isatty()):
         yield contextlib.nullcontext

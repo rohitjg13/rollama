@@ -99,7 +99,7 @@ def main() -> None:
         repo_id=f"local/{asked.folder.name}",
         root=asked.folder,
         fps=RATE,
-        robot_type=f"ropaca_{ARM}",
+        robot_type=f"ropaca_{ARM}_simulated",
         features={
             "observation.images.front": picture,
             "observation.state": numbers,

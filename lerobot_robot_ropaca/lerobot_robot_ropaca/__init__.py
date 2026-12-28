@@ -7,6 +7,7 @@ import contextlib
 import logging
 import math
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -15,10 +16,11 @@ import typer
 from lerobot.cameras import CameraConfig, make_cameras_from_configs
 from lerobot.robots import Robot, RobotConfig
 from lerobot.utils.decorators import check_if_already_connected, check_if_not_connected
+from numpy.typing import NDArray
 
 from ropaca import APP_NAME, adapter, library, own
 from ropaca.cli import real
-from ropaca.cli.commands import USUAL, stoppable
+from ropaca.cli.commands import USUAL, live, stoppable
 from ropaca.protocol import Refused
 from ropaca.robot import Robot as ArmRobot
 from ropaca.runtime.controller import PATIENCE, Controller, Hangs
@@ -52,6 +54,8 @@ class RopacaConfig(RobotConfig):  # type: ignore[misc]
     arm: str | None = None  # a name or a folder, or else the arm that is set up
     sim: bool = False
     pictures: bool = True  # whether a simulated arm has its simulated cameras
+    view: bool = False  # whether to show a simulated arm in the browser
+    shrink: int = 1  # makes each picture this many times narrower and lower
     speed: float = real.FIRST_SPEED  # caps every movement, from 0 to 1
     fps: float = 30  # the same as the program's own
     # The first action means "stay here", and all others count from there. For a leader arm.
@@ -64,6 +68,8 @@ class RopacaConfig(RobotConfig):  # type: ignore[misc]
             raise ValueError(f"The speed has to be above 0 and at most 1, but it is {self.speed}.")
         if not 0 < self.fps <= 1 / TICK:
             raise ValueError(f"fps can be at most {1 / TICK:.0f}, but it is {self.fps}.")
+        if self.shrink < 1:
+            raise ValueError(f"A picture can't be shrunk {self.shrink} times.")
         if self.sim and self.cameras:
             raise ValueError("A simulated arm has cameras of its own, so leave out `cameras`.")
 
@@ -74,6 +80,7 @@ class Ropaca(Robot):  # type: ignore[misc]
     supports_position_hold = True
     record_sent_action = True
 
+    last: "Ropaca | None" = None  # the newest one, for whoever moves it with the keyboard
     _open: contextlib.ExitStack | None = None
 
     def __init__(self, config: RopacaConfig) -> None:
@@ -84,8 +91,10 @@ class Ropaca(Robot):  # type: ignore[misc]
         if not config.sim and (self._own is None or self._own.arm != arm):
             raise ValueError(NOT_SET_UP.format(arm=arm, app=APP_NAME))
         self._robot = library.arm(arm)
-        # So that nobody takes its datasets for some of LeRobot's own SO-101, with other zeros.
-        self.robot_type = f"ropaca_{self._robot.profile.model}"
+        # So that nobody takes its datasets for some of LeRobot's own SO-101, with other zeros, or
+        # simulated ones for real ones.
+        simulated = "_simulated" if config.sim else ""
+        self.robot_type = f"ropaca_{self._robot.profile.model}{simulated}"
         self._names = [f"{name}.pos" for name in adapter.names(self._robot)]
         self._simulation = Simulation(self._robot) if config.sim else None
         self.cameras: dict[str, Any] = make_cameras_from_configs(config.cameras)
@@ -94,6 +103,11 @@ class Ropaca(Robot):  # type: ignore[misc]
             self.cameras = self._simulation.cameras
             lenses = {role: camera.lens for role, camera in self.cameras.items()}
             self._shapes = {role: (lens.height, lens.width, 3) for role, lens in lenses.items()}
+        for role, (height, width, _) in self._shapes.items():
+            if height % config.shrink or width % config.shrink:
+                raise ValueError(f"{width}x{height} pixels can't be shrunk {config.shrink} times.")
+            self._shapes[role] = (height // config.shrink, width // config.shrink, 3)
+        Ropaca.last = self
 
     @property
     def observation_features(self) -> dict[str, Any]:
@@ -125,13 +139,15 @@ class Ropaca(Robot):  # type: ignore[misc]
             backend: Backend
             if self._simulation:
                 backend = self._simulation
+                show = stack.enter_context(live(self.config.view, print))
+                stack.enter_context(show(self._simulation))
             else:
                 stop = stack.enter_context(stoppable(real=True))
                 for camera in self.cameras.values():
                     camera.connect()
                     stack.callback(camera.disconnect)
                 robot, backend, limp = self._ask()
-            safety = stack.enter_context(
+            safety = self._safety = stack.enter_context(
                 connected(backend, robot, self.config.speed, logger.warning)
             )
             if not self.config.sim:
@@ -231,8 +247,51 @@ class Ropaca(Robot):  # type: ignore[misc]
             raise Hangs
 
     def _look(self) -> dict[str, Any]:
+        return {role: _shrunk(image, self.config.shrink) for role, image in self._images()}
+
+    def _images(self) -> Iterator[tuple[str, NDArray[np.uint8]]]:
         if not self._simulation:
-            return {role: camera.read_latest() for role, camera in self.cameras.items()}
+            for role, camera in self.cameras.items():
+                yield role, camera.read_latest()
+            return
         if self.cameras and threading.get_ident() != self._thread:
             raise RuntimeError("Only the thread that has connected a simulated arm can see it.")
-        return {role: camera.take().image for role, camera in self.cameras.items()}
+        for role, camera in self.cameras.items():
+            yield role, camera.take().image
+
+    # --- For the keyboard, which goes on from where the arm is ---
+
+    @property
+    def arm(self) -> ArmRobot:
+        return self._robot
+
+    @property
+    def ticks(self) -> float:
+        """How many ticks one action lasts."""
+        return 1 / (self.config.fps * TICK)
+
+    def targets(self) -> tuple[JointTargets, JointTargets]:
+        """Where the arm was last told to go, and how far the safety layer has let it."""
+        return self._adapter.aim or self._controller.sent, self._controller.sent
+
+    def obstacle(self, joints: Array, gripper: float) -> str | None:
+        return self._safety.obstacle(joints, gripper)
+
+    def as_action(self, targets: JointTargets) -> dict[str, float]:
+        return dict(zip(self._names, self._adapter.state(targets), strict=True))
+
+
+def _shrunk(image: NDArray[np.uint8], times: int) -> NDArray[np.uint8]:
+    """The mean of the pixels that become one, as when a model runs in ropaca."""
+    if times == 1:
+        return image
+    height, width, _ = image.shape
+    blocks = image.reshape(height // times, times, width // times, times, 3)
+    small: NDArray[np.uint8] = blocks.mean(axis=(1, 3)).round().astype(np.uint8)
+    return small
+
+
+# At the end, because it needs what is above. LeRobot finds it by its name.
+from lerobot_robot_ropaca.keyboard import RopacaKeys, RopacaKeysConfig  # noqa: E402
+
+__all__ = ["Ropaca", "RopacaConfig", "RopacaKeys", "RopacaKeysConfig"]

@@ -7,11 +7,12 @@ simulated arms, and a fake SO-101 on a serial port.
 > **Not for policies and datasets that were made with LeRobot's own SO-101 driver, and the other way round.** The names and units are the same,
 > but the zero points aren't. LeRobot counts from the middle of each joint's calibrated range, and ropaca from the zero pose in the arm's
 > profile. So the same numbers mean other postures, and the arm would go somewhere else than it should. The robot type in a dataset tells them
-> apart: here it begins with `ropaca_`.
+> apart: here it begins with `ropaca_`, and ends with `_simulated` if the arm was simulated.
 
 ## Install it
 
-It needs LeRobot 0.7.1 or a later 0.7, and an environment without `ropaca[camera]`, because the two want different versions of OpenCV. It isn't
+For recording and training you don't have to: [`ropaca record` and `ropaca finetune`](../docs/learned-skills.md) bring it along. For
+LeRobot's other programs, it needs LeRobot 0.7.1 or a later 0.7, and an environment without `ropaca[camera]`, because the two want different versions of OpenCV. It isn't
 on PyPI:
 
 ```bash
@@ -35,6 +36,9 @@ lerobot-record --robot.type=ropaca --robot.follow_from_here=true --robot.speed=0
 
 **LeRobot uploads what you record unless you say `--dataset.push_to_hub=false`.**
 
+Without a leader arm, `--teleop.type=ropaca_keys` moves the arm with the keyboard. It says which keys there are, and they only work while
+the terminal is in front.
+
 Run a policy that was trained on such a recording:
 
 ```bash
@@ -49,6 +53,8 @@ lerobot-rollout --robot.type=ropaca --policy.path=FOLDER --duration=20
 | `--robot.fps=30` | `30` | How often the program sends. Give both the same number, at most 50. `lerobot-teleoperate` needs `--fps=50` or less |
 | `--robot.follow_from_here=true` | `false` | The first action means "stay where you are", and all others count from there. For a leader arm, whose zero points are others. Not for policies |
 | `--robot.cameras=...` | none | LeRobot's cameras, for a real arm. Colour only |
+| `--robot.view=true` | `false` | Show a simulated arm in the browser |
+| `--robot.shrink=2` | `1` | Record pictures at half their width and height |
 | `--robot.pictures=false` | `true` | A simulated arm without its simulated cameras, for computers that can't draw |
 
 Joints are `<joint>.pos`, in degrees from ropaca's own zero points, and `gripper.pos` goes from 0, closed, to 100.

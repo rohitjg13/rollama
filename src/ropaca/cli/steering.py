@@ -15,7 +15,7 @@ from ropaca.cli import keys, real, words
 from ropaca.kinematics import Kinematics, plan
 from ropaca.protocol import Refused, Result
 from ropaca.robot import Robot
-from ropaca.runtime.controller import Controller
+from ropaca.runtime.controller import Controller, Path
 from ropaca.runtime.run import HOLDS_ITSELF, STANDS_BY_ITSELF, connected, switch_on
 from ropaca.safety import NO_REACTION, SafetyStop
 from ropaca.sim import Simulation
@@ -179,14 +179,23 @@ def _go_home(
     obstacle: Callable[[Array, float], str | None],
     say: Callable[[str], None],
 ) -> None:
-    sent = controller.sent
+    if motion := way_home(controller.sent, robot, obstacle, say):
+        controller.follow(motion)
+        say("It is home.")
+
+
+def way_home(
+    sent: JointTargets,
+    robot: Robot,
+    obstacle: Callable[[Array, float], str | None],
+    say: Callable[[str], None],
+) -> Path | None:
     motion = plan(Kinematics(robot), [sent.joints, robot.home], SPEED)
     for moment in np.arange(0, motion.duration + TICK, TICK):
         if why := obstacle(motion.at(moment), sent.gripper):
             say(f"It can't go straight home from here, because {why}. Turn the joints yourself.")
-            return
-    controller.follow(motion)
-    say("It is home.")
+            return None
+    return motion
 
 
 class Line:

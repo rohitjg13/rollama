@@ -21,6 +21,7 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - [A plugin](lerobot_robot_ropaca/README.md) lets LeRobot's own programs record with a ropaca arm and move it, through ropaca's safety layer. On a
   real arm, you have to agree in the terminal first. It is **untested on hardware**, and isn't on PyPI. Policies and datasets that were made with
   LeRobot's own SO-101 driver don't fit, because its zero points are others.
+- Datasets that the plugin records with a simulated arm now have a robot type that ends with `_simulated`.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
 - With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
 
