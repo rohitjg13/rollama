@@ -37,7 +37,7 @@ from ropaca.runtime.run import SETTLING, Options, lay_out, planner_for, replay, 
 from ropaca.runtime.session import Session
 from ropaca.safety import SafetyLayer, SafetyStop
 from ropaca.sim import Simulation
-from ropaca.types import TICK, Array, Camera, View
+from ropaca.types import TICK, Array, View
 from ropaca.worker import policy
 
 FIRST = 2_000_000
@@ -47,16 +47,8 @@ CASES = [(0, 0), (2, 0), (5, 0), (10, 0), (20, 0), (30, 0), (0, 5), (10, 5), (20
 # middle of a 25 mm cube that the finger which doesn't move just misses.
 BESIDE = 0.0125 + GAP
 EVERY = 1.0  # seconds between two pictures for `answers`
-
-
-class Corrected:
-    """A camera whose pictures look as if it stood where it did in the training."""
-
-    def __init__(self, camera: Camera) -> None:
-        self._camera = camera
-
-    def take(self) -> View:
-        return stand.corrected(self._camera.take())
+# The last one only works in a simulation. It shows what a better picture of the arm would bring.
+HOWS = ("as it is", "corrected", "corrected, with the real arm")
 
 
 def elsewhere(simulation: Simulation, seed: int, far: float, turned: float) -> None:
@@ -65,6 +57,33 @@ def elsewhere(simulation: Simulation, seed: int, far: float, turned: float) -> N
     way, axis = chance.normal(size=(2, 3))
     move = far / 100 * way / np.linalg.norm(way)
     stand.put(simulation, move, stand.rotation(axis, turned))
+
+
+class Elsewhere:
+    """A camera that was moved, and what is done with its pictures."""
+
+    def __init__(
+        self, simulation: Simulation, red: str, seed: int, far: float, turned: float, how: str
+    ) -> None:
+        self._simulation, self._eye = simulation, simulation.cameras["front"]
+        self._shapes, self._how = Eye(simulation, red), how
+        self._move = functools.partial(elsewhere, simulation, seed, far, turned)
+
+    def take(self) -> View:
+        self._move()
+        view = self._eye.take()
+        if self._how == HOWS[0]:
+            return view
+        new = stand.corrected(view)
+        if self._how == HOWS[1]:
+            return new
+        moved = stand.corrected(replace(view, image=self._shapes.look())).image
+        stand.put(self._simulation)
+        arm = (self._shapes.look() | moved)[..., 1:2] > 0
+        return replace(new, image=np.where(arm, self._eye.take().image, new.image))
+
+    def close(self) -> None:
+        self._shapes.close()
 
 
 def grip(pose: Pose) -> Array:
@@ -99,17 +118,17 @@ def on_the_table(folder: Path, seed: int) -> tuple[protocol.SceneObject, ...]:
 
 
 def attempt(
-    model: policy.Policy, folder: Path, seed: int, far: float, turned: float, correct: bool
+    model: policy.Policy, folder: Path, seed: int, far: float, turned: float, how: str
 ) -> dict[str, Any]:
     """One run, as `ropaca test` does it."""
     robot, (_, skill) = library.arm(stand.ARM), library.read(folder / "skill.yaml")
     objects = on_the_table(folder, seed)
     simulation = Simulation(robot, objects, seed=seed)
     safety, direct, sent = SafetyLayer(simulation, robot), Direct(), []
+    red = next(thing for thing in objects if thing.colour == "red")
+    camera = Elsewhere(simulation, red.name, seed, far, turned, how)
     try:
         safety.connect()
-        elsewhere(simulation, seed, far, turned)
-        eye: Camera = simulation.cameras["front"]
         safety.enable()
         with Controller(
             safety,
@@ -121,7 +140,7 @@ def attempt(
             direct.session = Session(
                 planner_for(robot, skill),
                 controller,
-                {"front": Corrected(eye) if correct else eye},
+                {"front": camera},
                 skill,
                 {},
                 speed=1,
@@ -134,16 +153,16 @@ def attempt(
     except (Refused, SafetyStop) as error:
         result = protocol.Result(success=False, code=error.code, message=str(error))
     finally:
+        camera.close()
         safety.disconnect()
     kinematics, way = Kinematics(robot), np.array(sent)
     opened = int(np.argmax(way[:, -1] > 0.9 * way[:, -1].max()))
     places = np.array([grip(kinematics.tool(row[:-1])) for row in way[opened:]])
     low = places[places[:, 2].argmin()]
-    red = next(thing.position for thing in objects if thing.colour == "red")
     return {
         "worked": bool(result.success),
         "code": result.code,
-        "beside": 1000 * math.dist(low[:2], red[:2]),
+        "beside": 1000 * math.dist(low[:2], red.position[:2]),
         "height": 1000 * float(low[2]),
     }
 
@@ -266,6 +285,7 @@ def main() -> None:
     parser.add_argument("--scenes", type=int, default=40)
     parser.add_argument("--save", type=Path)
     parser.add_argument("--cases", nargs="+", default=CASES, type=case, help="such as 10,5")
+    parser.add_argument("--how", nargs="+", default=HOWS[:2], choices=HOWS)
     asked = parser.parse_args()
     if asked.what == "show":
         show(asked.paths)
@@ -290,9 +310,9 @@ def main() -> None:
                         save(seed, row)
                 continue
             for far, turned in asked.cases:
-                for how in ("as it is", "corrected"):
+                for how in asked.how:
                     if (seed, far, turned, how) not in done:
-                        end = attempt(model, folder, seed, far, turned, how == "corrected")
+                        end = attempt(model, folder, seed, far, turned, how)
                         save(seed, {"case": [far, turned], "how": how, **end})
 
 

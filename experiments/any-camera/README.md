@@ -113,9 +113,11 @@ The same with other mistakes in what ropaca believes about its camera. The way o
 | 10 cm | 0.1 / 1.4 | 2.7 / 4.1 | 3.2 / 4.2 | 8.4 / 10.9 |
 | 30 cm | 0.5 / 2.8 | 2.9 / 5.3 | 3.4 / 5.7 | 9.3 / 13.6 |
 
-- With a perfect calibration, the cube would be within 3 pixels (4 mm) even after 30 cm. So **the direction of the camera is what counts:** 1 degree is 10 pixels, or 13 mm of table, and that is too much for this hand. 5 mm
-  do no more harm than the usual mistakes do.
-- The aim should be 0.2 degrees or better. `ropaca calibrate` checks its result with a touch and gives an error in millimetres on the table. **Below about 5 mm is good enough,** and 13 mm isn't. Nobody has measured a real camera with it yet.
+- With a perfect calibration, the cube would be within 3 pixels (4 mm) in 9 of 10 pictures, even after 30 cm. The rest is the calibration's.
+- **The direction counts, and not the place.** 5 mm beside its place, the camera is hardly worse than with the usual mistakes. 1 degree is 10 pixels, or 13 mm of table. An SO-101 already missed a quarter of
+  the cubes with 10 mm.
+- So a calibration should be right to about 5 mm on the table, which is 0.4 degrees from this far away. `ropaca calibrate` ends with a check that says how many millimetres it is off. It has never been
+  tried with a real camera.
 
 ## The network's answers
 
