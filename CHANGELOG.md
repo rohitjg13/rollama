@@ -2,12 +2,47 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.5.0, 29 December 2026
 
-- **Two security fixes for people who use 0.4.5.** With `ropaca ros --allow-moves`, any program in the ROS network could start any folder on
+Six more robot skills, sharing robot skills with others, and the way to neural networks. **Everything is still untested on hardware**, and all numbers are from
+simulations.
+
+**If you use 0.4.5, please update,** because of two security problems:
+
+- With `ropaca ros --allow-moves`, any program in the ROS network could start any folder on
   this computer as a robot skill. Now it can only name an installed or built-in one. And `ropaca run` and `test` could run Python files that
   happened to be in the current folder, if they were called like one of ropaca's packages.
-- Results on a real arm only count for exactly the files that were tested. If you change your robot skill, the count starts anew.
+
+### More robot skills
+
+- Six more robot skills are built in: `stack-cubes`, `sort-by-colour`, `press-button`, `draw-shape`, `dance` and `tic-tac-toe`. How often each worked in
+  simulation is in its README. All of this is **untested on hardware**.
+- `ropaca show` says what a robot skill does, what it needs and who made it, also before you install it.
+- `ctx.time` tells a robot skill how many seconds it has been running. Without that, it couldn't keep to a beat. The SDK is version 0.1.2 now.
+- With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
+- With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
+
+### Sharing
+
+- `ropaca search`, `pull`, `update` and `rm` find, install and remove robot skills that others share. Before it installs one, ropaca shows who
+  made it and where its code is, and asks. It refuses files that aren't exactly those in the list, and versions that were revoked, also when they
+  are installed already. **The public list is still empty.**
+- `ropaca search --arm so101` also says which robot skills suit an arm, before you install them. If one of them needs a newer ropaca, only that
+  one can't be installed.
+- `ropaca skill validate` checks whether others could use your robot skill, looks for passwords and paths with your name in them, and tries it in
+  simulation.
+- `ropaca publish` puts a robot skill in your own GitHub account and asks for a place in the public list, with a pull request. The model of a
+  learned one goes to Hugging Face. It shows every file first and asks, and uses the login of `gh` and `hf`. `ropaca withdraw` takes a version back.
+- `ropaca submit` sends all results that `ropaca test` recorded for a robot skill, as "community reported". The website shows them
+  next to our own, and says that nobody has checked them. There are none yet.
+- **Nobody has published or sent anything for real yet**, only to programs that play GitHub and Hugging Face. See
+  [the guide](docs/share-a-skill.md).
+- [SAFETY.md](SAFETY.md#report-a-harmful-robot-skill) says how to report a shared robot skill that does harm.
+- A new robot skill from `ropaca skill new` has a `LICENSE` file.
+- `ropaca run a/b` now means the robot skill `b` by the author `a`. For a folder that is here, write `./a/b`.
+
+### Neural networks
+
 - ropaca can run learned robot skills: neural networks of the kind ACT that were trained with LeRobot 0.7.1. **No trained one exists yet**, and all
   of this is **untested on hardware**. So far a model with random weights has moved a simulated SO-101, which shows that it runs and nothing more.
 - LeRobot and PyTorch get an environment of their own, the first time that you run a learned robot skill. ropaca says how large the download is and
@@ -25,22 +60,6 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - [A plugin](lerobot_robot_ropaca/README.md) lets LeRobot's own programs record with a ropaca arm and move it, through ropaca's safety layer. On a
   real arm, you have to agree in the terminal first. It is **untested on hardware**, and isn't on PyPI. Policies and datasets that were made with
   LeRobot's own SO-101 driver don't fit, because its zero points are others.
-- `ropaca search`, `pull`, `update` and `rm` find, install and remove robot skills that others share. Before it installs one, ropaca shows who
-  made it and where its code is, and asks. It refuses files that aren't exactly those in the list, and versions that were revoked, also when they
-  are installed already. **The public list is still empty.**
-- `ropaca search --arm so101` also says which robot skills suit an arm, before you install them. If one of them needs a newer ropaca, only that
-  one can't be installed.
-- `ropaca skill validate` checks whether others could use your robot skill, looks for passwords and paths with your name in them, and tries it in
-  simulation.
-- `ropaca publish` puts a robot skill in your own GitHub account and asks for a place in the public list, with a pull request. The model of a
-  learned one goes to Hugging Face. It shows every file first and asks, and uses the login of `gh` and `hf`. `ropaca withdraw` takes a version back.
-- `ropaca submit` sends all results that `ropaca test` recorded for a robot skill, as "community reported". The website shows them
-  next to our own, and says that nobody has checked them. There are none yet.
-- **Nobody has published or sent anything for real yet**, only to programs that play GitHub and Hugging Face. See
-  [the guide](docs/share-a-skill.md).
-- [SAFETY.md](SAFETY.md#report-a-harmful-robot-skill) says how to report a shared robot skill that does harm.
-- A new robot skill from `ropaca skill new` has a `LICENSE` file.
-- `ropaca run a/b` now means the robot skill `b` by the author `a`. For a folder that is here, write `./a/b`.
 - `ropaca record` records examples for a neural network with your arm, through LeRobot. You move the arm with an SO-101 leader arm or
   with the keyboard. A real arm asks first. It refuses a camera picture that is too dark. The examples stay on your computer. This is
   **untested on hardware**.
@@ -48,23 +67,15 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   runs it after a yes. `--cloud` explains how to do it on a rented computer, and starts nothing. So far we have only trained for a few
   steps with it, to see that it works, so **nothing useful has come out of it yet**.
 - Datasets that the plugin records with a simulated arm now have a robot type that ends with `_simulated`.
+
+### And
+
+- Results on a real arm only count for exactly the files that were tested. If you change your robot skill, the count starts anew.
 - The guides are also on the website, at <https://ropaca.rohitjg.com/docs/>.
-- Six more robot skills are built in: `stack-cubes`, `sort-by-colour`, `press-button`, `draw-shape`, `dance` and `tic-tac-toe`. How often each worked in
-  simulation is in its README. All of this is **untested on hardware**.
-- `ctx.time` tells a robot skill how many seconds it has been running. Without that, it couldn't keep to a beat. The SDK is version 0.1.2 now.
 - The website has a page for each robot skill and each built-in arm. It says what fits and why not, how often it worked in simulation, and
   that all of it is **untested on hardware**. If you choose your arm there, your browser remembers it and nobody else gets to know.
-- New guides: [if something doesn't work](docs/troubleshooting.md), and all fields of [skill.yaml](docs/skill-yaml.md) and
-  [profile.yaml](docs/profile-yaml.md).
-- `ropaca show` says what a robot skill does, what it needs and who made it, also before you install it.
 - `ropaca report` writes a file about a run that went wrong, for a bug report. It leaves out your name, your folders and serial numbers, shows
   you all of it, and sends nothing.
-- `ropaca setup` puts settings aside that nobody can read any more, and makes new ones. Before, almost no command worked then.
-- On a Linux computer that can't draw, ropaca says which packages are missing.
-- Forgotten quotes, as in `--object red cube`, are explained, and `-h` works. `ropaca list` shows each line as soon as it is known.
-- `ropaca profile export` no longer copies our SO-101 under your name if you haven't set up an arm.
-- With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
-- With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
 - Three new pages: [what helps if something doesn't work](docs/troubleshooting.md), and all fields of [skill.yaml](docs/skill-yaml.md) and
   [profile.yaml](docs/profile-yaml.md).
 - On a Linux computer without OpenGL, such as a server, ropaca says what to install. Before, a robot skill that has to see ended with many lines
