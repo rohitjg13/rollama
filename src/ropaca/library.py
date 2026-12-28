@@ -62,7 +62,12 @@ def skill(name: str) -> tuple[Path, Skill]:
     """A skill's folder and its manifest. Raises NotFound or FileError."""
     if is_shared(name):
         return _installed(name)
-    return read(_find("skills", "skill", name, "skill.yaml"))
+    file = _find("skills", "skill", name, "skill.yaml")
+    if file.is_relative_to(_all_files().resolve()):  # nobody would hear that it was revoked
+        raise NotFound(
+            f"This is the folder of an installed skill. Use its name, as in `{APP_NAME} list`."
+        )
+    return read(file)
 
 
 def read(file: Path) -> tuple[Path, Skill]:
@@ -109,7 +114,7 @@ def receipt(name: str) -> Path:
 
 def files_of(entry: Published) -> Path:
     """Named after what is in it, so that a folder never changes into another version."""
-    return folders.data() / "skill-files" / entry.sha256
+    return _all_files() / entry.sha256
 
 
 def is_whole(entry: Published) -> bool:
@@ -137,6 +142,10 @@ def _damaged(name: str) -> str:
         f"The files of {name} aren't those that were installed. `{APP_NAME} pull {name}` gets them "
         f"again. To change a skill, make a copy: `{APP_NAME} skill new my-skill --from ...`."
     )
+
+
+def _all_files() -> Path:
+    return folders.data() / "skill-files"
 
 
 def _receipts() -> Path:

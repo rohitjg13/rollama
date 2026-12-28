@@ -477,6 +477,9 @@ def test_a_revoked_version_is_refused_everywhere(shop: Shop, home: Path) -> None
         done = ropaca(*words)
         assert done.exit_code == 6, done.output
         assert "revoked, and ropaca doesn't run it any more: It deletes files." in done.output
+    done = ropaca("run", str(library.files_of(library.entry(TOWEL))), "--sim")  # no way around it
+    assert done.exit_code == 2
+    assert "Use its name" in done.output
     listed = ropaca("list")
     assert listed.exit_code == 0
     assert "It deletes files." in listed.output
