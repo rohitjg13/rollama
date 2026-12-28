@@ -6,6 +6,10 @@ This needs LeRobot, so it runs in an environment of its own and not in ropaca's.
 LeRobot dataset. Everything in it is simulated.
 
 Each run happens twice. The first time counts, and the second repeats its commands with pictures.
+Meanwhile something pushes the arm off its way now and then, and what gets written down is the right
+way. `pick-cube` itself never goes wrong. A model that only saw that would never learn to look where
+the cube is once the arm has turned towards it, and its small mistakes would add up.
+
 The seeds begin at 1,000,000, and `ropaca test` only draws smaller ones. So nobody ever tests with a
 scene that is in here.
 """
@@ -28,6 +32,9 @@ FIRST = 1_000_000
 RATE = 10  # pictures a second
 STILL = 1.0  # seconds at the end, so that it learns to hold the cube up
 UP = 0.03  # metres, as in the check `object_lifted`
+PUSH = 6.0  # degrees at most, for each joint
+# Seconds: how long a push takes to build up and to fade, and how long before the grasp they end.
+RAMP, CALM = 0.4, 0.6
 
 type Episode = tuple[NDArray[np.uint8], NDArray[np.float32], NDArray[np.float32]]
 
@@ -35,7 +42,9 @@ type Episode = tuple[NDArray[np.uint8], NDArray[np.float32], NDArray[np.float32]
 def demonstrate(seed: int) -> Episode | None:
     """Pictures, where the arm was, and where it should be one picture later. None if it failed."""
     from ropaca import library, recorder
+    from ropaca.protocol import Refused
     from ropaca.runtime.run import SETTLING, Options, replay, simulate
+    from ropaca.safety import SafetyStop
     from ropaca.sim import Simulation
     from ropaca.types import TICK
 
@@ -47,6 +56,8 @@ def demonstrate(seed: int) -> Episode | None:
     targets = recorder.targets(run)[: round((SETTLING + run.seconds) / TICK)]
     targets = np.vstack([targets, np.repeat(targets[-1:], round(STILL / TICK), axis=0)])
     every = round(1 / RATE / TICK)
+    pushed = targets.copy()
+    pushed[:, :-1] += _pushes(targets, robot, np.random.default_rng(seed))
     pictures, states, actions = [], [], []
 
     @contextlib.contextmanager
@@ -68,11 +79,42 @@ def demonstrate(seed: int) -> Episode | None:
         simulation.after_tick = look
         yield
 
-    end = replay(run, robot, targets, show=watch)
+    try:
+        end = replay(run, robot, pushed, show=watch)
+    except (Refused, SafetyStop):  # a push was more than this arm may do there
+        return None
     red = next(thing.name for thing in run.objects if thing.colour == "red")
     if end[red].position[2] < UP:
         return None
     return np.array(pictures), np.array(states), np.array(actions)
+
+
+def _pushes(
+    targets: NDArray[np.float64], robot: Any, chance: np.random.Generator
+) -> NDArray[np.float64]:
+    """How far off each joint is in each tick, in radians. Once the hand goes down, only the joints
+    that turn it sideways get pushed, or it would hit the table."""
+    from ropaca.kinematics import Kinematics
+    from ropaca.types import TICK
+
+    kinematics = Kinematics(robot)
+    height = np.array([kinematics.tool(row[:-1]).position[2] for row in targets])
+    grasp = int(height.argmin())
+    down = int(np.flatnonzero(height[:grasp] > height[grasp] + 0.05).max(initial=0))
+    off, ramp, start = np.zeros_like(targets[:, :-1]), round(RAMP / TICK), 0
+    while True:
+        start += round(chance.uniform(0.1, 0.6) / TICK)
+        stay = round(chance.uniform(0.1, 0.6) / TICK)
+        end = start + 2 * ramp + stay
+        if end > grasp - round(CALM / TICK):
+            return off
+        rise = 0.5 - 0.5 * np.cos(np.pi * np.arange(ramp) / ramp)
+        shape = np.concatenate([rise, np.ones(stay), rise[::-1]])
+        push = np.radians(chance.uniform(-PUSH, PUSH, off.shape[1]))
+        if end > down:
+            push[1:-1] = 0
+        off[start:end] = shape[:, None] * push
+        start = end
 
 
 def _numbers(row: NDArray[np.float64]) -> NDArray[np.float32]:
