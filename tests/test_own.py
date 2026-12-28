@@ -1,12 +1,13 @@
 """The two files about the arm on this computer."""
 
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from ropaca import own
+from ropaca import folders, own
 from ropaca.robot import Robot
 from ropaca.schemas import FileError
 
@@ -103,3 +104,19 @@ def test_a_calibration_without_one_of_the_joints(sketch: Robot, home: Path) -> N
     assert saved
     with pytest.raises(FileError, match="another arm"):
         saved.fit(sketch)
+
+
+def test_two_programs_write_the_same_file(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Such as the list of robot skills. At every moment, all of one of them is there."""
+    file, replace = home / "list.json", Path.replace
+
+    def meanwhile(new: Path, to: Path) -> Path:
+        monkeypatch.setattr(Path, "replace", replace)
+        monkeypatch.setattr(os, "getpid", lambda: 4711)
+        folders.write(file, "theirs")
+        return replace(new, to)
+
+    monkeypatch.setattr(Path, "replace", meanwhile)
+    folders.write(file, "ours")
+    assert file.read_text() == "ours"
+    assert [*home.iterdir()] == [file]

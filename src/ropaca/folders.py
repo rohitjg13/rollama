@@ -2,6 +2,7 @@
 
 import os
 import sys
+import threading
 from pathlib import Path
 
 from ropaca import APP_NAME
@@ -29,6 +30,7 @@ def built_in(kind: str) -> Path:
 def write(file: Path, text: str) -> None:
     """All at once, so that a crash can't leave half a file."""
     file.parent.mkdir(parents=True, exist_ok=True)
-    new = file.with_suffix(".new")
+    # Another ropaca may write the same file right now, and so may another thread of this one.
+    new = file.with_suffix(f".{os.getpid()}-{threading.get_ident()}.new")
     new.write_text(text, encoding="utf-8")
     new.replace(file)
