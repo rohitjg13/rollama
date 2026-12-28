@@ -5,7 +5,8 @@
 
 The options are those of `ropaca test`. Without a seed the scenes are new, so nobody can choose
 lucky ones. Repeating uses the recorded seed, and fails if a success rate has dropped by more than
-5 points. After writing down a new result, run make_files.py, because the website shows it too.
+5 points and below its likely range, because a few trials can differ between computers. After
+writing down a new result, run make_files.py, because the website shows it too.
 """
 
 import json
@@ -15,6 +16,8 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+from ropaca.matcher import Trials
 
 RESULTS = Path(__file__).parents[1] / "docs/results.json"
 DROP = 0.05
@@ -61,7 +64,8 @@ def repeat() -> bool:
     for old in read():
         new = measure(shlex.split(old["command"])[2:])
         before, now = (each["worked"] / each["trials"] for each in (old, new))
-        worse = now < before - DROP - 1e-9
+        least, _ = Trials(old["worked"], old["trials"]).likely
+        worse = now < min(before - DROP, least) - 1e-9
         fine = fine and not worse
         mark = "WORSE" if worse else "ok"
         print(f"{mark}: {new['worked']} of {new['trials']}, was {old['worked']}. {old['command']}")
