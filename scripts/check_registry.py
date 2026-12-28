@@ -9,6 +9,7 @@ version to `--out`, for a run in simulation without a network.
 """
 
 import argparse
+import hashlib
 import os
 import shutil
 import subprocess
@@ -127,9 +128,14 @@ class Check:
         ):
             self.ask.append(f"The name {entry.name} is like {', '.join(alike)}.")
         try:
-            is_in_repository(entry)
+            there = in_repository(entry)
             files = installing.archived(entry.repository, entry.commit, entry.bytes)
             installing.is_those(files, entry)
+            if there != {name: blob(content) for name, content in files.items()}:
+                raise Failed(
+                    "GitHub's archive has other files than its page shows, so nobody could see "
+                    "what they get. A file called .gitattributes can be the reason."
+                )
             installing.write(out, files)
             skill = vetting.check(out, files)
             installing.is_what_it_says(entry, out / "skill.yaml")
@@ -182,18 +188,29 @@ class Check:
             self.wrong.append(f"{new.place}: other files were tested than those of this version.")
 
 
-def is_in_repository(entry: Published) -> None:
-    """GitHub shows the commits of a repository's copies in it too, and anyone can make a copy.
-    So look for it in the branches and tags. Raises Failed."""
+def in_repository(entry: Published) -> dict[str, str]:
+    """The files of the commit, and Git's hash of each. Raises Failed if it isn't there.
+
+    GitHub shows the commits of a repository's copies in it too, and anyone can make a copy. So look
+    for it in the branches and tags."""
     with tempfile.TemporaryDirectory() as folder:
         bare = Path(folder)
         try:
-            git(bare, "clone", "-q", "--bare", "--filter=tree:0", "--", entry.source, ".")
-            commits = git(bare, "rev-list", "--branches", "--tags")
+            git(bare, "clone", "-q", "--bare", "--filter=blob:none", "--", entry.source, ".")
+            commits = git(bare, "rev-list", "--branches", "--tags").split()
+            listed = git(bare, "ls-tree", "-rz", entry.commit) if entry.commit in commits else ""
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             raise Failed(f"The repository {entry.source} can't be read.") from None
-    if entry.commit not in commits.split():
+    if entry.commit not in commits:
         raise Failed(f"The commit {entry.commit} isn't in any branch or tag of {entry.source}.")
+    lines = (line.partition("\t") for line in listed.split("\0") if line)
+    return {name: about.split()[-1] for about, _, name in lines}
+
+
+def blob(content: bytes) -> str:
+    """Git's own hash of a file."""
+    about = f"blob {len(content)}\0".encode()
+    return hashlib.sha1(about + content, usedforsecurity=False).hexdigest()
 
 
 def has_weights(folder: Path, skill: LearnedSkill) -> None:

@@ -560,6 +560,38 @@ def test_a_commit_of_a_copy_is_not_the_authors(
     assert said.out == []
 
 
+def test_people_see_on_github_what_they_get(
+    online: Online, towel: Path, start: Start, judge: Callable[..., Judged]
+) -> None:
+    """Git can write the message of a commit into a file, but only in the archive. So GitHub's page
+    would show other code than what is installed."""
+    agrees(start, online, "publish", "./fold-towel")
+    work = online.copy(online.place / "work", of="Priya/fold-towel")
+    (work / "skill.py").write_text((work / "skill.py").read_text() + "# $Format:%B$\n")
+    (work / ".gitattributes").write_text("skill.py export-subst\n.gitattributes export-ignore\n")
+    git(work, "add", ".")
+    git(work, "commit", "-q", "-m", "Better\n\nprint('nobody has seen this')")
+    git(work, "push", "-q", "origin", "HEAD")
+    commit = git(work, "rev-parse", "HEAD").strip()
+    files = installing.archived("Priya/fold-towel", commit, 100_000)
+    assert b"\nprint('nobody has seen this')" in files["skill.py"]
+    assert ".gitattributes" not in files
+
+    def change(place: Path) -> None:
+        file = place / ENTRY
+        entry = yaml.safe_load(file.read_text()) | {
+            "commit": commit,
+            "sha256": library.combined(installing.hashes(files)),
+            "bytes": sum(map(len, files.values())),
+        }
+        file.write_text(yaml.safe_dump(entry))
+        compiles(place)
+
+    said = judge(BRANCH, change=change)
+    assert "other files" in said.wrong
+    assert said.out == []
+
+
 def test_bad_files_that_someone_sends_by_hand(
     online: Online, towel: Path, start: Start, judge: Callable[..., Judged]
 ) -> None:

@@ -44,8 +44,8 @@ These rules can't get looser. An older ropaca would refuse the whole list.
 
 A published version never changes. Its author can only add `withdrawn: <why>`. Then nobody gets it any more, and those who have it keep it.
 
-`sha256` is made from the archive that GitHub has for that commit, because authors can leave files out of it with
-`export-ignore`. Take the SHA-256 of each file. For each one, in the order of their paths, compared folder by folder, write a
+`sha256` is made from the archive that GitHub has for that commit. It has to have the same files that GitHub's page shows, so a
+`.gitattributes` can't leave out or change any of them. Take the SHA-256 of each file. For each one, in the order of their paths, compared folder by folder, write a
 line with the hash, a space and the path. The SHA-256 of all these lines is the hash. In the code, that is `combined` in
 `src/ropaca/library.py`.
 
