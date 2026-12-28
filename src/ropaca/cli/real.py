@@ -113,7 +113,8 @@ def mine(robot: Robot, config: own.Config) -> Mine:
         calibration = own.calibration()
         if calibration is None:
             raise words.stop(
-                f"This arm isn't calibrated yet, so nothing may move it. Run `{APP_NAME} setup`.",
+                f"This arm isn't calibrated yet, so nothing may move it. Run `{APP_NAME} setup`, "
+                "or add --sim for a simulated one.",
                 words.HARDWARE,
             )
         robot, backend = calibration.backend(robot, config.port)

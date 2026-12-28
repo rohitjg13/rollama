@@ -466,6 +466,9 @@ def doctor(*, json: bool) -> None:
 
 
 def setup(arm: str | None, *, port: str | None) -> None:
+    if sys.stdin.isatty():
+        _set_aside(own.config_file(), own.config)
+        _set_aside(own.calibration_file(), own.calibration)
     config = _config()
     if arm is None and (config is None or _is_gone(config.arm)):
         _needs_a_keyboard()
@@ -500,6 +503,16 @@ def setup(arm: str | None, *, port: str | None) -> None:
         )
     with _hardware_problems("Nothing was saved."):
         wizard.setup(name, robot, port)
+
+
+def _set_aside(file: Path, read: Callable[[], object]) -> None:
+    """A file that nobody can read any more must not keep anyone from making a new one."""
+    try:
+        read()
+    except FileError as error:
+        old = file.with_suffix(".old")
+        file.replace(old)
+        typer.echo(f"{error}\nSo its name is {old.name} now, and this makes a new one.")
 
 
 def _setup_homemade(name: str | None, given: Robot | None, port: str | None) -> None:
@@ -771,7 +784,8 @@ def _config() -> own.Config | None:
     try:
         return own.config()
     except FileError as error:
-        raise words.stop(str(error), words.WRONG_USAGE) from None
+        what = f"`{APP_NAME} setup` makes a new one. If you have no real arm, delete this file."
+        raise words.stop(f"{error}\n{what}", words.WRONG_USAGE) from None
 
 
 def which(arm: str | None) -> str:
@@ -796,7 +810,13 @@ def _arm(name: str) -> Robot:
     try:
         return library.arm(name)
     except (NotFound, FileError) as error:
-        raise words.stop(str(error), words.WRONG_USAGE) from None
+        why, config = str(error), _config()
+        if config and config.arm == name:  # nobody has typed that name
+            why += (
+                f"\nIt is the one that is set up here, in {own.config_file()}. `{APP_NAME} setup` "
+                f"sets up another one, and --arm {USUAL} takes a simulated one."
+            )
+        raise words.stop(why, words.WRONG_USAGE) from None
 
 
 def _compare(

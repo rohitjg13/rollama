@@ -3,11 +3,14 @@
 import math
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 import pytest
+from typer.testing import CliRunner
 
 from ropaca import frames, own
+from ropaca.cli import app
 from ropaca.kinematics import Kinematics
 from ropaca.protocol import Pose
 from ropaca.serial_bus import OFFSET
@@ -147,3 +150,26 @@ def test_an_arm_without_servos(start: Callable[..., Terminal]) -> None:
     terminal = start("setup", "--arm", "panda")
     assert terminal.ends() == 3
     assert "can only simulate Franka Panda so far" in terminal.shown.replace("\n", " ")
+
+
+def test_a_config_that_nobody_can_read_does_not_keep_anyone_from_a_new_one(
+    home: Path, start: Callable[..., Terminal]
+) -> None:
+    (home / "config.yaml").write_text("schema_version: 0\narm: so101\nserial: /dev/ttyACM0\n")
+    done = CliRunner().invoke(app, ["run", "wave"])
+    assert done.exit_code == 2
+    assert "`ropaca setup` makes a new one. If you have no real arm, delete" in done.output
+    terminal = start("setup")
+    terminal.until("So its name is config.old now")
+    terminal.until("Which one? [1/2/3]")
+    terminal.type("\x03")
+    assert terminal.ends() == 130
+    assert [file.name for file in home.iterdir()] == ["config.old"]
+
+
+def test_an_arm_that_is_gone_is_not_a_typing_mistake(home: Path) -> None:
+    own.save(own.Config(arm="my-arm", port="/dev/ttyACM0"))
+    done = CliRunner().invoke(app, ["check", "wave"])
+    assert (done.exit_code, "that is set up here, in" in done.output) == (2, True), done.output
+    done = CliRunner().invoke(app, ["check", "wave", "--arm", "my-arn"])
+    assert (done.exit_code, "that is set up here, in" in done.output) == (2, False), done.output
