@@ -105,7 +105,7 @@ def run(
     json: Json = False,
 ) -> None:
     say: Callable[[str], None] = _nothing if quiet or json else typer.echo
-    arm = _which(arm)
+    arm = which(arm)
     robot = _arm(arm)
     config = _config()
     if config and config.arm == arm and not sim:
@@ -192,7 +192,7 @@ def test(
     json: Json = False,
 ) -> None:
     say: Callable[[str], None] = _nothing if json else typer.echo
-    arm = _which(arm)
+    arm = which(arm)
     robot = _arm(arm)
     config = _config()
     if config and config.arm == arm and not sim:
@@ -314,7 +314,7 @@ def scene(
 ) -> None:
     _refuse_unless_it_can_be_simulated(skill)
     out = out or Path(f"{skill.name.replace('/', '-')}-scenes.png")
-    approving.show(name, folder, skill, params, _arm(_which(arm)), out, approve=approve)
+    approving.show(name, folder, skill, params, _arm(which(arm)), out, approve=approve)
 
 
 def new_skill(name: str, source: str | None) -> None:
@@ -329,7 +329,7 @@ def new_skill(name: str, source: str | None) -> None:
 
 
 def demo(arm: str | None, *, headless: bool) -> None:
-    arm = _which(arm)
+    arm = which(arm)
     robot = _arm(arm)
     codes = []
     for name in dict.fromkeys(name for name, _, _ in DEMO):
@@ -362,7 +362,7 @@ def demo(arm: str | None, *, headless: bool) -> None:
 
 
 def list_skills(arm: str | None, *, json: bool) -> None:
-    robot = _arm(_which(arm))
+    robot = _arm(which(arm))
     found, broken = [], []
     for name in library.skills():
         try:
@@ -387,7 +387,7 @@ def list_skills(arm: str | None, *, json: bool) -> None:
 
 
 def check(name: str, arm: str | None, *, json: bool) -> None:
-    arm = _which(arm)
+    arm = which(arm)
     robot = _arm(arm)
     _, skill = _skill(name)
     checks = _compare(robot, skill)
@@ -467,7 +467,7 @@ def setup(arm: str | None, *, port: str | None) -> None:
         _needs_a_keyboard()
         typer.echo(WHICH_ARM)
         arm = {"1": USUAL, "2": HOMEMADE, "3": IN_ROS}[wizard.choose("Which one?", ["1", "2", "3"])]
-    name = _which(arm)
+    name = which(arm)
     if name == HOMEMADE:
         _setup_homemade(None, None, port)
         return
@@ -515,7 +515,7 @@ def validate_profile(arm: str) -> None:
 
 
 def export_profile(arm: str | None, author: str | None) -> None:
-    robot = _arm(_which(arm))
+    robot = _arm(which(arm))
     to = Path(robot.profile.model)
     files = _copy(robot, to, author)
     profile = Robot.load(to / robot.file.name).profile
@@ -631,7 +631,7 @@ def _hardware_problems(after: str) -> Iterator[None]:
 
 
 def control(arm: str | None, *, sim: bool, headless: bool) -> None:
-    arm = _which(arm)
+    arm = which(arm)
     robot, config = _arm(arm), _config()
     if sim or not config or config.arm != arm:
         config = None
@@ -659,7 +659,7 @@ def record(
 ) -> None:
     from ropaca.cli import teaching
 
-    arm = _which(arm)
+    arm = which(arm)
     robot, config = _arm(arm), _config()
     if not sim and (config is None or config.arm != arm):
         raise words.stop(
@@ -691,7 +691,7 @@ def finetune(
             f"{skill.name} is a program and not a neural network, so there is nothing to train.",
             words.WRONG_USAGE,
         )
-    robot = _arm(_which(arm))
+    robot = _arm(which(arm))
     plan = teaching.plan(folder, skill, robot, data, out, steps, device, yes=yes)
     _refuse_unless_it_fits(plan.skill, robot, _nothing)
     if cloud:
@@ -703,7 +703,7 @@ def finetune(
 def ros(arm: str | None, *, sim: bool, headless: bool, allow_moves: bool, speed: float) -> None:
     from ropaca.cli import offering
 
-    arm = _which(arm)
+    arm = which(arm)
     robot, config = _arm(arm), _config()
     if sim or not config or config.arm != arm:
         config = None
@@ -736,7 +736,7 @@ def settings(*, json: bool) -> None:
     here, default = str(own.config_file()), "the default"
     found = [
         ("files", str(folders.data()), home if home in os.environ else default),
-        ("arm", _which(chosen), ARM_VARIABLE if chosen else here if config else default),
+        ("arm", which(chosen), ARM_VARIABLE if chosen else here if config else default),
     ]
     if registry.VARIABLE in os.environ:
         found.append(("list of skills", registry.address(), registry.VARIABLE))
@@ -770,7 +770,7 @@ def _config() -> own.Config | None:
         raise words.stop(str(error), words.WRONG_USAGE) from None
 
 
-def _which(arm: str | None) -> str:
+def which(arm: str | None) -> str:
     """The arm that was asked for, or that is set up, or else the usual one."""
     if arm:
         return library.arm_name(arm)

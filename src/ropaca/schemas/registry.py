@@ -9,10 +9,11 @@ from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from packaging.version import Version as Number
-from pydantic import AfterValidator, Field, TypeAdapter, model_validator
+from pydantic import AfterValidator, AwareDatetime, Field, TypeAdapter, model_validator
 
 from ropaca.schemas import files
 from ropaca.schemas.base import Model, Slug, Text, Version, mistake
+from ropaca.schemas.skill import FailureCode
 
 # The most that a skill's folder may hold. Large weights belong on Hugging Face.
 MAX_BYTES = 50_000_000
@@ -129,6 +130,77 @@ class Revoked(Model):
     reason: Annotated[Line, Field(description="People see this.")]
 
 
+class Tested(Model):
+    """One test by `ropaca test`, as it was recorded."""
+
+    began: Annotated[AwareDatetime, Field(examples=["2026-12-28 09:30:00+00:00"])]
+    ropaca: Annotated[Line, Field(description="The version that ran it.")]
+    profile_version: Annotated[ShortVersion, Field(description="Of the arm's profile.")]
+    params: Annotated[
+        dict[str, Line | int | float | bool], Field(description="The skill's options.")
+    ] = {}
+    trials: Annotated[int, Field(ge=0, description="Those that count.")]
+    successes: Annotated[int, Field(ge=0)]
+    failures: Annotated[
+        dict[FailureCode | Literal["other"], Annotated[int, Field(ge=1)]],
+        Field(description="How often each kind of failure came up."),
+    ] = {}
+    invalid: Annotated[int, Field(ge=0, description="Trials that don't count.")] = 0
+    judged_by_person: Annotated[
+        int, Field(ge=0, description="Trials in which a person said whether it worked.")
+    ] = 0
+    video: Annotated[
+        str | None,
+        Field(
+            pattern=r"^https://[^\s<>\"]+$",
+            max_length=300,
+            description="Where a film of it is. Tests on real arms need one.",
+            examples=["https://example.com/my-test"],
+        ),
+    ] = None
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.successes + sum(self.failures.values()) != self.trials:
+            raise mistake("Successes and failures aren't as many as the trials.", "Count again.")
+        return self
+
+
+class Results(Model):
+    """A file in `registry/results/`: the tests that one person did with one version of a skill on
+    one kind of arm. Nobody has checked them, so they are community reported."""
+
+    schema_version: Annotated[Literal[1], Field(examples=[1])]
+    skill: Annotated[
+        str,
+        Field(pattern=f"^({SHARED_NAME}|{SHARED_NAME.rpartition('/')[2]})$", max_length=104),
+    ]
+    version: ShortVersion
+    skill_hash: Annotated[
+        str, Field(pattern="^[0-9a-f]{64}$", description="Of its files, without the README.")
+    ]
+    arm: Annotated[Slug, Field(description="An arm that ropaca knows.", examples=["so101"])]
+    simulated: bool
+    submitter: Annotated[Slug, Field(description="On GitHub, in lower-case letters.")]
+    submitter_id: Annotated[int, Field(ge=1, description="The number of that account.")]
+    tests: Annotated[list[Tested], Field(min_length=1, max_length=200)]
+
+    @property
+    def place(self) -> str:
+        where = "simulated" if self.simulated else "real"
+        return f"{self.skill}/{self.version}/{self.arm}-{where}/{self.submitter}.yaml"
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if not any(each.trials for each in self.tests):
+            raise mistake("No trial counts, so this says nothing.", "Test it first.", "tests")
+        if len({each.began for each in self.tests}) < len(self.tests):
+            raise mistake("One test is there twice.", "Remove one.", "tests")
+        if not self.simulated and not all(each.video for each in self.tests):
+            raise mistake("A test on a real arm has no video.", "Add a link to one.", "tests")
+        return self
+
+
 class RevokedFile(Model):
     """The file `registry/revoked.yaml`."""
 
@@ -189,6 +261,7 @@ class Index(Model):
 
 
 ENTRY: TypeAdapter[Entry] = TypeAdapter(Entry)
+RESULTS: TypeAdapter[Results] = TypeAdapter(Results)
 REVOKED: TypeAdapter[RevokedFile] = TypeAdapter(RevokedFile)
 INDEX: TypeAdapter[Index] = TypeAdapter(Index)
 
@@ -196,6 +269,11 @@ INDEX: TypeAdapter[Index] = TypeAdapter(Index)
 def load_entry(path: Path) -> Entry:
     """Raises FileError if anything is wrong with the file."""
     return files.read(path, ENTRY)
+
+
+def load_results(path: Path) -> Results:
+    """Raises FileError if anything is wrong with the file."""
+    return files.read(path, RESULTS)
 
 
 def load_revoked(path: Path) -> list[Revoked]:

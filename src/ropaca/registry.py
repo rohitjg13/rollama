@@ -23,7 +23,14 @@ from ropaca import APP_NAME, folders
 from ropaca.schemas import FileError
 from ropaca.schemas.base import Model
 from ropaca.schemas.files import Problem, mistake_at
-from ropaca.schemas.registry import Index, Published, load_entry, load_revoked
+from ropaca.schemas.registry import (
+    Index,
+    Published,
+    Results,
+    load_entry,
+    load_results,
+    load_revoked,
+)
 
 ADDRESS = f"https://{APP_NAME}.rohitjg.com/index/v1.json"
 VARIABLE = f"{APP_NAME.upper()}_INDEX"  # replaces it, with another address or a file
@@ -82,6 +89,33 @@ def combine(folder: Path) -> Index:
     except ValidationError as error:
         why = error.errors()[0]["ctx"]
         raise FileError(Problem(folder, 1, "", why["problem"], why["fix"])) from None
+
+
+def results(folder: Path) -> list[Results]:
+    """All results that people have sent. Raises FileError if something is wrong with them."""
+    problems: list[Problem] = []
+    found = []
+    place = folder / "results"
+    for file in sorted(place.rglob("*")):
+        if file.is_dir() or file.name.startswith("."):
+            continue
+        try:
+            each = load_results(file)
+            if file.relative_to(place).as_posix() != each.place:
+                fix = f"Its place is results/{each.place}."
+                raise mistake_at(file, ("skill",), "The file is in the wrong place.", fix)
+        except FileError as error:
+            problems += error.problems
+        else:
+            found.append(each)
+    if problems:
+        raise FileError(*problems)
+    return found
+
+
+def compiled(index: Index) -> str:
+    """What is in the file `registry/index.json`."""
+    return index.model_dump_json(exclude_defaults=True) + "\n"
 
 
 def lookalikes(name: str, others: Iterable[str]) -> list[str]:

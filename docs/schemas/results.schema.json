@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Tested": {
+      "additionalProperties": false,
+      "description": "One test by `ropaca test`, as it was recorded.",
+      "properties": {
+        "began": {
+          "examples": [
+            "2026-12-28 09:30:00+00:00"
+          ],
+          "format": "date-time",
+          "title": "Began",
+          "type": "string"
+        },
+        "ropaca": {
+          "description": "The version that ran it.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Ropaca",
+          "type": "string"
+        },
+        "profile_version": {
+          "description": "Of the arm's profile.",
+          "examples": [
+            "1.0.0"
+          ],
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+          "title": "Profile Version",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "default": {},
+          "description": "The skill's options.",
+          "title": "Params",
+          "type": "object"
+        },
+        "trials": {
+          "description": "Those that count.",
+          "minimum": 0,
+          "title": "Trials",
+          "type": "integer"
+        },
+        "successes": {
+          "minimum": 0,
+          "title": "Successes",
+          "type": "integer"
+        },
+        "failures": {
+          "additionalProperties": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "default": {},
+          "description": "How often each kind of failure came up.",
+          "title": "Failures",
+          "type": "object"
+        },
+        "invalid": {
+          "default": 0,
+          "description": "Trials that don't count.",
+          "minimum": 0,
+          "title": "Invalid",
+          "type": "integer"
+        },
+        "judged_by_person": {
+          "default": 0,
+          "description": "Trials in which a person said whether it worked.",
+          "minimum": 0,
+          "title": "Judged By Person",
+          "type": "integer"
+        },
+        "video": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "pattern": "^https://[^\\s<>\\\"]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where a film of it is. Tests on real arms need one.",
+          "examples": [
+            "https://example.com/my-test"
+          ],
+          "title": "Video"
+        }
+      },
+      "required": [
+        "began",
+        "ropaca",
+        "profile_version",
+        "trials",
+        "successes"
+      ],
+      "title": "Tested",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A file in `registry/results/`: the tests that one person did with one version of a skill on\none kind of arm. Nobody has checked them, so they are community reported.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "examples": [
+        1
+      ],
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "skill": {
+      "maxLength": 104,
+      "pattern": "^([a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*|[a-z0-9]+(-[a-z0-9]+)*)$",
+      "title": "Skill",
+      "type": "string"
+    },
+    "version": {
+      "description": "Three numbers, such as 1.0.0.",
+      "examples": [
+        "1.0.0"
+      ],
+      "maxLength": 32,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "title": "Version",
+      "type": "string"
+    },
+    "skill_hash": {
+      "description": "Of its files, without the README.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Skill Hash",
+      "type": "string"
+    },
+    "arm": {
+      "description": "An arm that ropaca knows.",
+      "examples": [
+        "so101"
+      ],
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Arm",
+      "type": "string"
+    },
+    "simulated": {
+      "title": "Simulated",
+      "type": "boolean"
+    },
+    "submitter": {
+      "description": "On GitHub, in lower-case letters.",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Submitter",
+      "type": "string"
+    },
+    "submitter_id": {
+      "description": "The number of that account.",
+      "minimum": 1,
+      "title": "Submitter Id",
+      "type": "integer"
+    },
+    "tests": {
+      "items": {
+        "$ref": "#/$defs/Tested"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Tests",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "skill",
+    "version",
+    "skill_hash",
+    "arm",
+    "simulated",
+    "submitter",
+    "submitter_id",
+    "tests"
+  ],
+  "title": "Results",
+  "type": "object"
+}

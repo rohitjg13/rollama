@@ -9,9 +9,7 @@ from typer.core import TyperGroup
 from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
-PLANNED = (
-    "publish", "report", "show", "submit",
-)  # fmt: skip
+PLANNED = ("report", "show")
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
 
@@ -88,6 +86,17 @@ Device = Annotated[
 Headless = Annotated[bool, typer.Option("--headless", help="Don't open the live view.")]
 
 
+Folder = Annotated[str, typer.Argument(help="The skill's folder, such as ./my-skill.")]
+Virtual = Annotated[
+    str | None,
+    typer.Option(
+        "--arm",
+        help="Which arm to simulate. The first one that suits the skill if left out.",
+        show_default=False,
+    ),
+]
+
+
 def _print_version(value: bool) -> None:
     if value:
         typer.echo(f"{APP_NAME} {__version__}")
@@ -106,6 +115,14 @@ def new_skill(
     from ropaca.cli import commands
 
     commands.new_skill(name, source)
+
+
+@making.command("validate")
+def validate_skill(folder: Folder, arm: Virtual = None) -> None:
+    """Check whether a skill can be shared, and try it in simulation. Nothing is uploaded."""
+    from ropaca.cli import publishing
+
+    publishing.validate(folder, arm)
 
 
 @describing.command("validate")
@@ -231,6 +248,41 @@ def remove(skill: Shared) -> None:
     from ropaca.cli import pulling
 
     pulling.remove(skill)
+
+
+@app.command()
+def publish(folder: Folder, arm: Virtual = None) -> None:
+    """Put a skill of yours on GitHub, and ask for a place in the public list. Asks you first."""
+    from ropaca.cli import publishing
+
+    publishing.publish(folder, arm)
+
+
+@app.command()
+def withdraw(
+    skill: Shared,
+    version: Annotated[str, typer.Argument(help="Such as 1.0.0.")],
+    why: Annotated[str, typer.Argument(help="Everyone can read this.")],
+) -> None:
+    """Ask people not to install a version of your skill any more. Asks you first."""
+    from ropaca.cli import publishing
+
+    publishing.withdraw(skill, version, why)
+
+
+@app.command()
+def submit(
+    skill: Annotated[str, typer.Argument(help="Its name in the public list.")],
+    arm: Arm = None,
+    sim: Annotated[bool, typer.Option("--sim", help="Send the simulated tests.")] = False,
+    video: Annotated[
+        str | None, typer.Option(help="The address of a video of the test, for a real arm.")
+    ] = None,
+) -> None:
+    """Send what `ropaca test` has recorded to the public list. Asks you first."""
+    from ropaca.cli import publishing
+
+    publishing.submit(skill, arm, sim=sim, video=video)
 
 
 @app.command()

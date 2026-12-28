@@ -22,6 +22,7 @@ def main() -> None:
     given = options.parse_args()
     try:
         index = registry.combine(given.registry)
+        results = registry.results(given.registry)
     except FileError as error:
         sys.exit(str(error))
     names = sorted({each.name for each in index.skills})
@@ -29,8 +30,9 @@ def main() -> None:
         if alike := registry.lookalikes(name, [*library.built_in_skills(), *names]):
             print(f"A maintainer has to look at {name}. It is like {', '.join(alike)}.")
     if given.out:
-        folders.write(given.out, index.model_dump_json(exclude_defaults=True) + "\n")
+        folders.write(given.out, registry.compiled(index))
     print(f"{len(index.skills)} versions of {len(names)} skills, all in order.")
+    print(f"{len(results)} files with results that people have sent.")
 
 
 if __name__ == "__main__":

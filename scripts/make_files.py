@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ropaca import registry
 from ropaca.schemas.profile import PROFILE
-from ropaca.schemas.registry import ENTRY, INDEX, REVOKED
+from ropaca.schemas.registry import ENTRY, INDEX, RESULTS, REVOKED
 from ropaca.schemas.skill import SKILL
 
 ROOT = Path(__file__).parents[1]
@@ -22,6 +22,7 @@ def schemas() -> dict[Path, str]:
         "profile": PROFILE.json_schema(),
         "skill": SKILL.json_schema(),
         "entry": ENTRY.json_schema(),
+        "results": RESULTS.json_schema(),
         "revoked": REVOKED.json_schema(),
         "index": INDEX.json_schema(),
     }
@@ -48,7 +49,7 @@ def guide() -> dict[Path, str]:
 
 def index() -> dict[Path, str]:
     made = registry.combine(ROOT / "registry")
-    return {ROOT / "registry/index.json": made.model_dump_json(exclude_defaults=True) + "\n"}
+    return {ROOT / "registry/index.json": registry.compiled(made)}
 
 
 def files() -> dict[Path, str]:
