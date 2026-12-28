@@ -164,7 +164,7 @@ We publish the numbers, including the bad ones. **All of them are from simulatio
 | pick-cube, green block | 100 of 100 |  |  |  |  |
 | pick-cube, blue ball | 0 of 100 |  |  |  |  |
 | stack-cubes, red cube, blue cube | 96 of 100 | 38 of 40 | 39 of 40 | 34 of 40 | 39 of 40 |
-| press-button, red button | 100 of 100 | 40 of 40 | 40 of 40 | 28 of 28 | 40 of 40 |
+| press-button, red button | 100 of 100 | 40 of 40 | 40 of 40 | 37 of 37 | 40 of 40 |
 | sort-by-colour, red cube, blue cube | 97 of 100 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 |
 | draw-shape, star | 100 of 100 | 0 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
 | tic-tac-toe, red cube, blue cube | 89 of 100 | 28 of 40 | 36 of 40 | 33 of 40 | 29 of 40 |

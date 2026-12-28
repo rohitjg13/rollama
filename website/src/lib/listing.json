@@ -744,7 +744,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2.8794,
+     "rank": 2.9059,
      "checks": [
       {
        "name": "joints",
@@ -762,13 +762,13 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "28 of 28 (100%, likely 88-100%)",
+     "simulation": "37 of 37 (100%, likely 91-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "button red button",
-       "text": "28 of 28 (100%, likely 88-100%)",
+       "text": "37 of 37 (100%, likely 91-100%)",
        "date": "2026-12-28"
       }
      ]

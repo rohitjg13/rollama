@@ -469,26 +469,6 @@
     "date": "2026-12-28"
   },
   {
-    "command": "ropaca test press-button --button 'red button' --trials 40 --arm panda --sim --seed 768704",
-    "skill": "press-button",
-    "skill_version": "0.1.0",
-    "params": {
-      "button": "red button",
-      "speed": 0.5
-    },
-    "arm": "panda",
-    "arm_model": "panda",
-    "arm_name": "Franka Panda",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 28,
-    "trials": 28,
-    "left_out": 12,
-    "date": "2026-12-28"
-  },
-  {
     "command": "ropaca test stack-cubes --trials 40 --arm panda --sim --seed 846157",
     "skill": "stack-cubes",
     "skill_version": "0.1.0",
@@ -672,6 +652,26 @@
     "worked": 29,
     "trials": 40,
     "left_out": 0,
+    "date": "2026-12-28"
+  },
+  {
+    "command": "ropaca test press-button --button 'red button' --trials 40 --arm panda --sim --seed 768704",
+    "skill": "press-button",
+    "skill_version": "0.1.0",
+    "params": {
+      "button": "red button",
+      "speed": 0.5
+    },
+    "arm": "panda",
+    "arm_model": "panda",
+    "arm_name": "Franka Panda",
+    "profile_version": "1.0.0",
+    "ropaca": "0.4.5",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 37,
+    "trials": 37,
+    "left_out": 3,
     "date": "2026-12-28"
   }
 ]
