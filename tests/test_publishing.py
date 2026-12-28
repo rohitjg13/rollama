@@ -168,6 +168,7 @@ def test_from_a_folder_to_the_list_and_back(
     online: Online, towel: Path, start: Start, home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (towel / ".DS_Store").touch()
+    monkeypatch.setenv("TZ", "Asia/Tokyo")
     shown = agrees(start, online, "publish", "./fold-towel")
     for part in (
         "Skill  priya/fold-towel 1.0.0, license Apache-2.0",
@@ -195,10 +196,12 @@ def test_from_a_folder_to_the_list_and_back(
     (pull,) = online.state["pulls"]
     assert (pull["head"], pull["base"]) == (f"Priya:{BRANCH}", "main")
 
-    # Nobody's own address, in none of the commits.
+    # Nobody's own address, and not where in the world they are, in none of the commits.
     for repository in ("Priya/fold-towel", "Priya/ropaca"):
         said = git(online.bare(repository), "log", "--all", "-1", "--format=%an %ae %cn %ce")
         assert said.split() == ["Priya", "4711+Priya@users.noreply.github.com"] * 2
+        said = git(online.bare(repository), "log", "--all", "-1", "--format=%ad %cd")
+        assert said.count("+0000") == 2
 
     # Once it is merged, others can install it.
     online.merge(BRANCH)

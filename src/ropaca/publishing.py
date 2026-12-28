@@ -406,6 +406,7 @@ def _git(folder: Path, *words: str, me: Account | None = None) -> str:
         parts = {"NAME": me.login, "EMAIL": me.address}
         whose = ("AUTHOR", "COMMITTER")
         who = {f"GIT_{each}_{part}": is_ for each in whose for part, is_ in parts.items()}
+        who["TZ"] = "UTC"  # a commit says in which time zone it was made
     return _run(["git", *options, *words], folder, more=who)
 
 
