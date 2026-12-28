@@ -84,7 +84,7 @@ Left: what the camera sees. Middle: the corrected picture. Right: a real one fro
 
 20 scenes, four moments, six directions, the simulated camera's own errors. In pixels of 640, each 1.3 mm of table: the middle value, and what 9 of 10 stay below.
 
-| Moved | Cube, not corrected | **Cube, corrected** | Cube, corrected for the table's plane | Fingertips at the grasp, corrected | 5 cm above it | At home | Part of the picture that isn't seen |
+| Moved | Cube, not corrected | **Cube, corrected** | Cube, corrected for the table's plane | Fingertips at the grasp, corrected | 4.5 cm above it | At home | Part of the picture that isn't seen |
 |---|---|---|---|---|---|---|---|
 | not at all | 0.0 / 0.0 | **2.5 / 3.8** | 2.6 / 3.8 | 2.6 / 3.8 | 2.6 / 3.9 | 2.6 / 3.8 | 1% |
 | 2 cm | 1.9 / 3.8 | **2.6 / 3.9** | 2.6 / 3.8 | 2.5 / 3.9 | 2.5 / 4.1 | 3.5 / 6.0 | 2% |
@@ -101,3 +101,38 @@ Left: what the camera sees. Middle: the corrected picture. Right: a real one fro
 - **The plane half a cube up is better than the table's** from 10 cm on.
 - **A turn does far more harm than a move,** if nobody corrects it. 2 degrees shift the picture as much as 20 cm do when the camera is aimed at the same point again. Nobody aims a tripod that well by hand.
 - **The arm is wrong as soon as it is high.** At home, after a move of 10 cm, the fingertips are 15 pixels off, and after 30 cm 42 (up to 120 and more).
+
+### How exact must the calibration be?
+
+The same with other mistakes in what ropaca believes about its camera. The way of the mistake is random for each scene. 20 scenes, the corrected cube, in pixels as above:
+
+| Moved | No mistake at all | Usual (1 mm and 0.15 degrees for each axis) | 5 mm | 1 degree |
+|---|---|---|---|---|
+| not at all | 0.0 / 0.0 | 2.5 / 3.8 | 3.3 / 3.9 | 8.5 / 10.2 |
+| 5 cm | 0.1 / 0.7 | 2.6 / 3.9 | 3.2 / 3.9 | 8.6 / 10.5 |
+| 10 cm | 0.1 / 1.4 | 2.7 / 4.1 | 3.2 / 4.2 | 8.4 / 10.9 |
+| 30 cm | 0.5 / 2.8 | 2.9 / 5.3 | 3.4 / 5.7 | 9.3 / 13.6 |
+
+- With a perfect calibration, the cube would be within 3 pixels (4 mm) even after 30 cm. So **the direction of the camera is what counts:** 1 degree is 10 pixels, or 13 mm of table, and that is too much for this hand. 5 mm
+  do no more harm than the usual mistakes do.
+- The aim should be 0.2 degrees or better. `ropaca calibrate` checks its result with a touch and gives an error in millimetres on the table. **Below about 5 mm is good enough,** and 13 mm isn't. Nobody has measured a real camera with it yet.
+
+## The network's answers
+
+The network after 10,000 steps, which picks up 12 of 40 cubes with its camera in the usual place. It got pictures of the same 114 moments from 20 scenes, before the grasp, from a camera that was moved in a random direction. How
+far from its answer to the real picture does it send the hand within the next second? The middle value, and what 9 of 10 stay below. Other noise in the same picture changes less than 1 mm.
+
+| Moved and turned | Not corrected | **Corrected** | Corrected, but with the real arm | Real, but with the arm from the corrected picture |
+|---|---|---|---|---|
+| not at all | 0 / 0 mm | **2 / 4 mm** | 1 / 4 mm | 1 / 2 mm |
+| 2 cm | 2 / 4 mm | **2 / 5 mm** | 1 / 5 mm | 1 / 4 mm |
+| 5 cm | 3 / 10 mm | **3 / 7 mm** | 1 / 4 mm | 3 / 7 mm |
+| 10 cm | 6 / 18 mm | **4 / 11 mm** | 1 / 4 mm | 4 / 10 mm |
+| 20 cm | 13 / 33 mm | **7 / 18 mm** | 2 / 4 mm | 7 / 18 mm |
+| 30 cm | 19 / 38 mm | **8 / 25 mm** | 2 / 5 mm | 8 / 23 mm |
+| 5 degrees | 24 / 47 mm | **2 / 5 mm** | 1 / 5 mm | 1 / 3 mm |
+| 10 cm and 5 degrees | 24 / 47 mm | **4 / 9 mm** | 1 / 4 mm | 4 / 9 mm |
+| 20 cm and 5 degrees | 25 / 50 mm | **7 / 16 mm** | 2 / 4 mm | 7 / 15 mm |
+
+- **This answers the open question: the network does look at the arm,** although it hears the joint angles. Nearly all of what is still wrong after the correction comes from the leaning arm, and hardly any from the cube.
+- The last two columns are no camera that anyone could have. They are put together from two pictures, to see where a difference comes from.

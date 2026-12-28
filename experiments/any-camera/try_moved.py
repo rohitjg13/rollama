@@ -254,12 +254,18 @@ def show(files: list[Path]) -> None:
         )
 
 
+def case(text: str) -> tuple[int, int]:
+    far, turned = map(int, text.split(","))
+    return far, turned
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("what", choices=["answers", "runs", "show"])
     parser.add_argument("paths", type=Path, nargs="+")
     parser.add_argument("--scenes", type=int, default=40)
     parser.add_argument("--save", type=Path)
+    parser.add_argument("--cases", nargs="+", default=CASES, type=case, help="such as 10,5")
     asked = parser.parse_args()
     if asked.what == "show":
         show(asked.paths)
@@ -283,7 +289,7 @@ def main() -> None:
                     for row in answers(model, seed):
                         save(seed, row)
                 continue
-            for far, turned in CASES:
+            for far, turned in asked.cases:
                 for how in ("as it is", "corrected"):
                     if (seed, far, turned, how) not in done:
                         end = attempt(model, folder, seed, far, turned, how == "corrected")
