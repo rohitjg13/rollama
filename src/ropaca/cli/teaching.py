@@ -25,7 +25,6 @@ from ropaca.schemas.skill import SKILL
 
 # From 0 to 255. Our guess: a lit table is far brighter, even a dark one.
 DARK = 30
-WAKES = 2.0  # seconds that a camera gets to adapt to the light
 
 # Half as wide and high as what a camera sees. That is enough, and training takes a quarter.
 SHRINK = 2
@@ -259,7 +258,7 @@ def _look(config: own.Config, mine: real.Mine) -> dict[str, dict[str, Any]]:
 def _refuse_the_dark(role: str, webcam: cameras.Webcam) -> None:
     image, first = webcam.picture()
     taken = first
-    while image.mean() < DARK and taken < first + WAKES:
+    while image.mean() < DARK and taken < first + cameras.WAKES:
         image, taken = webcam.picture(after=taken)
     if image.mean() < DARK:
         raise words.stop(

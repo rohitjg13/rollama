@@ -502,6 +502,7 @@ def _run(
     if mine and config:
         try:
             with real.looking(job.skill, config, mine) as eyes:
+                real.still_there(eyes, mine, typer.echo, ask=False)  # who asked isn't here
                 ended = runtime.perform(
                     arm,
                     robot,

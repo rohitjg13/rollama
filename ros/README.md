@@ -31,7 +31,8 @@ ropaca run wave
   finds, before the arm moves and also if one joins later.
 - ropaca can't switch the motors off. Have the arm's emergency stop in reach.
 - Robot skills that have to see need a webcam: `ropaca calibrate front` finds out where it stands. You move the arm with the keys for that, and its
-  motors stay on. ropaca can't use a camera that belongs to ROS.
+  motors stay on. ropaca can't use a camera that belongs to ROS. If it finds that the camera was moved, it refuses to run them from ROS, and
+  `ropaca doctor` asks what to do.
 - If the computer is so busy that ROS doesn't say for 0.15 seconds where the arm is, ropaca stops.
 - Meshes in a `.dae` file only work if they are just for looks. For collisions, MuJoCo needs STL or OBJ.
 

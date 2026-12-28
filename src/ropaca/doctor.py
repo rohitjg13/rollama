@@ -4,7 +4,8 @@ import os
 import platform
 import shutil
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
@@ -25,7 +26,11 @@ CARE = (
 )
 
 
-def examine() -> Iterator[Check]:
+# Looks whether a camera was moved. Returns what there is to know about that, or raises OSError.
+type Settle = Callable[[str, cameras.Webcam], str]
+
+
+def examine(settle: Settle) -> Iterator[Check]:
     yield Check("program", True, f"{APP_NAME} {__version__}, Python {platform.python_version()}")
     yield _storage(folders.data())
     if sys.platform != "darwin":  # the others may have no screen, and nothing to draw with
@@ -49,7 +54,7 @@ def examine() -> Iterator[Check]:
         yield Check("arm", False, f"{error} {SETUP}")
         return
     yield Check("arm", True, f"{robot.profile.display_name}, on {config.port}")
-    yield from _hardware(robot, config)
+    yield from _hardware(robot, config, settle)
 
 
 def _storage(folder: Path) -> Check:
@@ -80,7 +85,7 @@ def _pictures() -> Check:
     return Check("pictures", True, "OpenGL works, so the simulation can draw them")
 
 
-def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
+def _hardware(robot: Robot, config: own.Config, settle: Settle) -> Iterator[Check]:
     try:
         calibration = own.calibration()
         backend = calibration.backend(robot, config.port)[1] if calibration else None
@@ -92,7 +97,7 @@ def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
         return
     yield Check("calibration", True, f"made on {_day(calibration.made)}")
     for role, place in calibration.cameras.items():
-        yield _camera(role, place, config)
+        yield _camera(role, place, config, settle)
     for role in {camera.role for camera in robot.profile.cameras} - set(calibration.cameras):
         text = f"none yet. Skills that have to see need it: `{APP_NAME} calibrate {role}`"
         yield Check(f"{role} camera", True, text)
@@ -117,13 +122,18 @@ def _hardware(robot: Robot, config: own.Config) -> Iterator[Check]:
         yield Check("servos", False, f"{problem}. {CARE}")
 
 
-def _camera(role: str, place: own.CameraPlace, config: own.Config) -> Check:
+def _camera(role: str, place: own.CameraPlace, config: own.Config, settle: Settle) -> Check:
     try:
-        cameras.number_of(place, config.cameras.get(role, -1))
+        number = cameras.number_of(place, config.cameras.get(role, -1))
+        note = "Nobody notices if it is moved, because the printed sheet didn't stay on the table."
+        if place.sheet:
+            with closing(cameras.Webcam(number, place)) as webcam:
+                note = settle(role, webcam)
     except (OSError, ImportError) as error:
         return Check(f"{role} camera", False, str(error))
     known = f"{place.name or 'there'}, calibrated on {_day(place.made)}"
-    return Check(f"{role} camera", True, f"{known}. It was {place.error_mm:.0f} mm off.")
+    note = note or "It sees the printed sheet where that should be."
+    return Check(f"{role} camera", True, f"{known}. It was {place.error_mm:.0f} mm off. {note}")
 
 
 def _day(when: datetime) -> str:

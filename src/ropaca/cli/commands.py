@@ -460,7 +460,7 @@ def replay(number: int, *, headless: bool, picture: Path | None, clip: Path | No
 
 def doctor(*, json: bool) -> None:
     checks = []
-    for each in ropaca_doctor.examine():
+    for each in ropaca_doctor.examine(functools.partial(real.settle, ask=not json)):
         checks.append(each)
         if not json:
             typer.echo(words.table([each]))

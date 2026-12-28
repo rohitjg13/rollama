@@ -28,7 +28,8 @@ camera's picture is bright enough. Then it says what is about to happen, and a r
 - Begin each example with the arm in its home pose, because `ropaca run` does that too. On the keyboard, `h` brings it
   there.
 - Put things somewhere else each time, everywhere they may lie later. Don't move the camera between examples or
-  afterwards. ropaca wouldn't notice.
+  afterwards. `ropaca record` doesn't notice that, and a network only knows what it saw from the old place.
+- If the printed sheet from `ropaca calibrate` lies on the table, leave it there for the examples and afterwards. The network sees it too.
 - `--speed 0.5` lets the arm follow faster than the usual quarter of its speed.
 - LeRobot often begins with 50 examples. How many yours needs, nobody can say before.
 - To record more on another day, run the same command again. It adds to the folder.

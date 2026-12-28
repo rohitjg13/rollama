@@ -2,10 +2,11 @@
 
 import contextlib
 import functools
+import math
 import sys
 import threading
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -14,6 +15,9 @@ import typer
 from numpy.typing import NDArray
 
 from ropaca import APP_NAME, cameras, library, own, recorder
+from ropaca.calibration import NotGoodEnough, NotSeen
+from ropaca.calibration.camera import Moved, moved
+from ropaca.calibration.sheet import see
 from ropaca.cli import keys, words
 from ropaca.cli.page import Page
 from ropaca.cli.wizard import choose
@@ -48,9 +52,21 @@ SIMULATION_WAITS = (
 AS_IN_TRAINING = (
     "The browser shows what the {role} camera sees now, mixed half and half with a picture from "
     "the training.\nPut the things on the table where they were then. The arm itself may stand "
-    "elsewhere.\nIf the camera has to move, move it, press Ctrl+C, and run "
-    f"`{APP_NAME} calibrate {{role}}` before you go on."
+    "elsewhere.\nIf the camera has to move, move it. If the printed sheet isn't on the table, "
+    f"press Ctrl+C then,\nand run `{APP_NAME} calibrate {{role}}` before you go on."
 )
+# When the camera and the sheet aren't to each other as they were.
+WHICH = """
+The {role} camera doesn't see the printed sheet where it was. So one of the two was moved, and a
+picture can't show which:
+
+  camera  by {camera}
+  sheet   by {sheet}
+
+If it was both, or if you don't know, say "unsure"."""
+ONLY_THE_CAMERA = """
+It looks as if the {role} camera was moved, by {camera}.
+The printed sheet shows its new place, but only if nobody has moved the sheet as well."""
 LIMP = "The arm is limp now. Lower it to the table."
 LET_GO = f"If the arm still holds its position, `{APP_NAME} stop --release` lets go of it."
 # Its board can't notice that, and goes on asking for the old positions.
@@ -123,9 +139,11 @@ def mine(robot: Robot, config: own.Config) -> Mine:
         raise words.stop(str(error), words.WRONG_USAGE) from None
     except (OSError, ValueError) as error:
         raise words.stop(str(error), words.HARDWARE) from None
-    text = calibration.model_dump_json().encode()
-    fingerprint = sha256(text).hexdigest()[:12]
-    return Mine(robot, backend, fingerprint, calibration.cameras, simulated, notes)
+    return Mine(robot, backend, _fingerprint(calibration), calibration.cameras, simulated, notes)
+
+
+def _fingerprint(calibration: own.Calibration) -> str:
+    return sha256(calibration.model_dump_json().encode()).hexdigest()[:12]
 
 
 def _ask_ros(arm: RosArm) -> tuple[bool, tuple[str, ...]]:
@@ -153,6 +171,7 @@ def run(
     holds = still_holds(mine.robot, config.port)
     with looking(skill, config, mine) as eyes:
         as_in_training(skill, folder, eyes, say)
+        mine = still_there(eyes, mine, say)
         speed = speed_for(skill, folder, mine)
         say(about_to(skill, folder, mine, config, speed, level, holds=holds))
         in_place = holds or not mine.robot.profile.controller.guesses
@@ -231,8 +250,12 @@ def ask_to_begin() -> None:
         raise words.stop("Nothing has moved.", words.STOPPED)
 
 
+def at_a_terminal() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
 def need_a_person() -> None:
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+    if not at_a_terminal():
         raise words.stop(
             "The arm would move now, and a person has to agree to that. Run this command yourself, "
             "in a terminal, and stay beside the arm.",
@@ -402,6 +425,103 @@ def looking(skill: Skill, config: own.Config, mine: Mine) -> Iterator[Mapping[st
     finally:
         for webcam in opened.values():
             webcam.close()
+
+
+def still_there(
+    eyes: Mapping[str, cameras.Webcam], mine: Mine, say: Callable[[str], None], *, ask: bool = True
+) -> Mine:
+    """The same arm, with the places that its cameras have now. Raises OSError as `settle` does."""
+    for role, webcam in eyes.items():
+        if note := settle(role, webcam, ask=ask):
+            say(note)
+    now = own.calibration()
+    return replace(mine, calibration=_fingerprint(now), cameras=now.cameras) if now else mine
+
+
+def settle(role: str, webcam: cameras.Webcam, *, ask: bool) -> str:
+    """Look whether a camera was moved since it was calibrated. If something was, only someone who
+    was there can say what, so `ask` them, and save it. Returns what they should know.
+
+    Raises OSError, with a sentence, if nobody knows where the camera is now.
+    """
+    before = webcam.place
+    assert before  # noqa: S101 - it is calibrated
+    note = ""
+    while True:
+        try:
+            found = _look(webcam)
+        except NotSeen as error:
+            note = f"{error}, so nobody notices if the {role} camera was moved."
+            break
+        except NotGoodEnough as error:
+            raise OSError(
+                f"The {role} camera or the printed sheet was moved, and this picture doesn't show "
+                f"how far. {error} Leave the sheet where it is, and begin again."
+            ) from None
+        if found is None:
+            break
+        if not (ask and at_a_terminal()):
+            raise OSError(
+                f"The {role} camera or the printed sheet was moved. End this, run `{APP_NAME} "
+                "doctor` in a terminal, which asks about that, and begin again."
+            )
+        # Then once more from the beginning. Someone may have touched the camera meanwhile.
+        webcam.place = _what_was_moved(role, webcam.place or before, found)
+    if webcam.place != before and (calibration := own.calibration()):
+        places = {**calibration.cameras, role: webcam.place}
+        own.save(calibration.model_copy(update={"cameras": places}))
+        typer.echo(
+            "Saved. Nobody has checked it with the arm, so each robot skill is slow again until it "
+            "has worked once."
+        )
+    return note
+
+
+def _look(webcam: cameras.Webcam) -> Moved | None:
+    """Raises NotGoodEnough as `moved` does."""
+    place = webcam.place
+    assert place  # noqa: S101 - as above
+    image, first = webcam.picture()
+    taken = first
+    while True:
+        try:
+            return moved(see(image), place)
+        except NotSeen:
+            if place.sheet is None or taken > first + cameras.WAKES:
+                raise
+        image, taken = webcam.picture(after=taken)
+
+
+def _what_was_moved(role: str, before: own.CameraPlace, found: Moved) -> own.CameraPlace:
+    turned = 2 * math.acos(min(1, abs(np.dot(before.rotation, found.camera.rotation))))
+    by = _by(math.dist(before.position_mm, found.camera.position_mm), math.degrees(turned))
+    try:
+        if found.sheet and found.sheet.sheet and before.sheet:
+            old, new = before.sheet, found.sheet.sheet
+            turned = abs(math.remainder(new.turn_deg - old.turn_deg, 360))
+            sheet = _by(math.dist(old.position_mm, new.position_mm), turned)
+            typer.echo(WHICH.format(role=role, camera=by, sheet=sheet))
+            answer = choose("What was moved?", ["camera", "sheet", "unsure"])
+        else:
+            typer.echo(ONLY_THE_CAMERA.format(role=role, camera=by))
+            question = "Does it still lie exactly where it was? If you don't know, say no."
+            answer = "camera" if choose(question, ["yes", "no"]) == "yes" else "unsure"
+    except KeyboardInterrupt:
+        why = "\nNothing was saved, and the arm hasn't moved."
+        raise words.stop(why, words.STOPPED) from None
+    if answer == "camera":
+        return found.camera
+    if answer == "sheet" and found.sheet:
+        return found.sheet
+    raise OSError(
+        f"Then nobody knows where the {role} camera is, and the arm would miss things. Run "
+        f"`{APP_NAME} calibrate {role}`."
+    )
+
+
+def _by(mm: float, degrees: float) -> str:
+    far = f"about {mm / 10:.0f} cm" if mm >= 10 else "less than 1 cm"
+    return f"{far}, and turned by about {degrees:.0f}°"
 
 
 def as_in_training(

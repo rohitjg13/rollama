@@ -43,6 +43,13 @@ class Config(Model):
     ] = {}  # noqa: RUF012 - Pydantic copies defaults
 
 
+class SheetPlace(Model):
+    """Where the printed sheet lies on the table, in the arm's base frame: its middle."""
+
+    position_mm: Pair
+    turn_deg: Annotated[float, Field(description="Anticlockwise, seen from above.")]
+
+
 class CameraPlace(Model):
     """How one camera sees, and where it stands in the arm's base frame."""
 
@@ -58,6 +65,10 @@ class CameraPlace(Model):
         Quaternion, Field(description="w, x, y, z, from the camera's frame to the base frame")
     ]
     error_mm: Annotated[Positive, Field(description="How far off the final check was.")]
+    sheet: Annotated[
+        SheetPlace | None,
+        Field(description="If the sheet stayed on the table, it shows whether the camera moves."),
+    ] = None
 
 
 class Calibration(Model):

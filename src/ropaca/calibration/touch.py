@@ -117,11 +117,7 @@ def _solve(kinematics: Kinematics, touches: Touches, points: Points, zero: float
         return np.concatenate([off.ravel() / HAND, [height / HEIGHT], guess[4:] / zero])
 
     # The best place for the sheet if all zero points are right.
-    flat = tips(np.zeros(joints))[:, :2]
-    a, b = (marks - marks.mean(axis=0)).T, (flat - flat.mean(axis=0)).T
-    turn = math.atan2(a[0] @ b[1] - a[1] @ b[0], a[0] @ b[0] + a[1] @ b[1])
-    x, y = flat.mean(axis=0) - marks.mean(axis=0) @ _turned(turn)
-    guess = np.array([x, y, turn, 0, *np.zeros(joints)])
+    guess = np.array([*lay(marks, tips(np.zeros(joints))[:, :2]), 0, *np.zeros(joints)])
     nudges = 1e-6 * np.eye(len(guess))
     for _ in range(20):
         now = miss(guess)
@@ -132,6 +128,15 @@ def _solve(kinematics: Kinematics, touches: Touches, points: Points, zero: float
             break
     now = miss(guess)
     return _Fit(guess, now[: 3 * len(marks)].reshape(-1, 3) * HAND, float(now @ now))
+
+
+def lay(marks: Array, there: Array) -> tuple[float, float, float]:
+    """How to lay the sheet so that its points get as close to these places as they can: x and y of
+    its middle, and its turn."""
+    a, b = (marks - marks.mean(axis=0)).T, (there - there.mean(axis=0)).T
+    turn = math.atan2(a[0] @ b[1] - a[1] @ b[0], a[0] @ b[0] + a[1] @ b[1])
+    x, y = there.mean(axis=0) - marks.mean(axis=0) @ _turned(turn)
+    return float(x), float(y), turn
 
 
 def _turned(angle: float) -> Array:

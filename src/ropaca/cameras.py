@@ -19,6 +19,8 @@ type Image = NDArray[np.uint8]
 STALE = 0.5
 # Some cameras take this long until the first one.
 START = 5.0
+# And this long to adapt to the light.
+WAKES = 2.0
 
 # OpenCV can reach the same camera in several ways, which number the cameras differently.
 SYSTEMS = {"darwin": "CAP_AVFOUNDATION", "win32": "CAP_DSHOW"}
@@ -64,11 +66,14 @@ def number_of(place: CameraPlace, before: int) -> int:
     return same[0]
 
 
-def view(image: Image, taken: float, place: CameraPlace) -> View:
+def lens(place: CameraPlace) -> Lens:
     (fx, fy), (cx, cy) = place.focal_px, place.centre_px
-    lens = Lens(place.width, place.height, fx, fy, cx, cy, tuple(place.distortion))
+    return Lens(place.width, place.height, fx, fy, cx, cy, tuple(place.distortion))
+
+
+def view(image: Image, taken: float, place: CameraPlace) -> View:
     position = np.array(place.position_mm) / 1000
-    return View(image, taken, lens, position, frames.matrix(place.rotation))
+    return View(image, taken, lens(place), position, frames.matrix(place.rotation))
 
 
 class Webcam:

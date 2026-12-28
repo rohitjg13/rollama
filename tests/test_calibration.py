@@ -5,6 +5,7 @@ seed 1000, and prints the result. All of this is untested on hardware.
 """
 
 import colorsys
+import contextlib
 import functools
 import math
 import re
@@ -20,11 +21,12 @@ import numpy as np
 import pytest
 
 from ropaca import frames, library
-from ropaca.calibration import NotGoodEnough, camera, sheet, touch
+from ropaca.calibration import NotGoodEnough, NotSeen, camera, sheet, touch
 from ropaca.calibration.sheet import CHECK, CORNERS, POINTS, SQUARE, Paper, Seen, see
 from ropaca.cameras import Image, view
 from ropaca.kinematics import Kinematics, OutOfReach
-from ropaca.objects import COLOURS, Thing
+from ropaca.objects import COLOURS, Colour, Thing
+from ropaca.own import CameraPlace
 from ropaca.perception import find, pictures
 from ropaca.protocol import Pose
 from ropaca.robot import TOOL, Robot
@@ -238,6 +240,41 @@ def test_pictures_that_do_not_show_where_the_camera_is() -> None:
             camera.place(seen, LENS)
 
 
+def test_what_was_moved() -> None:
+    here = look(0.75, 50, 20, WEBCAM)
+    touched = touch.Touched((0.2, 0), 0.3, np.zeros(5), {"A": 1})
+    seen = seen_from(here, 0.3)
+    place = camera.in_base(WEBCAM, camera.place(seen, WEBCAM), touched)
+    with pytest.raises(NotSeen, match="didn't stay"):
+        camera.moved(seen, place)
+    place = camera.remember([seen], place)
+    assert place.sheet
+    assert (*place.sheet.position_mm, place.sheet.turn_deg) == pytest.approx(
+        (200, 0, math.degrees(0.3)), abs=0.1
+    )
+    assert camera.moved(seen, place) is None
+    around = turned(0.2)
+    for there, alone in (
+        (look(0.76, 50, 20, WEBCAM), None),  # by 1 cm, and things seem to be 3 mm beside
+        (look(0.65, 50, 20, WEBCAM), False),  # the sheet stays in the middle of the picture
+        (replace(here, position=here.position + np.array([0, 0, 0.05])), False),
+        # Pushed over the table, and turned about an upright axis.
+        (replace(here, position=around @ here.position, rotation=around @ here.rotation), True),
+    ):
+        found = camera.moved(seen_from(there, 0.3), place)
+        assert (found and bool(found.sheet)) == alone
+        if found:
+            assert found.camera.position_mm == pytest.approx(1000 * there.position, abs=1)
+            assert frames.matrix(found.camera.rotation) == pytest.approx(there.rotation, abs=1e-3)
+    # The sheet is turned where it lies.
+    found = camera.moved(seen_from(here, 0.5), place)
+    assert found
+    assert found.sheet
+    assert found.sheet.sheet
+    assert found.sheet.sheet.turn_deg == pytest.approx(math.degrees(0.5), abs=0.1)
+    assert found.sheet.position_mm == place.position_mm
+
+
 @functools.cache
 def so101() -> Kinematics:
     return Kinematics(library.arm("so101"))
@@ -405,6 +442,12 @@ class World:
         self.data = mujoco.MjData(self.model)
         self.renderer = mujoco.Renderer(self.model, height, width)
 
+    def stand(self, truth: View) -> None:
+        """Moves the camera there."""
+        self.truth, camera = truth, self.model.camera("camera")
+        camera.pos[:] = truth.position
+        camera.quat[:] = frames.quaternion(truth.rotation @ np.diag([1, -1, -1]))
+
     def show(self, things: Mapping[str, tuple[Array, Array]]) -> Image:
         """A picture of these things, at these positions and rotations, and of nothing else."""
         self.data.mocap_pos[:] = (0, 0, -5)
@@ -474,6 +517,17 @@ def hold(kinematics: Kinematics, point: Array, chance: np.random.Generator) -> A
     return joints
 
 
+def somewhere(chance: np.random.Generator, trouble: Trouble) -> World:
+    """The camera stands 60 to 95 cm from the middle of the table and looks down by 38 to 65
+    degrees."""
+    focal = chance.uniform(480, 620)
+    bends = chance.uniform((-0.17, -0.02, -0.001, -0.001), (0.1, 0.06, 0.001, 0.001))
+    cx, cy = chance.normal((319.5, 239.5), 5)
+    lens = Lens(640, 480, focal, focal, cx, cy, tuple(bends))
+    distance, angle, side = chance.uniform((0.6, 38, -60), (0.95, 65, 60))
+    return World(look(distance, angle, side, lens), chance, trouble)
+
+
 def show_lens(world: World) -> list[Seen]:
     """Holds the sheet still in one pose after the other, until there are enough pictures."""
     chance, truth = world.chance, world.truth
@@ -522,16 +576,10 @@ class Score:
     def add(self, seed: int, trouble: Trouble) -> None:
         """Calibrates a camera, and then looks how well the arm knows where things are.
 
-        The camera stands 60 to 95 cm from the middle of the table and looks down by 38 to 65
-        degrees. All zero points are up to 3 degrees off. The things are 17 to 30 cm from the arm.
+        All zero points are up to 3 degrees off. The things are 17 to 30 cm from the arm.
         """
         chance, kinematics = np.random.default_rng(seed), so101()
-        focal, home = chance.uniform(480, 620), kinematics.robot.home
-        bends = chance.uniform((-0.17, -0.02, -0.001, -0.001), (0.1, 0.06, 0.001, 0.001))
-        cx, cy = chance.normal((319.5, 239.5), 5)
-        lens = Lens(640, 480, focal, focal, cx, cy, tuple(bends))
-        distance, angle, side = chance.uniform((0.6, 38, -60), (0.95, 65, 60))
-        world = World(look(distance, angle, side, lens), chance, trouble)
+        home, world = kinematics.robot.home, somewhere(chance, trouble)
         zeros = np.radians(chance.uniform(-3, 3, len(home)))
 
         found = camera.lens(show_lens(world)).lens
@@ -574,7 +622,8 @@ class Score:
         }
         if trouble.focus != 1:
             world.renderer.close()
-            lens = replace(lens, fx=trouble.focus * focal, fy=trouble.focus * focal)
+            lens = world.truth.lens
+            lens = replace(lens, fx=trouble.focus * lens.fx, fy=trouble.focus * lens.fy)
             world = World(replace(world.truth, lens=lens), chance, trouble)
         after = view(world.show(cubes), 0, place)
         world.renderer.close()
@@ -612,6 +661,192 @@ def test_the_arm_knows_where_things_are() -> None:
     assert max(score.check) < 6
 
 
+# Where the arm works: 17 to 30 cm away, and up to 45 degrees to each side.
+WORKS = np.array(
+    [
+        (far * math.cos(side), far * math.sin(side), 0)
+        for far in (0.17, 0.21, 0.26, 0.3)
+        for side in np.radians([-45, -25, 0, 25, 45])
+    ]
+)
+
+
+def lie(world: World, low: tuple[float, ...], high: tuple[float, ...]) -> tuple[Array, Seen]:
+    """Lays the sheet somewhere between these, where the camera can read it: x, y, the turn, and
+    what is seen of it."""
+    while True:
+        spot = world.chance.uniform((*low, -math.pi), (*high, math.pi))
+        if whole(world.truth, spot):
+            seen = lying(world, spot)
+            with contextlib.suppress(NotGoodEnough):
+                camera.place(seen, world.truth.lens)
+                assert seen
+                return spot, seen
+
+
+def whole(here: View, spot: Array) -> bool:
+    page = pixels(here, page_corners("a4") @ turned(spot[2]).T + (*spot[:2], 0))
+    return bool(page.min() > 5 and (page < (634, 474)).all())
+
+
+def lying(world: World, spot: Array) -> Seen | None:
+    return see(world.show({"flat": (np.array([*spot[:2], 0]), turned(spot[2]))}))
+
+
+def carried(here: View, far: float, spot: Array, chance: np.random.Generator) -> View | None:
+    """The same camera, after someone has carried it `far` metres and aimed it at the table again,
+    not very exactly. None if it can't see the whole sheet from anywhere there."""
+    for _ in range(500):
+        way = chance.normal(size=3)
+        position = here.position + far * way / np.linalg.norm(way)
+        ahead = np.array([*chance.normal((0.2, 0), 0.03), 0]) - position
+        ahead /= np.linalg.norm(ahead)
+        right = np.cross(ahead, (0, 0, 1))
+        right /= np.linalg.norm(right)
+        rotation = np.column_stack([right, np.cross(ahead, right), ahead])
+        rotation = rotation @ turned(chance.normal(0, math.radians(4)))
+        there = replace(here, position=position, rotation=rotation)
+        if -ahead[2] > math.sin(math.radians(30)) and whole(there, spot):
+            return there
+    return None
+
+
+@dataclass
+class Moves:
+    """What comes out if the sheet stays on the table and the camera is moved, or the other way
+    round. The errors are in millimetres on the table, where the arm works."""
+
+    before: list[float] = field(default_factory=list)
+    after: dict[int, list[float]] = field(default_factory=dict)  # for each way in centimetres
+    sheet: list[float] = field(default_factory=list)  # how far off a sheet is that was moved
+    said: Counter[str] = field(default_factory=Counter)
+
+    def add(self, seed: int) -> None:
+        """The touches are perfect here, because their errors stay the same after a move."""
+        chance = np.random.default_rng(seed)
+        world = somewhere(chance, Trouble())
+        found, here = camera.lens(show_lens(world)).lens, world.truth
+        spot, seen = lie(world, (0.2, -0.08), (0.27, 0.08))
+        touched = touch.Touched((spot[0], spot[1]), spot[2], np.zeros(5), {"A": 1})
+        place = camera.in_base(found, camera.place(seen, found), touched)
+        self.before += self._off(place, here)
+        anywhere = (0.05, -0.35), (0.45, 0.35)
+        while place.sheet is None:
+            spot, seen = lie(world, *anywhere)
+            with contextlib.suppress(NotGoodEnough):
+                kept = [seen, *(lying(world, spot) for _ in range(camera.SOME - 1))]
+                place = camera.remember(kept, place)
+        for _ in range(5):
+            self._look("nothing was moved", lying(world, spot), place)
+        for far in (5, 10, 20, 40):
+            if there := carried(here, far / 100, spot, chance):
+                world.stand(there)
+                if moved := self._look(f"camera moved {far} cm", lying(world, spot), place):
+                    self.after.setdefault(far, []).extend(self._off(moved.camera, there))
+        world.stand(here)
+        for _ in range(3):
+            spot, seen = lie(world, *anywhere)
+            moved = self._look("sheet moved", seen, place)
+            if moved and moved.sheet and moved.sheet.sheet:
+                there_mm = moved.sheet.sheet.position_mm
+                self.sheet.append(math.dist(there_mm, 1000 * spot[:2]))
+        world.renderer.close()
+
+    def _look(self, what: str, seen: Seen | None, place: CameraPlace) -> camera.Moved | None:
+        try:
+            moved = camera.moved(seen, place)
+        except NotGoodEnough as error:
+            self.said[f"{what}: {type(error).__name__}"] += 1
+            return None
+        which = "either of them" if moved and moved.sheet else "the camera" if moved else "nothing"
+        self.said[f"{what}: {which}"] += 1
+        return moved
+
+    @staticmethod
+    def _off(place: CameraPlace, truth: View) -> list[float]:
+        here = view(np.zeros((1, 1, 3), np.uint8), 0, place)
+        spots = pixels(truth, WORKS)
+        believed = camera.on_table(spots, here.lens, here.position, here.rotation)
+        errors: list[float] = (1000 * np.linalg.norm(believed - WORKS[:, :2], axis=1)).tolist()
+        return errors
+
+    def __str__(self) -> str:
+        lists = {"before": self.before, "a moved sheet": self.sheet}
+        lists |= {f"camera moved {far} cm": errors for far, errors in self.after.items()}
+        lines = []
+        for name, errors in lists.items():
+            middle, most = np.percentile(errors, [50, 95])
+            lines.append(
+                f"{name}: {middle:.1f} (95%: {most:.1f}, worst of {len(errors)}: {max(errors):.1f})"
+            )
+        return "\n".join([*lines, *(f"{what}, {n} times" for what, n in sorted(self.said.items()))])
+
+
+@pytest.mark.rendering
+def test_a_camera_that_was_moved_finds_its_place_again() -> None:
+    """`measure` tries more setups."""
+    moves = Moves()
+    for seed in range(3):
+        moves.add(seed)
+    after = np.concatenate(list(moves.after.values()))
+    assert np.percentile(after, 50) < 1
+    assert np.percentile(after, 95) < 3
+    # A picture may be too bad to say anything, but no answer is wrong.
+    said = {what for what in moves.said if not what.endswith("NotSeen")}
+    assert "nothing was moved: nothing" in said
+    assert {what for what in said if "nothing" in what} == {"nothing was moved: nothing"}
+    assert {what for what in said if "sheet" in what} == {"sheet moved: either of them"}
+
+
+def cubes_and_the_sheet(seed: int) -> Counter[str]:
+    """How many of six cubes `find` finds while the sheet lies on the same table."""
+    chance = np.random.default_rng(seed)
+    world, found = somewhere(chance, Trouble()), Counter[str]()
+    spot, _ = lie(world, (0.05, -0.35), (0.45, 0.35))
+    things = {"flat": (np.array([*spot[:2], 0]), turned(spot[2]))}
+    away = dict[Colour, float]()  # from the edge of the sheet, in metres
+    (left, top, _), _, (right, low, _), _ = page_corners("a4")
+    while len(away) < len(COLOURS):
+        far, side = chance.uniform((0.17, -math.pi / 4), (0.3, math.pi / 4))
+        point = np.array([far * math.cos(side), far * math.sin(side), CUBE / 2])
+        if all(math.dist(point, things[other][0]) > 2 * CUBE for other in away):
+            colour = COLOURS[len(away)]
+            things[colour] = point, turned(chance.uniform(-1, 1))
+            x, y = (point[:2] - spot[:2]) @ turned(spot[2])[:2, :2]
+            away[colour] = math.hypot(max(left - x, x - right, 0), max(low - y, y - top, 0))
+    here = replace(world.truth, image=world.show(things))
+    for colour, distance in away.items():
+        where = "beside" if distance > CUBE else "on or touching"
+        is_there = len(find(here, Thing(colour, "cube"))) == 1
+        found[f"{where}, {'found' if is_there else 'lost'}"] += 1
+    world.renderer.close()
+    return found
+
+
+@pytest.mark.rendering
+def test_a_sheet_beside_things_does_not_hide_them() -> None:
+    found = sum((cubes_and_the_sheet(seed) for seed in range(4)), Counter[str]())
+    assert found["beside, found"] > 5
+    assert not found["beside, lost"]
+
+
+@pytest.mark.rendering
+def test_two_sheets_are_never_mixed_up() -> None:
+    world = World(look(), np.random.default_rng(0), Trouble(bend=0))
+    spots = {"flat": np.array([0.2, -0.14, 0.3]), "held": np.array([0.2, 0.14, 1.9])}
+    both = {name: (np.array([x, y, 0]), turned(turn)) for name, (x, y, turn) in spots.items()}
+    assert lying(world, spots["flat"])
+    assert see(world.show(both)) is None
+    # If one of them is hidden, the other one looks like a sheet that was moved.
+    hidden = world.show(both)
+    hidden[:, :340] = 90
+    seen = see(hidden)
+    assert seen
+    there = camera.on_table(seen.pixels, LENS, world.truth.position, world.truth.rotation)
+    x, y, _ = touch.lay(seen.corners, there)
+    assert (x, abs(y)) == pytest.approx((0.2, 0.14), abs=0.003)
+
+
 def measure(seeds: Sequence[int]) -> None:
     print(
         "In mm: how far off points on the table are in the arm's base frame, how far beside them "
@@ -633,6 +868,13 @@ def measure(seeds: Sequence[int]) -> None:
             except NotGoodEnough as error:
                 refused.append(f"\n  refused seed {seed}: {error}")
         print(f"{name}: {score}", *refused, flush=True)
+
+    moves = Moves()
+    for seed in seeds:
+        moves.add(seed)
+    print(f"In mm, after the camera or the sheet was moved:\n{moves}", flush=True)
+    found = sum((cubes_and_the_sheet(seed) for seed in seeds), Counter[str]())
+    print(f"Cubes while the sheet is on the table: {dict(sorted(found.items()))}", flush=True)
 
     print("The corners of a blank A4 sheet, with a joint that counts backwards:")
     for joint, each in enumerate(so101().robot.profile.joints):

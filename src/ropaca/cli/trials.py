@@ -60,6 +60,7 @@ def test(
     ended: list[Run] = []
     with real.looking(skill, config, mine) as eyes:
         real.as_in_training(skill, folder, eyes, say)
+        mine = real.still_there(eyes, mine, say)
         speed = real.speed_for(skill, folder, mine)  # the same for all, whatever happens
         say(real.about_to(skill, folder, mine, config, speed, level, holds=holds))
         if speed < 1:

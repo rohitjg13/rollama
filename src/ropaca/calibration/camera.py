@@ -9,16 +9,19 @@ from typing import Any
 import numpy as np
 
 from ropaca import frames
-from ropaca.calibration import NotGoodEnough
+from ropaca.calibration import NotGoodEnough, NotSeen
 from ropaca.calibration.sheet import CORNERS, POINTS, SQUARE, Seen, pairs, see
-from ropaca.calibration.touch import Touched
+from ropaca.calibration.touch import Touched, lay
+from ropaca.cameras import lens as lens_of
 from ropaca.cameras import opencv
-from ropaca.own import CameraPlace
+from ropaca.own import CameraPlace, SheetPlace
 from ropaca.perception import pictures
 from ropaca.types import Array, Lens, View
 
 # Pictures of the sheet: with fewer there is no result, and more than this change little.
 FEWEST, ENOUGH = 8, 12
+# And of the sheet that stays on the table, because at the edge of the picture, some are bad.
+SOME = 5
 
 # In pixels of a picture that is 640 wide. With more pixels, a camera isn't as much sharper.
 BLURRED = 4.0
@@ -32,6 +35,10 @@ VARIED = math.radians(30)
 
 # Above these, something is wrong: pixels as above, millimetres, and an angle above the table.
 BENT, UNEVEN, LOW = 1.0, 2.0, math.radians(20)
+
+# In millimetres on the table: a camera that sees things less far beside their place hasn't moved.
+STILL = 5.0
+AROUND = 0.2  # how large that is, as a part of how far away it is
 
 
 @dataclass(frozen=True)
@@ -48,6 +55,14 @@ class Place:
     position: Array
     rotation: Array  # 3x3, from the camera's frame
     error_mm: float  # how far the corners are from where this place puts them on the sheet
+
+
+@dataclass(frozen=True)
+class Moved:
+    """A picture can't show whether it was the camera that moved or the sheet. This has both."""
+
+    camera: CameraPlace  # if the sheet still lies where it was
+    sheet: CameraPlace | None  # if only the sheet was moved. None if it can't have been only that
 
 
 def advice(seen: Seen | None, before: Seen | None, kept: Sequence[Seen]) -> str | None:
@@ -124,8 +139,8 @@ def place(seen: Seen | None, lens: Lens) -> Place:
         )
     if len(seen.corners) < 0.6 * CORNERS:
         raise NotGoodEnough(
-            "The camera sees only a part of the sheet. Take away what is in front of it, or move "
-            "the sheet or the camera."
+            "The camera sees only a part of the sheet, and it has to see nearly all of it. Is "
+            "something in front of it?"
         )
     if _square(seen) < SMALL * seen.width / 640:
         raise NotGoodEnough("The sheet is too small in the picture. Put the camera closer to it.")
@@ -147,8 +162,7 @@ def in_base(lens: Lens, place: Place, touched: Touched) -> CameraPlace:
 
     The sheet lies on the table, so its height is 0, whatever the touches say.
     """
-    turn = frames.matrix(frames.from_rpy(0, 0, touched.turn))
-    x, y, z = turn @ place.position + [*touched.position, 0]
+    position, rotation = _in_base(place, *touched.position, touched.turn)
     return CameraPlace(
         made=datetime.now(UTC),
         width=lens.width,
@@ -156,10 +170,94 @@ def in_base(lens: Lens, place: Place, touched: Touched) -> CameraPlace:
         focal_px=(lens.fx, lens.fy),
         centre_px=(lens.cx, lens.cy),
         distortion=list(lens.distortion),
-        position_mm=(1000 * x, 1000 * y, 1000 * z),
-        rotation=frames.quaternion(turn @ place.rotation),
+        position_mm=position,
+        rotation=rotation,
         error_mm=max(0.1, *touched.errors_mm.values()),
     )
+
+
+def remember(kept: Sequence[Seen | None], before: CameraPlace) -> CameraPlace:
+    """The same place, and where the sheet lies now, as this camera sees it. Raises NotGoodEnough if
+    a sheet there doesn't show in each of these pictures where the camera is."""
+    places = [place(seen, lens_of(before)) for seen in kept]
+    corners = np.vstack([seen.corners for seen in kept if seen])
+    pixels = np.vstack([seen.pixels for seen in kept if seen])
+    x, y, turn = lay(corners, _on_table(pixels, before))
+    sheet = SheetPlace(position_mm=(1000 * x, 1000 * y), turn_deg=math.degrees(turn))
+    after = before.model_copy(update={"sheet": sheet})
+    if max(_apart(before, _from_sheet(now, after)) for now in places) > STILL:
+        raise NotGoodEnough(
+            "From there, the sheet doesn't show exactly enough where the camera is. Lay it flat, "
+            "and nearer to the middle of the picture."
+        )
+    return after
+
+
+def moved(seen: Seen | None, before: CameraPlace) -> Moved | None:
+    """Whether this camera or its sheet was moved since then. Raises NotSeen if this picture can't
+    show that, and NotGoodEnough if it does, but not where the camera is now."""
+    if before.sheet is None:
+        raise NotSeen("The printed sheet didn't stay on the table")
+    if seen is None:
+        raise NotSeen("The camera doesn't see the printed sheet, or sees two of them")
+    try:
+        now = place(seen, lens_of(before))
+    except NotGoodEnough:
+        if _beside(seen, before, before.sheet) < STILL:
+            raise NotSeen("The camera sees too little of the printed sheet") from None
+        raise
+    after = _from_sheet(now, before)
+    if _apart(before, after) < STILL:
+        return None
+    try:
+        return Moved(after, remember([seen], before))
+    except NotGoodEnough:  # no sheet on the table looks like that from the old place
+        return Moved(after, None)
+
+
+def _apart(one: CameraPlace, other: CameraPlace) -> float:
+    """How far apart both of them would see the same thing on the table, in millimetres, around the
+    middle of the picture. The sheet itself isn't enough: a camera that only comes closer to it sees
+    it in nearly the same place, and everything else not."""
+    (here, turn), (there, other_turn) = (
+        (np.array(each.position_mm), frames.matrix(each.rotation)) for each in (one, other)
+    )
+    far = -here[2] / turn[2, 2]
+    way = np.arange(0, math.tau, math.pi / 4)
+    ring = far * AROUND * np.column_stack([np.cos(way), np.sin(way), 0 * way])
+    rays = (far * turn[:, 2] + ring) @ turn @ other_turn.T
+    seen = there - rays * (there[2] / rays[:, 2:])
+    return float(np.linalg.norm(here + far * turn[:, 2] + ring - seen, axis=1).max())
+
+
+def _beside(seen: Seen, before: CameraPlace, sheet: SheetPlace) -> float:
+    """How far beside its old place this camera sees a part of the sheet, in millimetres. In the
+    middle, because a corner may be wrong if something covers it."""
+    turn = frames.matrix(frames.from_rpy(0, 0, math.radians(sheet.turn_deg)))[:2, :2]
+    corners = 1000 * seen.corners @ turn.T + sheet.position_mm
+    off = 1000 * _on_table(seen.pixels, before) - corners
+    return float(np.median(np.linalg.norm(off, axis=1)))
+
+
+def _on_table(pixels: Array, there: CameraPlace) -> Array:
+    """Where a camera at this place sees the table, in the base frame."""
+    position = np.array(there.position_mm) / 1000
+    return on_table(pixels, lens_of(there), position, frames.matrix(there.rotation))
+
+
+def _from_sheet(now: Place, before: CameraPlace) -> CameraPlace:
+    """Where the camera stands now, if the sheet still lies where it was."""
+    assert before.sheet  # noqa: S101 - whoever calls this has looked
+    x, y = np.array(before.sheet.position_mm) / 1000
+    position, rotation = _in_base(now, x, y, math.radians(before.sheet.turn_deg))
+    return before.model_copy(update={"position_mm": position, "rotation": rotation})
+
+
+def _in_base(place: Place, x: float, y: float, turn: float) -> tuple[Any, frames.Quaternion]:
+    """The camera's position, in millimetres, and rotation, if the sheet lies there."""
+    turned = frames.matrix(frames.from_rpy(0, 0, turn))
+    position = 1000 * (turned @ place.position + (x, y, 0))
+    return tuple(position.tolist()), frames.quaternion(turned @ place.rotation)
 
 
 def locate(view: View, letter: str) -> Array:

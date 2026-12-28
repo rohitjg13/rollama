@@ -37,7 +37,8 @@ on hardware.** Read this page before you switch an arm on. The first time, go th
   once, but still only from a terminal. Typing `go` proves that there is a terminal. It can't prove that a
   person is watching the arm.
 - Until a version of a robot skill has worked once on your arm, it gets at most a quarter of the arm's speed, and
-  so does its gripper. After you set the arm up or calibrate a camera again, that starts anew.
+  so does its gripper. After you set the arm up or calibrate a camera again, that starts anew. It also does
+  if ropaca takes over a new place of a camera that was moved.
 - When a robot skill crashes, hangs or takes too long, ropaca ends the run. The arm goes home slowly, as after
   every run. If its movement was the problem, it stands still where it is.
 

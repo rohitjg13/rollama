@@ -113,7 +113,10 @@ Untested on hardware.
 | "Cameras need OpenCV" | The message has the command that installs it |
 | "Camera ... can't be opened" | Close other programs that use it, such as a video call. On a Mac, allow the terminal to use it: System Settings, Privacy & Security, Camera |
 | "This computer has ... cameras called ..." | Plug in the camera that you calibrated, or run `ropaca calibrate` with another one |
-| "it isn't calibrated yet" | Run `ropaca calibrate`. Do that again whenever the camera or the arm has been moved, because ropaca can't notice that |
+| "it isn't calibrated yet" | Run `ropaca calibrate`. Do that again whenever the arm has been moved, because ropaca can't notice that |
+| "... doesn't see the printed sheet where it was" | The camera or the sheet was moved. If you know which, say so, and ropaca works out the new place. If you don't, say `unsure`, and run `ropaca calibrate` again |
+| "... so nobody notices if the ... camera was moved" | The printed sheet isn't on the table, something covers it, or there are two. If you have moved the camera, run `ropaca calibrate`. At its end, you can leave the sheet on the table |
+| "... and this picture doesn't show how far" | Take away what covers the printed sheet, or put the camera closer to it. Leave the sheet where it is |
 
 ## LeRobot and neural networks
 

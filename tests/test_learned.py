@@ -341,7 +341,12 @@ def test_people_see_how_it_was_in_training(
             time.sleep(0.01)
         return "go"
 
+    def still_there(eyes: object, mine: real.Mine, say: object) -> real.Mine:
+        happened.append("looks whether the camera was moved")
+        return mine
+
     monkeypatch.setattr(real, "looking", lambda *given: contextlib.nullcontext(eyes))
+    monkeypatch.setattr(real, "still_there", still_there)
     monkeypatch.setattr(real, "perform", lambda *given, **options: happened.append("moves"))
     monkeypatch.setattr(real, "need_a_person", lambda: None)
     monkeypatch.setattr(keys, "ask", ask)
@@ -364,7 +369,8 @@ def test_people_see_how_it_was_in_training(
     begin()
     assert "what the front camera sees now, mixed half and half" in happened[0]
     assert "both look the same" in happened[2]
-    assert "Speed" in happened[3]
+    assert happened[3] == "looks whether the camera was moved"  # which may have been just now
+    assert "Speed" in happened[4]
     assert happened[-3:] == ['Type "go" and press Enter to begin:', "", "moves"]
     assert shown[0].shape == (480, 640, 3)
     assert (shown[0] == (164, 64, 64)).all()
@@ -380,7 +386,7 @@ def test_people_see_how_it_was_in_training(
     happened.clear()
     skill = changed(folder, (", reference_images: {front: front.png}", ""))
     begin()
-    assert "Speed" in happened[0]
+    assert "Speed" in happened[1]
 
 
 # --- Which arms it may run on ---

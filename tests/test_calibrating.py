@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -17,18 +18,22 @@ import yaml
 from ropaca_ros import driving
 from ropaca_ros.driving import Driving
 from ropaca_ros.server import Server
+from typer.testing import CliRunner
 
 from boards import BoardArm
 from conftest import at_a_port, calibration, set_up
 from ropaca import cameras, frames, library, own
-from ropaca.calibration.sheet import CHECK, POINTS
+from ropaca.calibration.camera import on_table
+from ropaca.calibration.sheet import CHECK, POINTS, see
 from ropaca.cameras import Image
-from ropaca.cli import calibrating, keys, real, trials
+from ropaca.cli import app, calibrating, keys, real, trials
 from ropaca.cli.homemade import Bench
 from ropaca.firmware import bare, link
 from ropaca.kinematics import Kinematics, plan
+from ropaca.matcher import Level
 from ropaca.protocol import SceneObject
 from ropaca.runtime import controller, run
+from ropaca.schemas import Skill
 from ropaca.types import Array, View, now
 from rosarm import ArmInRos
 from servos import RealClock, ServoArm, SlowClock, steps
@@ -45,6 +50,11 @@ class Scene:
     truth: View
     lens: list[Image]
     flat: list[tuple[Image, Mapping[str, Array]]]  # the sheet in two places
+    later: dict[str, tuple[Image, View]]  # and what happens to it, with where the camera is then
+
+
+def turn(by: float) -> Array:
+    return frames.matrix(frames.from_rpy(0, 0, by))
 
 
 @pytest.fixture(scope="module")
@@ -58,7 +68,29 @@ def scene() -> Scene:
     world = Film(look(side=15), np.random.default_rng(3), Trouble())
     show_lens(world)
     lens = film.copy()
-    return Scene(world.truth, lens, [lay_down(world, Trouble()) for _ in range(2)])
+    flat: list[tuple[Image, Mapping[str, Array]]] = [lay_down(world, Trouble()) for _ in range(2)]
+    # The sheet stays where it was during the check.
+    number, here = world.model.body("flat").mocapid[0], world.truth
+    middle = world.data.mocap_pos[number].copy()
+    way = frames.matrix(world.data.mocap_quat[number].copy())
+    aside = turn(0.1) @ here.rotation
+    carried = here.position + np.array([0.05, 0.08, 0])
+    later = dict[str, tuple[Image, View]]()
+    for name, sheet, there in (
+        ("nothing", (middle, way), here),
+        ("the camera", (middle, way), look(0.85, 60, 25)),
+        (
+            "the camera, but not its height",
+            (middle, way),
+            replace(here, position=carried, rotation=aside),
+        ),
+        ("the sheet", (middle + np.array([0.02, -0.05, 0]), turn(0.3) @ way), here),
+    ):
+        world.stand(there)
+        later[name] = world.show({"flat": sheet}), there
+    world.stand(here)
+    later["nobody knows"] = world.show({}), here
+    return Scene(here, lens, flat, later)
 
 
 class Person:
@@ -231,6 +263,8 @@ def test_a_camera_from_beginning_to_end(person: Person, capsys: pytest.CaptureFi
     place, truth = saved.cameras["front"], person.scene.truth
     assert place.error_mm < 6
     assert place.name == "a webcam"
+    assert place.sheet  # it stayed where it was during the check
+    assert "If you move the arm, calibrate the camera again" in said
 
     # It knows where things are. The zero point of the first joint may still be wrong, but then the
     # camera's place is wrong by the same angle, and the arm goes to the right place all the same.
@@ -309,6 +343,201 @@ def test_a_skill_gets_the_calibrated_camera(
         assert list(eyes) == ["front"]
         assert opened == [(5, mine.cameras["front"])]
     assert not opened
+
+
+type Later = Callable[..., tuple[Any, list[str]]]
+
+
+class Eye:
+    """The camera, some time after its calibration."""
+
+    def __init__(self, scene: Scene, happened: str) -> None:
+        calibration = own.calibration()
+        assert calibration
+        self.scene, self.happened = scene, happened
+        self.place = calibration.cameras["front"]
+        self.hidden = 0  # rows of the picture, from above
+
+    def picture(self, after: float = -math.inf) -> tuple[Image, float]:
+        image = self.scene.later[self.happened][0].copy()
+        image[: self.hidden] = 90
+        return image, now()
+
+    def misses(self) -> float:
+        """How far from where it believes them to be things on the table are at most, in mm."""
+        here = cameras.view(np.zeros((480, 640, 3), np.uint8), 0, self.place)
+        points = np.array([(0.2, -0.1, 0), (0.25, 0.1, 0), (0.3, 0, 0)])
+        spots = pixels(self.scene.later[self.happened][1], points)
+        there = on_table(spots, here.lens, here.position, here.rotation)
+        return float(1000 * np.linalg.norm(there - points[:, :2], axis=1).max())
+
+
+@pytest.fixture
+def later(person: Person, scene: Scene, monkeypatch: pytest.MonkeyPatch) -> Later:
+    """Calibrates the camera. Then something happens, and someone gives these answers."""
+    calibrate(person)
+    monkeypatch.setattr(real, "at_a_terminal", lambda: True)
+    monkeypatch.setattr(cameras, "WAKES", 0)
+
+    def happens(what: str, *answers: str) -> tuple[Eye, list[str]]:
+        asked, left = list[str](), iter(answers)
+
+        def ask(question: str) -> str:
+            asked.append(question)
+            return next(left)
+
+        monkeypatch.setattr(keys, "ask", ask)
+        return Eye(scene, what), asked
+
+    return happens
+
+
+def test_a_camera_that_stands_where_it_was(later: Later) -> None:
+    before, (eye, asked) = own.calibration(), later("nothing")
+    assert real.settle("front", eye, ask=True) == ""
+    assert not asked
+    assert own.calibration() == before
+
+
+@pytest.mark.parametrize("what", ["the camera", "the camera, but not its height"])
+def test_a_camera_that_was_moved(
+    later: Later, what: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before, usual = own.calibration(), later("nothing")[0].misses()
+    eye, asked = later(what, "yes" if what == "the camera" else "camera")
+    assert eye.misses() > 30
+    assert real.settle("front", eye, ask=True) == ""
+    assert len(asked) == 1
+    said, after = capsys.readouterr().out, own.calibration()
+    assert ("a\npicture can't show which" in said) == (what != "the camera")
+    assert "slow again until it has worked once" in said
+    assert eye.misses() < usual + 3
+    assert before
+    assert after
+    assert after.cameras["front"] == eye.place
+    assert eye.place.sheet == before.cameras["front"].sheet
+    assert after.model_copy(update={"cameras": before.cameras}) == before
+
+
+def test_a_sheet_that_was_moved(later: Later) -> None:
+    eye, asked = later("the sheet", "sheet")
+    before = eye.place
+    assert real.settle("front", eye, ask=True) == ""
+    assert asked == ["What was moved? [camera/sheet/unsure]"]
+    after = own.calibration()
+    assert after
+    there = after.cameras["front"]
+    assert there.model_copy(update={"sheet": before.sheet}) == before
+    assert there.sheet
+    way = np.subtract(there.sheet.position_mm, before.sheet.position_mm)
+    # The first joint's zero point is still wrong, so all directions are off by the same angle.
+    assert np.linalg.norm(way) == pytest.approx(math.hypot(20, 50), abs=1)
+    assert there.sheet.turn_deg - before.sheet.turn_deg == pytest.approx(math.degrees(0.3), abs=1)
+
+
+@pytest.mark.parametrize(("what", "answer"), [("the sheet", "unsure"), ("the camera", "no")])
+def test_nobody_knows_what_was_moved(later: Later, what: str, answer: str) -> None:
+    before, (eye, _) = own.calibration(), later(what, answer)
+    with pytest.raises(OSError, match="Run `ropaca calibrate front`"):
+        real.settle("front", eye, ask=True)
+    assert own.calibration() == before
+
+
+def test_a_camera_that_is_put_back_during_the_question(
+    later: Later, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    usual, (eye, _) = later("nothing")[0].misses(), later("the camera")
+    asked = list[str]()
+
+    def ask(question: str) -> str:
+        asked.append(question)
+        eye.happened = "nothing"
+        return "yes"
+
+    monkeypatch.setattr(keys, "ask", ask)
+    real.settle("front", eye, ask=True)
+    assert len(asked) == 2  # the first answer was about a place where it no longer was
+    assert eye.misses() < usual + 3
+
+
+def test_a_sheet_that_the_camera_does_not_see(later: Later) -> None:
+    before = own.calibration()
+    eye, asked = later("nobody knows")
+    assert "doesn't see the printed sheet" in real.settle("front", eye, ask=True)
+    seen = later("nothing")[0].picture()[0]
+    corners = see(seen)
+    assert corners
+    half = round(float(np.median(corners.pixels[:, 1])))
+    eye.happened, eye.hidden = "nothing", half
+    note = real.settle("front", eye, ask=True)
+    assert note == (
+        "The camera sees too little of the printed sheet, so nobody notices if the front camera "
+        "was moved."
+    )
+    # It sees that something was moved, but not where the camera is now.
+    eye.happened = "the camera"
+    corners = see(eye.scene.later["the camera"][0])
+    assert corners
+    eye.hidden = round(float(np.median(corners.pixels[:, 1])))
+    with pytest.raises(OSError, match=r"was moved, .* only a part of the sheet"):
+        real.settle("front", eye, ask=True)
+    eye.place = eye.place.model_copy(update={"sheet": None})  # calibrated without it
+    assert "didn't stay on the table" in real.settle("front", eye, ask=True)
+    assert not asked
+    assert own.calibration() == before
+
+
+def test_only_a_person_can_say_what_was_moved(
+    later: Later, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    eye, asked = later("the camera")
+    with pytest.raises(OSError, match="run `ropaca doctor` in a terminal"):
+        real.settle("front", eye, ask=False)
+    monkeypatch.setattr(real, "at_a_terminal", lambda: False)
+    with pytest.raises(OSError, match="run `ropaca doctor` in a terminal"):
+        real.settle("front", eye, ask=True)
+    assert not asked
+
+
+def test_a_run_goes_by_the_new_place(
+    later: Later, person: Person, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    eye, _ = later("the camera", "yes", "no")  # and then not "go"
+    (folder, skill), config = library.skill("pick-cube"), own.config()
+    assert config
+    mine = real.mine(person.arm.robot, config)
+    monkeypatch.setattr(real, "looking", lambda *given: contextlib.nullcontext({"front": eye}))
+    used = list[real.Mine]()
+
+    def speed_for(skill: Skill, folder: Path, mine: real.Mine) -> float:
+        used.append(mine)
+        return 1
+
+    monkeypatch.setattr(real, "speed_for", speed_for)
+    say, stop = list[str]().append, threading.Event()
+    with pytest.raises(typer.Exit):
+        real.run("so101", mine, folder, skill, {}, config, Level.UNTESTED, say, stop)
+    later("the camera", "no")
+    with pytest.raises(typer.Exit):
+        trials.test("so101", mine, folder, skill, {}, config, Level.UNTESTED, 1, 1, say, stop)
+    for each in used:
+        assert each.calibration != mine.calibration
+        assert each.cameras == {"front": eye.place}
+        assert each.calibration == real.mine(person.arm.robot, config).calibration
+    assert len(used) == 2
+
+
+def test_doctor_looks_for_the_sheet(later: Later, monkeypatch: pytest.MonkeyPatch) -> None:
+    eye, _ = later("nothing")
+    eye.close = lambda: None
+    monkeypatch.setattr(cameras, "Webcam", lambda number, place: eye)
+    monkeypatch.setattr(real, "at_a_terminal", lambda: False)
+    said = " ".join(CliRunner().invoke(app, ["doctor"]).output.split())
+    assert "mm off. It sees the printed sheet where that should be." in said
+    eye.happened = "the camera"
+    done = CliRunner().invoke(app, ["doctor", "--json"])
+    assert done.exit_code == 4
+    assert "The front camera or the printed sheet was moved." in done.stdout
 
 
 def test_a_check_that_fails(person: Person, capsys: pytest.CaptureFixture[str]) -> None:

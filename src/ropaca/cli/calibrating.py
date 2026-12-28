@@ -39,6 +39,14 @@ VAGUE, MANY = 0.005, 24
 # Of the arm's full speed, and the seconds until it stands still.
 SPEED, SETTLED = 0.25, 0.5
 
+MAY_IT_STAY = f"""
+Can the sheet stay on the table? Then {APP_NAME} notices when the camera is moved, and can find its
+new place without the arm. Tape the sheet down where the camera sees all of it, but beside the place
+where the arm works, because things that lie on it are often not found. If it can't stay, take it
+away. Don't move the camera, and take the arm out of its way."""
+IT_STAYS = f"""If you move it, leave the sheet where it is: before the next run, {APP_NAME} asks you
+about it. If you move the arm, calibrate the camera again, because nobody notices that."""
+
 type Image = NDArray[np.uint8]
 
 
@@ -86,6 +94,7 @@ neither the camera's stand nor the arm's base may be moved.
             lens = _lens_again(webcam, old) if old else None
             lens = lens or _look_at_the_sheet(webcam, page)
             place, new = _where(webcam, lens, robot, config, before, page, stop)
+            place = _leave_the_sheet(webcam, page, place)
         finally:
             webcam.close()
     # Any other camera was placed with the zero points of before.
@@ -94,9 +103,9 @@ neither the camera's stand nor the arm's base may be moved.
     own.save(new.model_copy(update={"cameras": {**others, role: place}}))
     own.save(config.model_copy(update={"cameras": {**config.cameras, role: number}}))
     typer.echo(
-        f"\nThe {role} camera is calibrated: in the check, it was {place.error_mm:.0f} mm off. If "
-        "you move it or\nthe arm, calibrate it again."
+        f"\nThe {role} camera is calibrated: in the check, it was {place.error_mm:.0f} mm off."
     )
+    typer.echo(IT_STAYS if place.sheet else "If you move it or the arm, calibrate it again.")
     if gone := ", ".join(set(before.cameras) - {role} - set(others)):
         typer.echo(
             f"The arm's zero points are better now, so calibrate this one again too: {gone}."
@@ -408,6 +417,24 @@ def _where(
             )
         after = arm.correct(before, found.shift)
     return place.model_copy(update={"error_mm": max(0.1, round(off, 1))}), after
+
+
+def _leave_the_sheet(webcam: cameras.Webcam, page: Page, place: own.CameraPlace) -> own.CameraPlace:
+    """With where the sheet lies, if it stays."""
+    typer.echo(MAY_IT_STAY)
+    while True:
+        _wait_and_show(webcam, page, "Then press Enter.")
+        kept, taken = list[Seen | None](), -math.inf
+        while len(kept) < camera.SOME:
+            image, taken = webcam.picture(after=taken)
+            kept.append(sheet.see(image))
+        if not any(kept):
+            typer.echo("The camera doesn't see the sheet, so nobody will notice if it is moved.")
+            return place
+        try:
+            return camera.remember(kept, place)
+        except NotGoodEnough as error:
+            typer.echo(str(error))
 
 
 def _ask_for_a_place(webcam: cameras.Webcam, lens: Lens, page: Page, question: str) -> camera.Place:

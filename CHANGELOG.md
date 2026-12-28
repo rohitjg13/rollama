@@ -6,6 +6,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 - We have corrected what could not work in a simulation on Windows, as far as we can see that without such a computer. **Nobody has tried it
   there yet.** Real arms and neural networks are refused on Windows, with the reason.
+- The camera may be moved after `ropaca calibrate`, if the printed sheet stays on the table. Before each run on a real arm that has to see, and in
+  `ropaca doctor`, ropaca looks for the sheet. If the camera was moved, it says by how much, asks, and works out the new place without the arm. It
+  can't tell a moved camera from a moved sheet, so you have to know which it was. This is **untested on hardware**.
 
 ## 0.5.0, 29 December 2026
 

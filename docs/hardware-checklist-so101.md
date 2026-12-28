@@ -148,6 +148,13 @@ ropaca calibrate
 - [ ] The line on the sheet is 100 mm long.
 - [ ] The check at the end says how many millimetres the camera is off. Above 10, ropaca refuses.
 
+If you have room for the sheet beside the place where the arm works, leave it there, taped down. Then ropaca can find a camera that was moved:
+
+- [ ] `ropaca doctor` says that the camera sees the sheet where that should be.
+- [ ] Move the camera's stand by about 10 cm, and aim it at the table again. `ropaca doctor` says about how far that was, and asks. If you tell
+      it that the sheet hasn't moved, the next `ropaca doctor` is content.
+- [ ] Push the sheet by a few centimetres. `ropaca doctor` asks again. Say that it was the sheet.
+
 ## 6. Twenty trials of `pick-cube`
 
 One run first, slowly, because the test after it goes at full speed only if this one worked:
@@ -189,4 +196,4 @@ These are the things that we can't know without a real arm:
 - whether the hand can hold a cube for a minute without its servo overheating or switching itself off
 - how far the arm still moves after a stop at full speed
 - whether the servos behind one that has failed still answer
-- how many millimetres the arm misses a cube by
+- how many millimetres the arm misses a cube by, and how many after the camera was moved

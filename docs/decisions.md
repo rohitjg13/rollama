@@ -223,10 +223,6 @@ way, so ropaca asks for the length of a line on it. To repeat it: `uv run python
 **Real cameras need OpenCV, as an extra.** Webcams, the lens and the printed sheet are what it is good at. The
 simulator and all robot skills still work without it. On a Mac, its packages need macOS 15.
 
-**Nobody notices yet if a camera was moved.** It was planned to look for a printed marker before every run.
-It would have to lie on the table all the time, where the arm works, so we wait until someone has tried a
-real arm. Until then: after moving the camera or the arm, run `ropaca calibrate` again.
-
 **A coding agent can write robot skills with this SDK.** We want an agent skill that writes robot skills for
 people who can't program, and tested first whether that can work. An agent that had only the guide wrote five of
 them from one sentence each. In 100 simulated scenes that it had never seen, four worked every time and the
@@ -323,3 +319,30 @@ that could be the one that says why not to install something. A new format gets 
 
 **An entry has the whole `skill.yaml`, and no second copy of its description, license or tags.** Two copies could differ. The whole of it
 also means that a new kind of requirement needs no new format of the index.
+
+**The printed sheet may stay on the table, and then it shows where a moved camera is now.** At the end of `ropaca calibrate`, the camera's place
+is known. So ropaca looks where that camera sees the sheet, and saves this with the camera's place in `calibration.yaml`: the middle of the sheet in
+the arm's base frame, and how far it is turned. Before a real arm runs a robot skill that has to see, and in `ropaca doctor`, it looks again:
+
+- **The sheet is where it was:** ropaca says nothing and goes on. It works out where the camera would be now, and compares how both places see the
+  table around the middle of the picture. Up to 5 mm there count as nothing. The sheet alone isn't enough for that, because a camera that only came
+  closer to it sees it in nearly the same place, and everything else not.
+- **It isn't:** ropaca says by how much, and asks what was moved. It never takes over a new place by itself.
+- **The camera doesn't see the sheet, or sees two, or too little of one:** ropaca goes on as if there were none, and says that nobody notices a moved
+  camera like this. It needs 12 of the sheet's 20 corners. If it sees fewer, and those are clearly not where they were, it stops.
+
+**A picture can't tell a moved sheet from a moved camera.** If the sheet is pushed to the left, the camera sees the same as if it had been pushed to the
+right itself. If ropaca took the one for the other, the arm would miss everything by as far as the sheet was moved. So it says how far it would be for
+each of them, and asks. Whoever doesn't know has to calibrate the camera again. Only if the camera is higher, lower or tilted, it can't have been the
+sheet alone. Then ropaca asks whether the sheet still lies exactly where it was. After an answer it looks once more, because someone may have
+put the camera back meanwhile. A new place also counts as a new calibration, so each robot skill is slow until it has worked once with it.
+Two sheets far apart could tell which of them was moved. They need more room than a small arm's table has, so that waits until someone has tried
+a real arm. What stays unnoticed: if the arm itself was moved, or the camera and the sheet together.
+
+**After a move, the camera's place is about as exact as before.** In 60 simulated setups, with a lens that bends, noise and the sheet anywhere in the
+picture, the camera was carried by 5, 10, 20 and 40 cm and aimed at the table again, not very exactly. Where the arm works, things were then 0.3 mm
+off in half of the cases, less than 1.3 mm in 95%, and 3.3 mm in the worst of 4160. The mistakes of the calibration itself, which are larger, come on
+top. From 32 of the 240 new places, the sheet couldn't be read well enough, mostly after 40 cm: 23 times ropaca only said that it doesn't see it, and
+9 times it stopped. In 300 looks at a camera that nobody had touched, it never took it for a moved one, and it asked about all of 180 moved sheets.
+Real paper isn't as flat, so all of this is untested on hardware. Things shouldn't lie on the sheet: `find` missed 42 of 175 cubes that lay on it or
+touched it, and 4 of 185 that were further away. To repeat it: `uv run python tests/test_calibration.py 60 1000`.
