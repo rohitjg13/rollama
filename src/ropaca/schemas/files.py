@@ -20,7 +20,7 @@ MAX_DEPTH = 30
 def visible(text: str) -> str:
     """Strangers may have written it. So it can't do anything to a terminal but show letters."""
     return "".join(
-        letter if letter.isprintable() or letter == "\n" else "\N{REPLACEMENT CHARACTER}"
+        letter if letter.isprintable() or letter in "\n\t" else "\N{REPLACEMENT CHARACTER}"
         for letter in text
     )
 

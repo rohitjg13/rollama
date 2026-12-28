@@ -238,6 +238,8 @@ def nested(depth: int) -> Any:
         ({"name": "wave"}, "about fold-towel, and its manifest about wave"),
         ({"version": "9.0.0"}, "about 1.0.0, and its manifest about 9.0.0"),
         ({"setup": {"text": "Look \u202e here"}}, "nobody can see"),
+        ({"description": "\u3164\u2800"}, "nobody can see"),
+        ({"new": "\u115f"}, "nobody can see"),
         ({"new": {"\x1b[2J": 1}}, "nobody can see"),
         ({"new": nested(12)}, "nested too deeply"),
         ({"new": 10**400}, "too large"),

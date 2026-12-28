@@ -36,9 +36,17 @@ def _ascending(pair: tuple[float, float]) -> tuple[float, float]:
     return pair
 
 
+# They show nothing, although Python calls them printable.
+BLANK = "\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0"
+
+
+def is_visible(letter: str) -> bool:
+    return letter.isprintable() and letter not in BLANK
+
+
 def _without_codes(text: str) -> str:
     """People read these texts before they let an arm move, so they can't rewrite the screen."""
-    if any(not (letter.isprintable() or letter == "\n") for letter in text):
+    if any(not (is_visible(letter) or letter == "\n") for letter in text):
         raise mistake("This has characters in it that nobody can see.", "Type it again, by hand.")
     return text
 

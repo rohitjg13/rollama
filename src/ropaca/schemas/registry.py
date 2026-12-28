@@ -23,7 +23,7 @@ from pydantic import (
 
 from ropaca import APP_NAME
 from ropaca.schemas import files
-from ropaca.schemas.base import Model, Slug, Text, Version, mistake
+from ropaca.schemas.base import Model, Slug, Text, Version, is_visible, mistake
 from ropaca.schemas.skill import SKILL, FailureCode, Skill
 
 # The most that a skill's folder may hold. Large weights belong on Hugging Face.
@@ -62,7 +62,7 @@ def _is_modest(value: JsonValue, depth: int = 1) -> None:
     """Anyone who gets the index has to cope with it, before knowing what it means."""
     if depth > MAX_DEPTH:
         raise mistake("This is nested too deeply.", "Make it simpler.")
-    if isinstance(value, str) and not all(c.isprintable() or c in "\n\t" for c in value):
+    if isinstance(value, str) and not all(is_visible(c) or c in "\n\t" for c in value):
         raise mistake("There is a character in it that nobody can see.", "Take it out.")
     if isinstance(value, int | float) and not abs(value) <= MAX_NUMBER:
         raise mistake("There is a number in it that is too large.", "Make it smaller.")

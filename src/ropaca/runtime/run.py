@@ -34,6 +34,7 @@ from ropaca.runtime.story import where_things_are
 from ropaca.runtime.worker import Worker, WorkerFailed
 from ropaca.safety import Obstacles, SafetyLayer, SafetyStop
 from ropaca.schemas import LearnedSkill, Skill
+from ropaca.schemas.files import visible
 from ropaca.schemas.skill import Region
 from ropaca.sim import Simulation
 from ropaca.types import Array, Backend, Camera, JointTargets, RobotState, ignore, now
@@ -376,7 +377,7 @@ def _write_down(
     """Record how an attempt went, however it ends."""
 
     def tell(text: str) -> None:
-        text = _readable(text)
+        text = visible(text)
         recording.say(text)
         with contextlib.suppress(OSError):  # the terminal was closed, which must not end a run
             say(text)
@@ -391,19 +392,12 @@ def _write_down(
     except Exception as error:  # written down like every other ending, and a test goes on
         why = f"{APP_NAME} itself made a mistake. {type(error).__name__}: {error}"
         ending.result, ending.trace = Result(success=False, message=why), traceback.format_exc()
-    message = _readable(ending.result.message)
+    message = visible(ending.result.message)
     ending.result = ending.result.model_copy(update={"message": message})
-    ending.trace = _readable(ending.trace)
+    ending.trace = visible(ending.trace)
     # If the skill never got its turn, this says nothing about how well it works.
     invalid = "" if ending.tried else f"It never started. {ending.result.message}"
     return recording.finish(ending.result, ending.seconds, ending.trace, ending.objects, invalid)
-
-
-def _readable(text: str) -> str:
-    """Without what only a terminal understands. With that, a skill could rewrite the screen."""
-    return "".join(
-        c if c.isprintable() or c in "\n\t" else "\N{REPLACEMENT CHARACTER}" for c in text
-    )
 
 
 def _let_it_try(
