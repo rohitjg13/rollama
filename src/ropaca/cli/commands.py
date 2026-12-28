@@ -663,6 +663,34 @@ def record(
     raise typer.Exit(teaching.record(arm, robot, None if sim else config, how, yes=yes))
 
 
+def finetune(
+    name: str,
+    data: Path,
+    out: Path | None,
+    steps: int | None,
+    device: str | None,
+    arm: str | None,
+    *,
+    cloud: bool,
+    yes: bool,
+) -> None:
+    from ropaca.cli import teaching
+
+    folder, skill = _skill(name)
+    if not isinstance(skill, LearnedSkill):
+        raise words.stop(
+            f"{skill.name} is a program and not a neural network, so there is nothing to train.",
+            words.WRONG_USAGE,
+        )
+    robot = _arm(_which(arm))
+    plan = teaching.plan(folder, skill, robot, data, out, steps, device, yes=yes)
+    _refuse_unless_it_fits(plan.skill, robot, _nothing)
+    if cloud:
+        typer.echo(teaching.in_the_cloud(plan))
+        return
+    raise typer.Exit(teaching.train(plan, yes=yes))
+
+
 def ros(arm: str | None, *, sim: bool, headless: bool, allow_moves: bool, speed: float) -> None:
     from ropaca.cli import offering
 

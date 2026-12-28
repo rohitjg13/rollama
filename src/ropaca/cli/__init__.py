@@ -10,7 +10,7 @@ from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "finetune", "publish", "pull", "report", "rm", "search", "show", "submit", "update",
+    "publish", "pull", "report", "rm", "search", "show", "submit", "update",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
@@ -326,6 +326,39 @@ def record(
     commands.record(
         arm, task, out, leader, episodes, seconds, fps, speed, sim=sim, headless=headless, yes=yes
     )
+
+
+@app.command()
+def finetune(
+    skill: Annotated[
+        str, typer.Argument(help="A learned skill: its name, or the path of its folder.")
+    ],
+    data: Annotated[Path, typer.Option(help=f"The examples, from `{APP_NAME} record`.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="The folder for the new skill. Without this, it is named for the arm."),
+    ] = None,
+    steps: Annotated[
+        int | None,
+        typer.Option(min=1, help="How long to train. A guess if left out.", show_default=False),
+    ] = None,
+    device: Device = None,
+    cloud: Annotated[
+        bool,
+        typer.Option(
+            "--cloud",
+            help="Only show how to do it on a rented computer, which costs money. Nothing starts.",
+        ),
+    ] = False,
+    arm: Arm = None,
+    yes: Annotated[
+        bool, typer.Option("--yes", help="Download what is missing and train, without asking.")
+    ] = False,
+) -> None:
+    """Train a learned skill on your own examples. This makes a new skill, and shows the command."""
+    from ropaca.cli import commands
+
+    commands.finetune(skill, data, out, steps, device, arm, cloud=cloud, yes=yes)
 
 
 @app.command()

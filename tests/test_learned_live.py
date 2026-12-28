@@ -4,6 +4,8 @@ This downloads some hundred megabytes, so it only runs if ROPACA_LEARNED is set.
 
 import os
 import subprocess
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,8 @@ from policies import learned_skill
 from ropaca import learned, library
 from ropaca.runtime.run import Options, simulate
 from ropaca.runtime.worker import Worker
+from ropaca.schemas import LearnedSkill
+from terminal import Terminal
 
 pytestmark = pytest.mark.skipif(
     "ROPACA_LEARNED" not in os.environ, reason="ROPACA_LEARNED isn't set"
@@ -30,6 +34,8 @@ assert (shrunk(picture, 240, 320) == means).all()
 def installed() -> None:
     if not learned.installed():
         learned.install()
+    if not learned.installed(training=True):
+        learned.install_training()
 
 
 @pytest.mark.rendering
@@ -63,6 +69,47 @@ def test_a_random_model_moves_a_simulated_arm(
         config.write_text(right.replace(old, new))
         run = simulate("so101", robot, path, skill, {}, Options(seed=1))
         assert why in run.invalid
+
+
+@pytest.mark.rendering
+def test_recording_and_training(tmp_path: Path, start: Callable[..., Terminal]) -> None:
+    """With the keyboard, and then for two steps, which is enough to run and nothing more."""
+    program = start(
+        *("record", "Reach forward", "--out", str(tmp_path / "examples")),
+        *("--sim", "--arm", "so101", "--headless", "--episodes", "2"),
+    )
+    program.until("Tab          the next joint", 120)
+    for number in range(2):
+        until = time.monotonic() + 2
+        while time.monotonic() < until:
+            program.type("\x1b[C")
+            time.sleep(0.04)
+        program.type("\n")
+        if number == 0:
+            program.until("Reset the environment")
+            program.type("h")
+            time.sleep(2)
+            program.type("\n")
+            program.until("Recording episode 1")
+    assert program.ends(60) == 0, program.shown
+    assert "has 2 simulated examples" in program.shown
+
+    skill = learned_skill(tmp_path / "skill", library.arm("so101"))
+    script = Path(__file__).with_name("tiny_policy.py")
+    subprocess.run([learned.python(), str(script), str(skill / "weights")], check=True)
+    program = start(
+        *("finetune", str(skill), "--data", str(tmp_path / "examples"), "--arm", "so101"),
+        *("--steps", "2", "--device", "cpu", "--out", str(tmp_path / "mine")),
+    )
+    program.until("Run it here and now?")
+    assert "It goes on from the weights" in program.shown
+    program.type("y\n")
+    assert program.ends(300) == 0, program.shown
+    path, mine = library.skill(str(tmp_path / "mine"))
+    assert isinstance(mine, LearnedSkill)
+    assert (mine.trained_on.episodes, mine.trained_on.simulated) == (2, True)
+    run = simulate("so101", library.arm("so101"), path, mine, {}, Options(seed=1))
+    assert not run.invalid, run.invalid
 
 
 def test_pictures_shrink_to_exact_means(tmp_path: Path) -> None:

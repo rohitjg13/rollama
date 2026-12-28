@@ -24,6 +24,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ropaca record` records examples for a neural network with your arm, through LeRobot. You move the arm with an SO-101 leader arm or
   with the keyboard. A real arm asks first. It refuses a camera picture that is too dark. The examples stay on your computer. This is
   **untested on hardware**.
+- `ropaca finetune` trains a learned robot skill on your examples and makes a new one from it. It shows LeRobot's command first, and only
+  runs it after a yes. `--cloud` explains how to do it on a rented computer, and starts nothing. So far we have only trained for a few
+  steps with it, to see that it works, so **nothing useful has come out of it yet**.
 - Datasets that the plugin records with a simulated arm now have a robot type that ends with `_simulated`.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
 - With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.

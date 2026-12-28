@@ -27,6 +27,15 @@ motors, boards, limits and the arm's name never reach the policy.
 **LeRobot gets an environment of its own.** It can't be an extra such as `ropaca[camera]`, because it needs OpenCV
 4 and our cameras need OpenCV 5. All its packages are pinned with their hashes, in `src/ropaca/learned.txt`.
 
+**The plugin for LeRobot comes along in ropaca's package.** `ropaca record` needs it, and on PyPI it would be a second
+package to keep in step. It is 20 KB that only LeRobot imports, so nobody else needs PyTorch because of it.
+
+**Trackio isn't installed.** LeRobot's extra for training brings it, and by default it sends the log of a training to
+Hugging Face if you are logged in there. `ropaca finetune` also switches it off, in case someone has it.
+
+**Examples say themselves whether they are simulated.** The robot type in a dataset ends with `_simulated` then. It is
+the only field for that in LeRobot's format, and LeRobot refuses to mix datasets in which it differs.
+
 **A policy's jumps are slowed down before the safety layer sees them.** The safety layer takes a far jump for a
 mistake in ropaca and ends the run. A policy can predict one at any time. So the adapter makes a movement at the
 arm's full speed of it, and ropaca says in the end how often that happened, because otherwise a bad policy would

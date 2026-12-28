@@ -17,7 +17,8 @@ starts. The [README](README.md) says what works today.
    MoveIt can drive an arm that you built with ropaca. It is written, and **untested on hardware**. It is a
    [separate package](ros/README.md), and ropaca itself doesn't need ROS.
 6. **Learned robot skills.** Neural networks trained with [LeRobot](https://github.com/huggingface/lerobot),
-   including recording your own examples and fine-tuning.
+   including [recording your own examples and fine-tuning](docs/learned-skills.md). The commands are written, and
+   **untested on hardware**. What is missing is a robot skill that has really learned something.
 7. **Sharing.** Finding, installing and publishing robot skills, and sharing how often they worked on your
    arm.
 8. **A website** to browse robot skills and arms, more built-in robot skills, and version 1.0.

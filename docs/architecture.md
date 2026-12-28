@@ -19,7 +19,8 @@ It describes the whole design, and only part of that exists:
 | `profile`, to share the description of an arm | Built |
 | Running learned robot skills | Built, but no trained one exists yet. Untested on hardware |
 | The plugin for LeRobot's own programs | Built, untested on hardware |
-| Recording examples, training, registry | Planned |
+| Recording examples and training on them | Built. Recording has only been tried in simulation, and training only for a few steps. Untested on hardware |
+| Registry | Planned |
 
 ## The core rule
 
@@ -84,7 +85,13 @@ what the camera sees now, so that people can put things where they were. This is
 It also works the other way round. With the package in `lerobot_robot_ropaca/`, LeRobot's own programs use an arm of
 ropaca's as `--robot.type=ropaca`. LeRobot is in charge there, and there is no worker. But its numbers go through the same
 `adapter.py` and the same safety layer, and a person has to agree before a real arm moves. It has a `pyproject.toml` of its
-own, and isn't part of ropaca's package.
+own, for people who install it themselves. Its code is also in ropaca's package, where nothing imports it.
+
+`ropaca record` and `ropaca finetune` start LeRobot's own `lerobot-record` and `lerobot-train`, in the same environment
+that runs policies, with a few more packages (`src/ropaca/training.txt`). ropaca lends them its own files and the plugin
+in a temporary folder, so that both are always of the same version. It switches off every upload that LeRobot makes by
+default, and the programs can't reach Hugging Face. After a training, ropaca writes the manifest of the new robot skill.
+What it says about the training comes from the examples themselves. See [the guide](learned-skills.md).
 
 ## One path to a motor
 

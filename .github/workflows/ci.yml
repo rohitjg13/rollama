@@ -119,7 +119,7 @@ jobs:
       - name: Install what simulated cameras draw with
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libegl1 libgl1-mesa-dri
       - run: uv sync --locked
-      - name: LeRobot installs, and a small model with random weights moves a simulated arm
+      - name: LeRobot installs, moves a simulated arm with a random model, records and trains
         env:
           ROPACA_HOME: /tmp/ropaca
           ROPACA_LEARNED: "1"

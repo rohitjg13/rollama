@@ -7,10 +7,14 @@ from typing import Any
 
 import numpy as np
 import pytest
+import yaml
 from typer.testing import CliRunner, Result
 
-from ropaca import cameras, learned, own
+from policies import learned_skill
+from ropaca import cameras, learned, library, own
 from ropaca.cli import app, commands, teaching
+from ropaca.robot import Robot
+from ropaca.schemas import LearnedSkill
 from servos import ServoArm
 
 pytestmark = pytest.mark.usefixtures("home")
@@ -224,3 +228,166 @@ def test_nothing_is_downloaded_without_a_yes(
     assert not there
     assert record("--sim", "--yes").exit_code == 0
     assert there == {"base", "more"}
+
+
+# --- Training ---
+
+
+@pytest.fixture
+def skill(lerobot: LeRobot, tmp_path: Path) -> Path:
+    """With weights for an SO-101, and three examples in `cubes`."""
+    folder = learned_skill(tmp_path / "skill", library.arm("so101"))
+    (folder / "README.md").write_text("It works in 99 of 100 trials.")
+    image = {"type": "VISUAL", "shape": [3, 240, 320]}
+    config = {"input_features": {"observation.images.front": image}}
+    (folder / "weights/config.json").write_text(json.dumps(config))
+    assert record("--sim").exit_code == 0
+    lerobot.log.unlink()
+    return folder
+
+
+def finetune(*more: str, arm: str = "so101") -> Result:
+    return ropaca("finetune", "./skill", "--data", "cubes", "--arm", arm, *more)
+
+
+def new(folder: Path) -> LearnedSkill:
+    skill = library.skill(str(folder))[1]
+    assert isinstance(skill, LearnedSkill)
+    return skill
+
+
+def test_a_skill_goes_on_learning(skill: Path, lerobot: LeRobot, tmp_path: Path) -> None:
+    shown = finetune()
+    assert shown.exit_code == 0, shown.output
+    assert "Add --yes to run it here." in shown.output
+    assert not lerobot.log.exists()
+
+    done = finetune("--yes")
+    assert done.exit_code == 0, done.output
+    said = lerobot.heard
+    assert said["policy.path"] == str(skill / "weights")
+    assert said["policy.pretrained_backbone_weights"] == "null"
+    for each in ("policy.push_to_hub", "save_checkpoint_to_hub", "trackio.enable"):
+        assert said[each] == "false"
+    assert all(f"--{name}={value}" in shown.output for name, value in said.items())
+
+    made = tmp_path / "pick-red-cube-so101"
+    trained = new(made)
+    assert trained.name == "pick-red-cube-so101"
+    assert trained.trained_on.model_dump() == {
+        "arms": ["so101"], "episodes": 3, "simulated": True, "reference_images": {},
+    }  # fmt: skip
+    assert trained.success == new(skill).success
+    assert not (made / "README.md").exists()  # what it says was measured with the old weights
+    files = {file.name for file in (made / "weights").iterdir()}
+    assert files == {"config.json", "model.safetensors", "policy_preprocessor.json"}
+    assert "secret" not in (made / "weights/config.json").read_text()
+    assert ropaca("check", "./pick-red-cube-so101", "--arm", "so101").exit_code == 0
+    assert "already" in finetune("--yes").output
+
+
+def test_a_training_goes_on_after_an_interruption(
+    skill: Path, lerobot: LeRobot, tmp_path: Path
+) -> None:
+    lerobot.acts(divided=2, code=130)
+    done = finetune("--yes")
+    assert done.exit_code == 130
+    assert "The same command goes on from its last checkpoint." in done.output
+    assert not (tmp_path / "pick-red-cube-so101").exists()
+    lerobot.log.unlink()
+
+    lerobot.acts()
+    assert ropaca("record", "x", "--out", "others", "--sim").exit_code == 0
+    others = finetune("--yes", "--data", "others")
+    assert others.exit_code == 2
+    assert "is from a training with" in others.output
+
+    assert finetune("--yes").exit_code == 0
+    said = lerobot.heard
+    assert said["resume"] == "true"
+    assert Path(said["config_path"]).name == "train_config.json"
+    assert new(tmp_path / "pick-red-cube-so101").trained_on.episodes == 3
+
+
+def test_an_arm_with_other_joints_begins_from_nothing(
+    skill: Path, lerobot: LeRobot, tmp_path: Path
+) -> None:
+    panda: Robot = library.arm("panda")
+    lerobot.acts(names=[*(joint.name for joint in panda.profile.joints), "gripper"])
+    assert ropaca("record", "x", "--out", "far", "--sim", "--arm", "panda").exit_code == 0
+    done = finetune("--data", "far", "--yes", arm="panda")
+    assert done.exit_code == 0, done.output
+    assert "begins from nothing" in done.output
+    assert "it was made for 5 joints, and this arm has 7" in done.output
+    said = lerobot.heard
+    assert "policy.path" not in said
+    assert said["policy.type"] == "act"
+    assert (said["policy.chunk_size"], said["policy.n_action_steps"]) == ("20", "10")
+    trained = new(tmp_path / "pick-red-cube-panda")
+    assert trained.trained_on.arms == ["panda"]
+    assert trained.requires.min_joints == 7
+    assert ropaca("check", "./pick-red-cube-panda", "--arm", "panda").exit_code == 0
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new", "why"),
+    [
+        ("skill.yaml", "rate_hz: 10", "rate_hz: 20", "it moves 20 times a second"),
+        ("skill.yaml", "degrees", "radians", "its numbers mean something else"),
+        ("skill.yaml", "./weights", "./nowhere", "it has no weights"),
+        ("weights/config.json", "240", "480", "pictures of another size"),
+        ("weights/config.json", "VISUAL", "[", "it saw through other cameras"),
+    ],
+)
+def test_why_it_begins_from_nothing(skill: Path, file: str, old: str, new: str, why: str) -> None:
+    text = (skill / file).read_text()
+    assert old in text
+    (skill / file).write_text(text.replace(old, new))
+    done = finetune()
+    assert why in done.output
+    assert "--policy.type=act" in done.output
+    assert "--steps=100000" in done.output
+
+
+def test_the_cloud_is_only_explained(
+    skill: Path, lerobot: LeRobot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    done = finetune("--cloud", "--yes")
+    assert done.exit_code == 0, done.output
+    for part in (
+        "never rents anything", "costs money: $1.00 an hour", "uploads your examples", "private",
+        "--job.target=a10g-small", "--job.timeout=10h", "--policy.type=act", "--steps=100000",
+        "those are only on this computer", "--trackio.enable=false",
+    ):  # fmt: skip
+        assert part in done.output
+    assert not lerobot.log.exists()
+
+    # Weights that are on Hugging Face can be found there.
+    file, commit = skill / "skill.yaml", "0123456789" * 4
+    file.write_text(file.read_text().replace("./weights", f"someone/pick@{commit}"))
+    monkeypatch.setattr(learned, "weights", lambda source, where: skill / "weights")
+    output = finetune("--cloud").output
+    assert "--policy.path=someone/pick " in output
+    assert f"--policy.pretrained_revision={commit}" in output
+
+
+def test_what_cannot_be_trained(skill: Path, lerobot: LeRobot, tmp_path: Path) -> None:
+    wave = ropaca("finetune", "wave", "--data", "cubes")
+    assert (wave.exit_code, "nothing to train" in wave.output) == (2, True)
+    koch = finetune(arm="koch")
+    assert (koch.exit_code, "Add --arm so101." in koch.output) == (2, True)
+    assert "There are no examples in" in finetune("--data", "nowhere").output
+    assert "can't be like this. name" in finetune("--out", "My Skill").output
+    info = tmp_path / "cubes/meta/info.json"
+    text = info.read_text()
+    info.write_text(text.replace("ropaca_so101", "so101_follower"))
+    assert "other zero points" in finetune().output
+    info.write_text(text.replace("v3.0", "v2.1"))
+    assert "isn't what LeRobot 0.7 writes" in finetune().output
+    manifest = yaml.safe_load((skill / "skill.yaml").read_text())
+    (skill / "skill.yaml").write_text(
+        yaml.safe_dump({**manifest, "finetune": {"supported": False}})
+    )
+    info.write_text(text)
+    assert "can't be trained further" in finetune().output
+    assert not lerobot.log.exists()

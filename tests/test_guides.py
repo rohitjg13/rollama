@@ -97,6 +97,21 @@ def test_the_first_ten_minutes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, 
     assert "A part of the house is missing." in ropaca("run ./draw-a-house --sim")
 
 
+def test_the_guide_to_learned_skills(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ROPACA_HOME", str(tmp_path / "home"))
+    guide = (DOCS / "learned-skills.md").read_text()
+    (manifest,) = re.findall(r"```yaml\n(.*?)```", guide, re.S)
+    (tmp_path / "skill.yaml").write_text(manifest)
+    (tmp_path / "scene.py").touch()
+    done = CliRunner().invoke(app, ["check", str(tmp_path), "--arm", "so101"])
+    assert done.exit_code == 0, done.output
+    teaching = re.findall(r"^ropaca ((?:record|finetune) .*)$", guide, re.M)
+    assert len(teaching) == 2
+    for command in teaching:
+        words = [word.strip('"') for word in re.findall(r'"[^"]*"|\S+', command)]
+        assert CliRunner().invoke(app, [*words, "--help"]).exit_code == 0, command
+
+
 def test_the_guide_explains_every_check() -> None:
     guide = (DOCS / "write-a-skill.md").read_text()
     checks: TypeAdapter[Success] = TypeAdapter(Success)
