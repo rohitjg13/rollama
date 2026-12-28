@@ -11,6 +11,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 import pytest
+from mujoco.studio import messages, viewer_handle
 
 from ropaca import frames
 from ropaca.kinematics import Kinematics
@@ -255,6 +256,31 @@ def test_the_live_page_is_private_and_changes_nothing(
     move(alone, sketch.home + 0.2, 0, ticks=10)
     assert (alone.data.qpos == simulation.data.qpos).all()
     assert json.dumps(addresses).count("localhost") == 1
+
+
+def test_the_page_opens_no_other_model(
+    simulation: Simulation, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another website can reach the page, and a model can name files anywhere on this computer."""
+    monkeypatch.setattr(viewer, "PATIENCE", 0.0)
+    opened: list[str] = []
+
+    def load(path: str) -> None:
+        opened.append(path)
+        raise ValueError
+
+    monkeypatch.setattr(viewer_handle.parser, "load", load)
+    (tmp_path / "other.xml").write_text("<mujoco/>")
+    with (
+        viewer.LiveView(lambda address: None, open_browser=False) as page,
+        page.watch(simulation),
+    ):
+        # What MuJoCo does with a file that is dropped on the page.
+        dropped = messages.LoadModelEvent(path=str(tmp_path / "other.xml"))
+        page._page.viewer.send_to_sim(dropped)
+        for _ in range(5):
+            simulation.after_tick()
+    assert opened == []
 
 
 def test_the_table_has_the_height_that_everything_assumes(simulation: Simulation) -> None:

@@ -84,7 +84,7 @@ class LiveView:
         )
         # MuJoCo prints a box of text here, with a warning that isn't true for a private page.
         with contextlib.redirect_stdout(io.StringIO()):
-            self._viewer = launch_web.launch(config, plugins=[self._page])
+            self._viewer = launch_web.launch(config, plugins=[self._page, _Fixed()])
             show_until(self._page.loaded, math.inf)
         self._announce(f"http://localhost:{self._page.viewer.port}")
         show_until(self._page.seen, PATIENCE)
@@ -123,3 +123,12 @@ class _Page(plugin.ViewerPlugin):  # type: ignore[misc]
     def while_someone_watches(self, event: messages.BuildGuiEvent) -> None:
         """MuJoCo only asks for this while a browser is connected."""
         self.seen.set()
+
+
+class _Fixed(plugin.SimPlugin):  # type: ignore[misc]
+    """The page only shows our own simulation. MuJoCo would open any model that is dropped on it,
+    and another website could do that too. A model can name files anywhere on this computer."""
+
+    @messages.handler  # type: ignore[untyped-decorator]
+    def open_nothing_else(self, event: messages.LoadModelEvent) -> bool:
+        return True
