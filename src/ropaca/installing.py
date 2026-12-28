@@ -4,14 +4,16 @@ It is a stranger's program. So everything about it is checked while it is still 
 memory, and nothing of it is ever run or imported here.
 """
 
+import contextlib
 import hashlib
 import io
 import json
 import re
 import shutil
 import stat
+import sys
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path, PurePosixPath
 
 from ropaca import folders, library, registry
@@ -38,31 +40,45 @@ class Unsafe(Exception):
     """The archive isn't what the index says, or it is a trap."""
 
 
+@contextlib.contextmanager
+def _alone() -> Iterator[None]:
+    """Another ropaca waits here, or else `_tidy` would take away what this one is about to need."""
+    folders.data().mkdir(parents=True, exist_ok=True)
+    with (folders.data() / "installing.lock").open("w") as file:
+        if sys.platform != "win32":  # nobody has tried ropaca there
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX)
+        yield
+
+
 def install(entry: Published) -> None:
     """Whoever calls this has asked first. Raises OSError, Unsafe or FileError, and then everything
     is as it was."""
     address = ARCHIVE.format(repository=entry.repository, commit=entry.commit)
     data, _ = registry.download(address, entry.bytes + AROUND)
     files = unpacked(data, entry)
-    folder = library.files_of(entry)
-    new = folder.with_name(f"{folder.name}.new")
-    shutil.rmtree(new, ignore_errors=True)  # from when the power went out
-    try:
-        write(new, files)
-        is_what_it_says(entry, new / "skill.yaml")
-        # Some disks take two names for the same one.
-        if library.fingerprint(new, without=()) != entry.sha256:
-            raise Unsafe("Its files can't be stored on this disk as they are.")
-        if not library.is_whole(entry):
-            shutil.rmtree(folder, ignore_errors=True)
-            new.rename(folder)
-        # Only this makes it an installed skill, and until then the version before is the one.
-        folders.write(library.receipt(entry.name), entry.model_dump_json(exclude_defaults=True))
-    finally:
-        shutil.rmtree(new, ignore_errors=True)
-    _tidy()
+    with _alone():
+        folder = library.files_of(entry)
+        new = folder.with_name(f"{folder.name}.new")
+        shutil.rmtree(new, ignore_errors=True)  # from when the power went out
+        try:
+            write(new, files)
+            is_what_it_says(entry, new / "skill.yaml")
+            # Some disks take two names for the same one.
+            if library.fingerprint(new, without=()) != entry.sha256:
+                raise Unsafe("Its files can't be stored on this disk as they are.")
+            if not library.is_whole(entry):
+                shutil.rmtree(folder, ignore_errors=True)
+                new.rename(folder)
+            # Only this makes it an installed skill, and until then the version before is the one.
+            folders.write(library.receipt(entry.name), entry.model_dump_json(exclude_defaults=True))
+        finally:
+            shutil.rmtree(new, ignore_errors=True)
+        _tidy()
 
 
+@_alone()
 def remove(name: str) -> None:
     """Raises NotInstalled."""
     file = library.receipt(name)

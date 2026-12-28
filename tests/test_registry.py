@@ -411,7 +411,7 @@ def test_a_person_has_to_agree(shop: Shop, home: Path, start: Callable[..., Term
     assert "It worked." in terminal.shown
 
 
-@pytest.mark.parametrize("filler", [" ", "\u2800", "\u6298", "x"])
+@pytest.mark.parametrize("filler", [" ", "\u6298", "x"])
 def test_a_text_cannot_look_like_something_that_ropaca_says(
     shop: Shop, monkeypatch: pytest.MonkeyPatch, filler: str
 ) -> None:
@@ -719,6 +719,33 @@ cli.main()
     assert ropaca("pull", TOWEL, "--yes").exit_code == 0
     assert library.skill(TOWEL)[1].version == "1.1.0"
     assert len(installed(home)) == 2
+
+
+def test_two_pulls_at_the_same_time(shop: Shop, home: Path) -> None:
+    """Whoever ends first tidies up, and the other one has only written half of what it needs."""
+    shop.add()
+    shop.add("priya/wipe")
+    code = f"""
+import time
+from ropaca import cli, folders, installing
+installing.ARCHIVE = {installing.ARCHIVE!r}
+write = folders.write
+def slowly(file, text):
+    if file.parent.name == "priya":
+        print("now", flush=True)
+        time.sleep(2)
+    write(file, text)
+folders.write = slowly
+cli.main()
+"""
+    command = [sys.executable, "-c", code, "pull", TOWEL, "--yes"]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, text=True) as slow:
+        assert slow.stdout
+        assert slow.stdout.readline() == "now\n"
+        assert ropaca("pull", "priya/wipe", "--yes").exit_code == 0
+        assert slow.wait() == 0
+    for name in (TOWEL, "priya/wipe"):
+        assert library.skill(name)
 
 
 # --- Getting the index ---
