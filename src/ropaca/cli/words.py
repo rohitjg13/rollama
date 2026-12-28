@@ -5,9 +5,11 @@ import os
 import typer
 
 from ropaca import APP_NAME
+from ropaca.library import NotFound, Revoked
 from ropaca.matcher import Check, Level, Trials
 from ropaca.protocol import Result
 from ropaca.recorder import Run
+from ropaca.schemas import FileError
 
 # What a command returns to the shell.
 WORKED, FAILED, WRONG_USAGE, NOT_COMPATIBLE, HARDWARE, SAFETY, NETWORK, STOPPED = (
@@ -36,6 +38,11 @@ def stop(why: str, code: int) -> typer.Exit:
     """Say why the command ends here. Raise what this returns."""
     typer.echo(why, err=True)
     return typer.Exit(code)
+
+
+def not_there(error: NotFound | FileError) -> typer.Exit:
+    """The same for a skill or an arm that can't be used."""
+    return stop(str(error), NETWORK if isinstance(error, Revoked) else WRONG_USAGE)
 
 
 def paint(text: str, colour: str) -> str:

@@ -87,7 +87,8 @@ warning.
 A robot skill can do anything that you can do on your computer. It runs in a process of its own, which keeps
 a mistake in it from taking the arm down, but that is no protection against bad intentions. One that is
 written to do harm could send commands to an arm by itself, past every check on this page. Only run robot
-skills from people you trust.
+skills from people you trust. That is also what `ropaca pull` asks you. It checks that you get the files that are in the
+list, but nobody has checked what they do.
 
 Found a way to get an unsafe movement past the checks? Please
 [tell us](https://github.com/rohitjg13/ropaca/issues).

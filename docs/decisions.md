@@ -285,3 +285,16 @@ less than 10 newtons, and finger linkages that gave way as if they were made of 
 
 **The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
 The page will be replaced before that is worth solving.
+
+**The hash in the registry covers every file, also the README.** The one that ropaca keeps with each run leaves out
+files that say nothing about how a robot skill works. But people read a README before they trust someone. Both are made by
+the same function, and `__pycache__` is in neither, so an archive that contains it is refused.
+
+**An archive is checked in memory, as a zip file.** `zipfile` never makes links, and ropaca writes each file itself. A `tar` file
+can hold devices, links and headers of any size, and all of these would need a check of their own.
+
+**`a/b` is a shared robot skill, and never a folder.** Otherwise a folder that someone has unpacked could stand for a skill that they
+trust. A folder is `./a/b`.
+
+**The index is strict, and its version is in its address.** An older ropaca refuses a field that it doesn't know, because
+that could be the one that says why not to install something. A new format gets a new address, and the old one stays.

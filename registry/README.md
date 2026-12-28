@@ -1,7 +1,7 @@
 # The list of shared robot skills
 
 ropaca hosts no robot skills, only this list. Each one stays in its author's own repository on GitHub. **The list is empty
-so far, and it isn't online yet.** There is no command to add to it either. That comes later.
+so far.** There is no command to add to it either. That comes later.
 
 ## One file for each version
 
@@ -44,7 +44,7 @@ revoked:
 
 ## The index
 
-`uv run scripts/make_index.py` checks all of this and names skills that look like others. With a path, it also writes the index: one JSON file
-with the lists `skills` and `revoked`. ropaca looks for it at the two addresses in `src/ropaca/registry.py`, or
-at the address or path in `ROPACA_INDEX`. The formats: [entry](../docs/schemas/entry.schema.json),
+`uv run scripts/make_index.py` checks all of this and names skills that look like others. `uv run scripts/make_files.py` writes the index, `index.json`:
+one JSON file with the lists `skills` and `revoked`. The website publishes it, and ropaca downloads it from
+https://ropaca.rohitjg.com/index/v1.json, or uses the address or path in `ROPACA_INDEX`. The formats: [entry](../docs/schemas/entry.schema.json),
 [revoked](../docs/schemas/revoked.schema.json), [index](../docs/schemas/index.schema.json).

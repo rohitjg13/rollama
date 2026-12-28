@@ -10,7 +10,7 @@ from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = (
-    "publish", "pull", "report", "rm", "search", "show", "submit", "update",
+    "publish", "report", "show", "submit",
 )  # fmt: skip
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
 
@@ -35,12 +35,12 @@ class PerSkill(TyperGroup):
     def list_commands(self, ctx: Any) -> list[str]:
         from ropaca import library
 
-        return library.skills()
+        return library.usable_skills()
 
     def get_command(self, ctx: Any, cmd_name: str) -> Any:
         from ropaca.cli import per_skill
 
-        return per_skill.command(str(self.name), cmd_name)
+        return per_skill.command(str(self.name), cmd_name, completing=ctx.resilient_parsing)
 
 
 app = typer.Typer(name=APP_NAME, cls=Commands, no_args_is_help=True, pretty_exceptions_enable=False)
@@ -180,6 +180,57 @@ def check(
     from ropaca.cli import commands
 
     commands.check(skill, arm, json=json)
+
+
+@app.command()
+def search(
+    wanted: Annotated[
+        list[str] | None, typer.Argument(metavar="[WORDS]", help="All if left out.")
+    ] = None,
+    json: Json = False,
+) -> None:
+    """Find skills that others share."""
+    from ropaca.cli import pulling
+
+    pulling.search(wanted or [], json=json)
+
+
+Shared = Annotated[str, typer.Argument(help="Its author and its name, such as priya/fold-towel.")]
+
+
+@app.command()
+def pull(
+    skill: Shared,
+    yes: Annotated[
+        bool,
+        typer.Option(
+            "--yes",
+            help="Install it without asking. Its code can then do all that you can do here.",
+        ),
+    ] = False,
+) -> None:
+    """Install a skill that someone else shares. Asks first whether you trust them."""
+    from ropaca.cli import pulling
+
+    pulling.pull(skill, yes=yes)
+
+
+@app.command()
+def update(
+    skill: Annotated[str | None, typer.Argument(help="Only this one. All if left out.")] = None,
+) -> None:
+    """Get newer versions of installed skills. Asks before each, as their code is new."""
+    from ropaca.cli import pulling
+
+    pulling.update(skill)
+
+
+@app.command("rm")
+def remove(skill: Shared) -> None:
+    """Remove an installed skill."""
+    from ropaca.cli import pulling
+
+    pulling.remove(skill)
 
 
 @app.command()

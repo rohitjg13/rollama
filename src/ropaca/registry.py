@@ -25,12 +25,8 @@ from ropaca.schemas.base import Model
 from ropaca.schemas.files import Problem, mistake_at
 from ropaca.schemas.registry import Index, Published, load_entry, load_revoked
 
-# The second one is for when the first can't be reached.
-ADDRESSES = (
-    f"https://rohitjg13.github.io/{APP_NAME}/index/v1.json",
-    f"https://{APP_NAME}.rohitjg.com/index/v1.json",
-)
-VARIABLE = f"{APP_NAME.upper()}_INDEX"  # replaces them, with another address or a file
+ADDRESS = f"https://{APP_NAME}.rohitjg.com/index/v1.json"
+VARIABLE = f"{APP_NAME.upper()}_INDEX"  # replaces it, with another address or a file
 
 # Nothing comes over a connection that others can change, except from this computer itself.
 SAFE = re.compile(r"https://|http://127\.0\.0\.1[:/]")
@@ -120,17 +116,16 @@ def why_revoked(entry: Published) -> str | None:
 
 def refresh() -> Index:
     """The index as it is now. Raises OSError if it can't be had."""
-    before, why = copy(), ""
-    for address in addresses():
-        try:
-            new = _fetch(address, before)
-        except ValidationError:
-            why = f"What is at {address} isn't an index that this version of {APP_NAME} can read."
-        except OSError as error:
-            why = f"{address}: {error}"
-        else:
-            folders.write(_file(), new.model_dump_json(exclude_defaults=True))
-            return new.index
+    where = address()
+    try:
+        new = _fetch(where, copy())
+    except ValidationError:
+        why = f"What is at {where} isn't an index that this version of {APP_NAME} can read."
+    except OSError as error:
+        why = f"{where}: {error}"
+    else:
+        folders.write(_file(), new.model_dump_json(exclude_defaults=True))
+        return new.index
     raise OSError(f"The list of skills can't be downloaded. {why}")
 
 
@@ -151,9 +146,8 @@ def look_again() -> None:
     thread.join(QUICK)
 
 
-def addresses() -> tuple[str, ...]:
-    chosen = os.environ.get(VARIABLE)
-    return (chosen,) if chosen else ADDRESSES
+def address() -> str:
+    return os.environ.get(VARIABLE) or ADDRESS
 
 
 def download(address: str, most: int, etag: str = "") -> tuple[bytes, str]:

@@ -127,6 +127,16 @@ ropaca skill new my-skill
 [Your first one in 10 minutes](docs/first-skill.md) · [All that a robot skill can do](docs/write-a-skill.md) ·
 [Neural networks: record examples and train](docs/learned-skills.md)
 
+## Robot skills by others
+
+This part is new, and **the public list is still empty**. `ropaca search` finds robot skills that others share, and `ropaca pull priya/fold-towel` installs one. `ropaca update` and `ropaca rm` do what they say. The name always
+begins with the author's name on GitHub.
+
+Such a skill is a program by someone you may not know, and **it can do everything that you can do on your computer**. So
+ropaca shows who made it and where its code is, and asks before it installs anything. It checks that you get exactly the files
+that are in the list, and refuses versions that turned out to do harm. It can't tell you whether a program is safe.
+[More about the list](registry/README.md)
+
 ## Does it work?
 
 We publish the numbers, including the bad ones.

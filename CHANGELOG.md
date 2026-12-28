@@ -21,6 +21,10 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - [A plugin](lerobot_robot_ropaca/README.md) lets LeRobot's own programs record with a ropaca arm and move it, through ropaca's safety layer. On a
   real arm, you have to agree in the terminal first. It is **untested on hardware**, and isn't on PyPI. Policies and datasets that were made with
   LeRobot's own SO-101 driver don't fit, because its zero points are others.
+- `ropaca search`, `pull`, `update` and `rm` find, install and remove robot skills that others share. Before it installs one, ropaca shows who
+  made it and where its code is, and asks. It refuses files that aren't exactly those in the list, and versions that were revoked, also when they
+  are installed already. **The public list is still empty.**
+- `ropaca run a/b` now means the robot skill `b` by the author `a`. For a folder that is here, write `./a/b`.
 - `ropaca record` records examples for a neural network with your arm, through LeRobot. You move the arm with an SO-101 leader arm or
   with the keyboard. A real arm asks first. It refuses a camera picture that is too dark. The examples stay on your computer. This is
   **untested on hardware**.

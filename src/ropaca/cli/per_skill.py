@@ -6,20 +6,29 @@ from typing import Annotated, Any
 
 import typer
 
-from ropaca.cli import commands, words
-from ropaca.library import NotFound, skill
+from ropaca import library, registry
+from ropaca.cli import commands, pulling, words
+from ropaca.library import NotFound, NotInstalled
 from ropaca.schemas import FileError
 from ropaca.schemas.skill import Param
 
 TYPES = {"string": str, "number": float, "integer": int, "boolean": bool}
 
 
-def command(action: str, name: str) -> Any:
+def command(action: str, name: str, *, completing: bool = False) -> Any:
     """`ropaca <action> <name>`, with the skill's options followed by those of the action."""
+    if library.is_shared(name) and not completing:
+        registry.look_again()  # it may have been revoked
     try:
-        folder, manifest = skill(name)
+        try:
+            folder, manifest = library.skill(name)
+        except NotInstalled:
+            if completing:
+                raise
+            pulling.pull(name)
+            folder, manifest = library.skill(name)
     except (NotFound, FileError) as error:
-        raise words.stop(str(error), words.WRONG_USAGE) from None
+        raise words.not_there(error) from None
 
     function: Callable[..., None] = getattr(commands, action)
     options = [_option(key, param) for key, param in manifest.params.items()]

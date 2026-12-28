@@ -19,8 +19,9 @@ It describes the whole design, and only part of that exists:
 | `profile`, to share the description of an arm | Built |
 | Running learned robot skills | Built, but no trained one exists yet. Untested on hardware |
 | The plugin for LeRobot's own programs | Built, untested on hardware |
+| The list of shared robot skills, `search`, `pull`, `update` and `rm` | Built, but the list is still empty |
 | Recording examples and training on them | Built. Recording has only been tried in simulation, and training only for a few steps. Untested on hardware |
-| Registry | Planned |
+| Publishing robot skills | Planned |
 
 ## The core rule
 
@@ -51,7 +52,7 @@ that, as described below. Two processes give us three things:
 - PyTorch stays out of the runtime, so the base install stays small.
 
 **This is not a security sandbox.** A robot skill's code still runs with the user's permissions. It can read
-their files. That is why the registry will have pinned hashes, a question before the first run and a
+their files. That is why the registry has pinned hashes, a question before anything is installed and a
 revocation list.
 
 Messages have a version number and a type, and are validated on arrival. Pickle is never used, since
@@ -92,6 +93,28 @@ that runs policies, with a few more packages (`src/ropaca/training.txt`). ropaca
 in a temporary folder, so that both are always of the same version. It switches off every upload that LeRobot makes by
 default, and the programs can't reach Hugging Face. After a training, ropaca writes the manifest of the new robot skill.
 What it says about the training comes from the examples themselves. See [the guide](learned-skills.md).
+
+## Shared robot skills
+
+`registry/` holds one small file for each version of a robot skill, and `scripts/make_index.py` combines them into one JSON
+file, the index. The files are described in [its README](../registry/README.md). The rules for them are in
+`schemas/registry.py` and `registry.py`, for the commands, the checks on new entries and later the website.
+
+`ropaca pull` works in this order. If any step fails, nothing has changed:
+
+1. Download the index if it is newer than the last copy. Without a connection, use that copy and say so.
+2. Refuse revoked and withdrawn versions, and an author whose name now belongs to another GitHub account.
+3. Show who made it, what it may do, and that it has no results from real arms. Ask.
+4. Download the archive of exactly that commit, never more than the index says.
+5. While it is only bytes in memory, refuse links, paths that lead elsewhere, names that differ between systems,
+   compiled Python, pickles, and too many or too large files. Then compare the hash of all files.
+6. Write the files to a new folder. Check that `skill.yaml` says the same as the index. No code is run.
+7. Rename the folder to its hash, and last, write the small file in `skills/` that makes it an installed skill.
+
+Each time an installed robot skill is used, ropaca compares its files with the hash and looks at the revocation list.
+`run` and `test` get a new copy of that list once a day, and go on without it after three seconds. So **a revocation can take a day
+to arrive, and never arrives without a connection.** An installed robot skill keeps its author's name everywhere, also in the
+records of runs, so that it can't pass for a built-in one or use its results.
 
 ## One path to a motor
 
@@ -148,5 +171,5 @@ rendered camera images, not the simulator's own knowledge of where things are.
 
 `src/ropaca/` holds the code, `skills/` the built-in robot skills, `profiles/` the built-in arms, `website/`
 the site, `deploy/` its server scripts, `firmware/` the program for the ESP32 and `ros/` the
-[bridge to ROS 2](../ros/README.md) and `lerobot_robot_ropaca/` the [plugin for LeRobot](../lerobot_robot_ropaca/README.md). Still to come is `registry/` for the public index. Choices worth explaining are in [decisions.md](decisions.md). Units and
+[bridge to ROS 2](../ros/README.md) and `lerobot_robot_ropaca/` the [plugin for LeRobot](../lerobot_robot_ropaca/README.md). `registry/` is the list of shared robot skills. Choices worth explaining are in [decisions.md](decisions.md). Units and
 frames are in [conventions.md](conventions.md).

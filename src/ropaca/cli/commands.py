@@ -22,7 +22,7 @@ import numpy as np
 import typer
 from numpy.typing import NDArray
 
-from ropaca import APP_NAME, folders, library, matcher, own, recorder, sharing, template
+from ropaca import APP_NAME, folders, library, matcher, own, recorder, registry, sharing, template
 from ropaca import doctor as ropaca_doctor
 from ropaca.cli import (
     ROADMAP,
@@ -313,7 +313,7 @@ def scene(
     ] = False,
 ) -> None:
     _refuse_unless_it_can_be_simulated(skill)
-    out = out or Path(f"{skill.name}-scenes.png")
+    out = out or Path(f"{skill.name.replace('/', '-')}-scenes.png")
     approving.show(name, folder, skill, params, _arm(_which(arm)), out, approve=approve)
 
 
@@ -363,18 +363,27 @@ def demo(arm: str | None, *, headless: bool) -> None:
 
 def list_skills(arm: str | None, *, json: bool) -> None:
     robot = _arm(_which(arm))
-    found = []
+    found, broken = [], []
     for name in library.skills():
-        _, skill = library.skill(name)
+        try:
+            _, skill = library.skill(name)
+        except (NotFound, FileError) as error:
+            broken.append(str(error))
+            continue
         found.append((skill, _compare(robot, skill), real.trials(skill, robot)))
     if json:
         entries = [{"name": s.name, "version": s.version, **_fit(c, k)} for s, c, k in found]
         typer.echo(_json(entries))
+        for why in broken:
+            typer.echo(why, err=True)
         return
+    width = max(14, *(len(skill.name) for skill, _, _ in found))
     typer.echo(f"On {robot.profile.display_name}:")
     for skill, checks, known in found:
         level = matcher.level(checks, known)
-        typer.echo(f"  {skill.name:<14} {level:<15} {skill.description}")
+        typer.echo(f"  {skill.name:<{width}} {level:<15} {skill.description}")
+    for why in broken:
+        typer.echo(f"\n{why}")
 
 
 def check(name: str, arm: str | None, *, json: bool) -> None:
@@ -729,6 +738,8 @@ def settings(*, json: bool) -> None:
         ("files", str(folders.data()), home if home in os.environ else default),
         ("arm", _which(chosen), ARM_VARIABLE if chosen else here if config else default),
     ]
+    if registry.VARIABLE in os.environ:
+        found.append(("list of skills", registry.address(), registry.VARIABLE))
     if config:
         found.append(("port", config.port, here))
         found += [(f"{role} camera", str(it), here) for role, it in config.cameras.items()]
@@ -795,7 +806,7 @@ def _skill(name: str) -> tuple[Path, Skill]:
     try:
         return library.skill(name)
     except (NotFound, FileError) as error:
-        raise words.stop(str(error), words.WRONG_USAGE) from None
+        raise words.not_there(error) from None
 
 
 @contextlib.contextmanager

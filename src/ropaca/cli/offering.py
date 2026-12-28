@@ -19,7 +19,18 @@ from typing import Any, cast
 import numpy as np
 import typer
 
-from ropaca import APP_NAME, bridge, folders, library, matcher, own, protocol, recorder, urdf
+from ropaca import (
+    APP_NAME,
+    bridge,
+    folders,
+    library,
+    matcher,
+    own,
+    protocol,
+    recorder,
+    registry,
+    urdf,
+)
 from ropaca.bridge import (
     Accepted,
     Cancel,
@@ -343,8 +354,11 @@ def _put_on_offer(
 
 
 def _skills() -> Iterator[OfferedSkill]:
+    registry.look_again()  # an installed one may have been revoked
     for name in library.skills():
-        with contextlib.suppress(FileError):  # whoever wants to run that one hears what is wrong
+        with contextlib.suppress(
+            library.NotFound, FileError
+        ):  # whoever wants to run that one hears what is wrong
             skill = library.skill(name)[1]
             yield OfferedSkill(name=name, description=skill.description)
 

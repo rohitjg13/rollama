@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Write the files that are made from others: the JSON Schemas in docs/schemas, which let editors
-check and complete the YAML files, and the copy of the guide that belongs to the agent skill."""
+check and complete the YAML files, the copy of the guide that belongs to the agent skill, and the
+index of shared skills, which the website publishes."""
 
 import json
 import re
 from pathlib import Path
 
+from ropaca import registry
 from ropaca.schemas.profile import PROFILE
 from ropaca.schemas.registry import ENTRY, INDEX, REVOKED
 from ropaca.schemas.skill import SKILL
@@ -44,8 +46,13 @@ def guide() -> dict[Path, str]:
     return {ROOT / "agent-skills/ropaca-skill-maker/references" / GUIDE.name: text}
 
 
+def index() -> dict[Path, str]:
+    made = registry.combine(ROOT / "registry")
+    return {ROOT / "registry/index.json": made.model_dump_json(exclude_defaults=True) + "\n"}
+
+
 def files() -> dict[Path, str]:
-    return {**schemas(), **guide()}
+    return {**schemas(), **guide(), **index()}
 
 
 if __name__ == "__main__":
