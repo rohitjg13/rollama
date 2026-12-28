@@ -5,13 +5,17 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 import typer
-from typer.core import TyperGroup
+from typer.core import TyperCommand, TyperGroup
 
 from ropaca import APP_NAME, __version__
 
 # People will read about these and try them before they exist.
 PLANNED = ("report", "show")
 ROADMAP = f"https://github.com/rohitjg13/{APP_NAME}/blob/main/ROADMAP.md"
+
+
+# All other commands take these over from the first one.
+HELP = {"help_option_names": ["--help", "-h"]}
 
 
 class Commands(TyperGroup):
@@ -26,7 +30,7 @@ class PerSkill(TyperGroup):
     """A command that has a subcommand for every skill, with the options from its manifest."""
 
     def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
-        if args and args[0].startswith("-") and args[0] != "--help":
+        if args and args[0].startswith("-") and args[0] not in HELP["help_option_names"]:
             typer.echo(f"The skill's name comes first, and then {args[0]}.", err=True)
             raise typer.Exit(2)
         return super().parse_args(ctx, args)
@@ -42,7 +46,30 @@ class PerSkill(TyperGroup):
         return per_skill.command(str(self.name), cmd_name, completing=ctx.resilient_parsing)
 
 
-app = typer.Typer(name=APP_NAME, cls=Commands, no_args_is_help=True, pretty_exceptions_enable=False)
+class OneSkill(TyperCommand):
+    """`ropaca run pick-cube`, with an answer for `--object red cube` and for `--sim true`."""
+
+    allow_extra_args = True
+
+    def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
+        rest = super().parse_args(ctx, args)
+        if ctx.args and not ctx.resilient_parsing:
+            typer.echo(
+                f"`{' '.join(ctx.args)}` doesn't belong to any option. Put words that belong "
+                'together in quotes, as in --object "red cube". Options such as --sim stand alone.',
+                err=True,
+            )
+            raise typer.Exit(2)
+        return rest
+
+
+app = typer.Typer(
+    name=APP_NAME,
+    cls=Commands,
+    no_args_is_help=True,
+    pretty_exceptions_enable=False,
+    context_settings=HELP,
+)
 making = typer.Typer(no_args_is_help=True)
 describing = typer.Typer(no_args_is_help=True)
 for _where, _name, _help in (
@@ -53,7 +80,8 @@ for _where, _name, _help in (
     _where.add_typer(
         typer.Typer(cls=PerSkill, no_args_is_help=True, subcommand_metavar="SKILL [OPTIONS]"),
         name=_name,
-        help=_help,
+        help=f"{_help} Your own is a folder, such as ./my-skill. SKILL --help shows its options.",
+        short_help=_help,
     )
 app.add_typer(making, name="skill", help="Make your own skills.")
 app.add_typer(describing, name="profile", help="Share the description of an arm.")

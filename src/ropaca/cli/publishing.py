@@ -13,7 +13,7 @@ import typer
 from pydantic import ValidationError
 
 from ropaca import APP_NAME, folders, learned, library, matcher, publishing, recorder, vetting
-from ropaca.cli import commands, keys, words
+from ropaca.cli import commands, keys, starting, words
 from ropaca.library import NotFound
 from ropaca.matcher import Level, Trials
 from ropaca.protocol import ParamValue
@@ -189,7 +189,8 @@ def _try(folder: Path, skill: Skill, arm: str | None, said: str) -> str:
             if ended.result and ended.result.success:
                 return (
                     f"It worked in scene {seed + 1}. That only shows that it runs. "
-                    f"`{APP_NAME} test {said} --sim` counts how often it works."
+                    f"`{APP_NAME} test {said} --sim{starting.needed(skill)}` counts how often it "
+                    "works."
                 )
             typer.echo(f"  Scene {seed + 1}: {words.ending(ended)}")
             if ended.trace:

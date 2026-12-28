@@ -12,6 +12,7 @@ from pydantic import TypeAdapter, ValidationError
 from ropaca import APP_NAME, library
 from ropaca.schemas import Skill
 from ropaca.schemas.base import Slug
+from ropaca.schemas.skill import Param, named
 
 STARTER = Path(__file__).parents[1] / "starter"
 
@@ -69,8 +70,22 @@ def _renamed(code: str, name: str) -> str:
 
 
 def how_to_run(name: str, skill: Skill) -> str:
-    needed = (f" --{key} ..." for key, option in skill.params.items() if option.required)
-    return f"{APP_NAME} run ./{name} --sim{''.join(needed)}"
+    return f"{APP_NAME} run ./{name} --sim{needed(skill)}"
+
+
+def needed(skill: Skill) -> str:
+    """The options that a command can't do without, with values that work if they are known."""
+
+    def example(key: str, option: Param) -> str:
+        if option.choices:
+            return f'"{option.choices[0]}"'
+        return '"red cube"' if f"{{{key}}}" in named(skill.success) else "..."
+
+    return "".join(
+        f" --{key.replace('_', '-')} {example(key, option)}"
+        for key, option in skill.params.items()
+        if option.required
+    )
 
 
 def _readme(name: str, skill: Skill, origin: str) -> str:

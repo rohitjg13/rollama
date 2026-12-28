@@ -33,7 +33,7 @@ def test_the_first_minute_ends_with_an_arm_that_moves() -> None:
 def test_a_copy_of_another_skill(here: Path) -> None:
     done = CliRunner().invoke(app, ["skill", "new", "grab", "--from", "pick-cube"])
     assert done.exit_code == 0, done.output
-    assert "ropaca run ./grab --sim --object ...\n" in done.output
+    assert 'ropaca run ./grab --sim --object "red cube"\n' in done.output
     origin, old = library.skill("pick-cube")
     folder, skill = library.skill("./grab")
     assert (skill.name, skill.version) == ("grab", "0.1.0")

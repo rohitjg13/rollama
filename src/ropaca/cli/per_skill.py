@@ -7,7 +7,7 @@ from typing import Annotated, Any
 import typer
 
 from ropaca import library, registry
-from ropaca.cli import commands, pulling, words
+from ropaca.cli import OneSkill, commands, pulling, words
 from ropaca.library import NotFound, NotInstalled
 from ropaca.schemas import FileError
 from ropaca.schemas.skill import Param
@@ -52,7 +52,7 @@ def command(action: str, name: str, *, completing: bool = False) -> Any:
     call.__signature__ = inspect.Signature(options)  # type: ignore[attr-defined]
     call.__annotations__ = {option.name: option.annotation for option in options}
     app = typer.Typer(add_completion=False)
-    app.command(name, help=manifest.description)(call)
+    app.command(name, cls=OneSkill, help=manifest.description)(call)
     return typer.main.get_command(app)
 
 

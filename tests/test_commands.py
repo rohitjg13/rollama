@@ -92,6 +92,8 @@ def test_the_options_of_a_skill_come_from_its_manifest() -> None:
             "less than or equal to 1",
         ),
         (["run", "pick-cube", "--objekt", "red cube"], 2, "--object"),
+        (["run", "pick-cube", "--object", "red", "cube"], 2, "`cube` doesn't belong to any"),
+        (["run", "wave", "--sim", "true"], 2, "Options such as --sim stand alone."),
         (["run", "pick-cub"], 2, "Did you mean `pick-cube`"),
         (["check", "pick-cub"], 2, "Did you mean `pick-cube`"),
         (["check", "wave", "--arm", "so999"], 2, "There is no arm called `so999`"),

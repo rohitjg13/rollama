@@ -41,5 +41,11 @@ def test_help_does_not_wait_for_the_simulator() -> None:
     assert done.stdout.strip() == "set()", done.stderr
 
 
+def test_h_is_short_for_help_everywhere() -> None:
+    for words in ("", "demo", "skill new", "run", "run wave"):
+        done = ropaca(*words.split(), "-h")
+        assert (done.returncode, "Usage: ropaca" in done.stdout) == (0, True), done.stderr
+
+
 def test_unknown_option_is_wrong_usage() -> None:
     assert ropaca("--no-such-option").returncode == 2
