@@ -5,6 +5,7 @@ Nothing of the skill is run or imported here.
 """
 
 import ast
+import os
 import re
 import subprocess
 import sys
@@ -49,6 +50,18 @@ HOMES = re.compile(
     rb"(?<![\w.])(?:/Users/|/home/|[A-Za-z]:(?:\\\\?|/)Users(?:\\\\?|/))"
     rb"(?!(?:you|user|username|name|me|Shared)\b)\w[\w.-]*"
 )
+
+
+# Git's variables that name a repository. Someone may have set them for another one.
+ELSEWHERE = {
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+    "GIT_NAMESPACE", "GIT_PREFIX",
+}  # fmt: skip
+
+
+def for_git() -> dict[str, str]:
+    """The environment for Git, which then only touches the folder where it is started."""
+    return {name: value for name, value in os.environ.items() if name not in ELSEWHERE}
 
 
 def files_in(folder: Path, without: Path | None = None) -> dict[str, bytes]:
@@ -123,7 +136,11 @@ def _paths(folder: Path) -> list[Path]:
         command = ["git", "-c", "core.fsmonitor=false", "ls-files", "-z", "-co"]
         try:
             listed = subprocess.run(  # noqa: S603
-                [*command, "--exclude-standard"], cwd=folder, capture_output=True, check=True
+                [*command, "--exclude-standard"],
+                cwd=folder,
+                env=for_git(),
+                capture_output=True,
+                check=True,
             ).stdout.decode()
         except (OSError, subprocess.CalledProcessError) as error:
             why = f"Git can't say which files belong to it. {error}"

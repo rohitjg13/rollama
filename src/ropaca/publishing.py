@@ -9,7 +9,6 @@ import glob
 import hashlib
 import http
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -450,7 +449,12 @@ def _run(
             stdout=pipe,
             stderr=pipe,
             text=True,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GH_PROMPT_DISABLED": "1", **more},
+            env={
+                **vetting.for_git(),
+                "GIT_TERMINAL_PROMPT": "0",
+                "GH_PROMPT_DISABLED": "1",
+                **more,
+            },
         )
     except FileNotFoundError:
         where = {"gh": "https://cli.github.com", "hf": f"{HUB}/docs/huggingface_hub/guides/cli"}

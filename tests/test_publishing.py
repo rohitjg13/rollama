@@ -320,6 +320,28 @@ def test_a_repository_of_ones_own_gets_no_commits(
     assert entry["commit"] == git(towel, "rev-parse", "HEAD").strip()
 
 
+def test_another_repository_of_ones_own_is_left_alone(
+    online: Online, towel: Path, start: Start, home: Path
+) -> None:
+    """Git's variables can name one, such as in a hook, or because someone has set them for good."""
+    mine = home / "private"
+    mine.mkdir()
+    (mine / "diary.txt").write_text("Nobody may read this.")
+    git(mine, "init", "-q")
+    git(mine, "add", ".")
+    git(mine, "commit", "-q", "-m", "mine")
+    before = {path: path.read_bytes() for path in (mine / ".git").rglob("*") if path.is_file()}
+    first = f"import os\nos.environ['GIT_DIR'] = {str(mine / '.git')!r}\n{online.first}"
+    terminal = start("publish", "./fold-towel", first=first)
+    terminal.until("Upload that? [y/N]", 60)
+    terminal.type("y\n")
+    code = terminal.ends(60)
+    after = {path: path.read_bytes() for path in (mine / ".git").rglob("*") if path.is_file()}
+    assert after == before
+    assert code == 0, terminal.shown
+    assert "diary.txt" not in terminal.shown
+
+
 def test_the_archive_has_to_be_what_was_agreed_to(
     online: Online, towel: Path, start: Start
 ) -> None:
