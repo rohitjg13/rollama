@@ -1,6 +1,7 @@
 """`ropaca calibrate`, with a fake arm, a simulated camera and someone who does what it asks."""
 
 import contextlib
+import itertools
 import math
 import shutil
 import threading
@@ -67,7 +68,8 @@ class Person:
         self.scene, self.arm = scene, arm
         self.asked: list[str] = []
         self.touching = iter([*(point for point in POINTS if point != CHECK), CHECK])
-        self.film = iter([image for image in scene.lens for _ in range(3)])  # held still
+        # Held still each time. It never ends, because ropaca shows some of it during a question.
+        self.film = itertools.cycle([image for image in scene.lens for _ in range(3)])
         self.slip, self.line = 0.0, "100"
 
     def ask(self, question: str) -> str:
@@ -93,7 +95,7 @@ class Person:
     def picture(self, after: float = -math.inf) -> tuple[Image, float]:
         if "Then press Enter." in self.asked:
             return self.scene.flat[self.lies][0], now()
-        return next(self.film, self.scene.lens[-1]), now()
+        return next(self.film), now()
 
     def close(self) -> None:
         pass
