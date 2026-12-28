@@ -70,3 +70,34 @@ Step 3, against the same network with its camera in the usual place, in the same
 Forty scenes are few. 12 of 40 means anything from 18 to 45%, so 12 and 8 can't be told apart. That is why step 3 also says how far beside the cube the hand comes down.
 
 What we expect: the cube is right nearly everywhere, and the arm isn't. The network also hears the arm's joint angles, so it may not need to see the arm. Whether it does is the open question.
+
+---
+
+*All below was written after the design above, which hasn't been changed since.*
+
+## Results without a network
+
+![What the camera sees, the corrected picture, and a real one from the training's place](pictures.jpg)
+
+Left: what the camera sees. Middle: the corrected picture. Right: a real one from the training's place. The camera has moved, from top to bottom: 10 cm to its right; 10 cm back and turned by 10 degrees;
+30 cm to the front; 30 cm up. The cubes and the shadows are where they should be. The arm leans.
+
+20 scenes, four moments, six directions, the simulated camera's own errors. In pixels of 640, each 1.3 mm of table: the middle value, and what 9 of 10 stay below.
+
+| Moved | Cube, not corrected | **Cube, corrected** | Cube, corrected for the table's plane | Fingertips at the grasp, corrected | 5 cm above it | At home | Part of the picture that isn't seen |
+|---|---|---|---|---|---|---|---|
+| not at all | 0.0 / 0.0 | **2.5 / 3.8** | 2.6 / 3.8 | 2.6 / 3.8 | 2.6 / 3.9 | 2.6 / 3.8 | 1% |
+| 2 cm | 1.9 / 3.8 | **2.6 / 3.9** | 2.6 / 3.8 | 2.5 / 3.9 | 2.5 / 4.1 | 3.5 / 6.0 | 2% |
+| 5 cm | 4.7 / 9.6 | **2.6 / 3.9** | 2.6 / 4.1 | 2.6 / 3.8 | 3.1 / 5.2 | 7.4 / 11.2 | 5% |
+| 10 cm | 9.9 / 18.9 | **2.7 / 4.1** | 2.8 / 4.6 | 2.6 / 3.9 | 4.2 / 7.8 | 15.5 / 21.3 | 9% |
+| 20 cm | 18.8 / 38.9 | **2.8 / 4.5** | 3.5 / 6.3 | 2.7 / 4.2 | 8.6 / 14.3 | 29.4 / 51.5 | 15% |
+| 30 cm | 27.4 / 57.3 | **2.9 / 5.3** | 4.6 / 8.9 | 2.8 / 5.5 | 11.8 / 26.8 | 42.1 / 120.3 | 19% |
+| turned by 2 degrees | 20.3 / 20.8 | **2.6 / 3.9** | 2.6 / 3.9 | 2.6 / 3.8 | 2.6 / 3.9 | 2.6 / 3.8 | 4% |
+| turned by 5 degrees | 50.7 / 51.9 | **2.5 / 3.9** | 2.5 / 3.9 | 2.6 / 3.8 | 2.6 / 3.9 | 2.6 / 3.8 | 9% |
+| turned by 10 degrees | 101.6 / 105.1 | **2.6 / 3.9** | 2.6 / 3.9 | 2.6 / 3.8 | 2.6 / 3.9 | 2.6 / 3.8 | 18% |
+
+- **The cube stays within about 5 pixels (7 mm) up to 30 cm,** and most of that is the calibration and not the move: with the camera in its place, the correction alone already costs 3.8.
+- **By the rule above, 5 cm and every turn are good, and 10 cm just isn't:** 4.1 pixels, where 4 was the limit. 20 and 30 cm miss it by more. The fingertips at the grasp are good everywhere.
+- **The plane half a cube up is better than the table's** from 10 cm on.
+- **A turn does far more harm than a move,** if nobody corrects it. 2 degrees shift the picture as much as 20 cm do when the camera is aimed at the same point again. Nobody aims a tripod that well by hand.
+- **The arm is wrong as soon as it is high.** At home, after a move of 10 cm, the fingertips are 15 pixels off, and after 30 cm 42 (up to 120 and more).
