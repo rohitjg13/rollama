@@ -11,3 +11,6 @@ build/
 .hypothesis/
 .coverage
 .DS_Store
+node_modules/
+.svelte-kit/
+/website-build-*/

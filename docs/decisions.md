@@ -283,8 +283,13 @@ was too low. Two more things in the models were weaker than in reality, and now 
 less than 10 newtons, and finger linkages that gave way as if they were made of rubber. All numbers in
 [results.json](results.json) were measured again after that.
 
-**The holding page needs scrolling on a phone.** Its slider and both arms don't fit on one screen.
-The page will be replaced before that is worth solving.
+**The website is built with SvelteKit, but ships none of its scripts.** The server's content security policy forbids
+inline scripts, and SvelteKit starts its pages with one. So `csr` is off: every page is finished HTML, and the few
+things that need JavaScript are plain files. The policy stays as strict as it was. The cost is that Svelte components
+can't react to anything in the browser.
+
+**The guides on the website are the Markdown files of this repository.** Nothing is copied, so the two can't differ. Of raw
+HTML in them, only pictures get through.
 
 **The hash in the registry covers every file, also the README.** The one that ropaca keeps with each run leaves out
 files that say nothing about how a robot skill works. But people read a README before they trust someone. Both are made by

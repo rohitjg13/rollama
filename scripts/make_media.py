@@ -1,7 +1,7 @@
 """Films the clips for the README and the website. Everything in them is from real simulated runs.
 
     uv run --group media scripts/make_media.py docs/assets/hero.gif
-    uv run --group media scripts/make_media.py website/pick-cube.webp
+    uv run --group media scripts/make_media.py website/static/pick-cube.webp
 
 The first shows the same command on every arm in ARMS, next to each other. The second shows only the
 first of these arms, larger and without the command, and puts a still picture next to the clip.

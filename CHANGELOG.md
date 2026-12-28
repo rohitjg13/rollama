@@ -32,6 +32,7 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   runs it after a yes. `--cloud` explains how to do it on a rented computer, and starts nothing. So far we have only trained for a few
   steps with it, to see that it works, so **nothing useful has come out of it yet**.
 - Datasets that the plugin records with a simulated arm now have a robot type that ends with `_simulated`.
+- The guides are also on the website, at <https://ropaca.rohitjg.com/docs/>.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
 - With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
 

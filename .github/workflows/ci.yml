@@ -75,6 +75,27 @@ jobs:
           echo "$size MB"
           [ "$size" -lt 300 ]
 
+  # The server builds the site in the same way. All other jobs run without Node.
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.23.0" # as on the server
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: website
+      - run: npm run check
+        working-directory: website
+      - name: It builds within the server's 512 MB
+        run: sudo systemd-run --pipe --wait --collect --uid="$USER" --setenv=PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p TasksMax=128 bash "$PWD/website/build.sh" /tmp/site
+      - name: Every link leads somewhere, and there is no inline script or style
+        run: python3 scripts/check_website.py /tmp/site
+
   firmware:
     name: Firmware
     runs-on: ubuntu-latest

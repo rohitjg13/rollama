@@ -2,7 +2,6 @@
 
 import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -81,11 +80,19 @@ def test_its_numbers_are_the_recorded_ones() -> None:
     assert sorted(shown) == sorted(expected)
 
 
-def test_the_website_is_complete_and_its_number_is_recorded(tmp_path: Path) -> None:
-    subprocess.run(["bash", ROOT / "website/build.sh", tmp_path], check=True)
-    page = (tmp_path / "index.html").read_text()
-    for file in re.findall(r'(?:src|srcset|href)="([^":#]+)"', page):
-        assert (tmp_path / file).is_file(), file
+def test_the_website_is_complete_and_its_number_is_recorded() -> None:
+    """Without building it, which needs Node. CI builds it in a job of its own."""
+    page = (ROOT / "website/src/routes/+page.svelte").read_text()
+    guides = (ROOT / "website/src/lib/guides.ts").read_text()
+    files = re.findall(r'(?:src|srcset|href)="([^":#]+)"', page)
+    assert "/pick-cube.webp" in files
+    for file in files:
+        if guide := re.fullmatch(r"/docs/(.+)/", file):
+            assert f'slug: "{guide[1]}"' in guides, file
+        else:
+            assert (ROOT / f"website/static{file}").is_file(), file
+    for file in re.findall(r'file: "(.+)"', guides):
+        assert (ROOT / file).is_file(), file
     results = json.loads((ROOT / "docs/results.json").read_text())
     so101 = next(each for each in results if each["arm"] == "so101")
     assert so101["params"]["object"] == "red cube"

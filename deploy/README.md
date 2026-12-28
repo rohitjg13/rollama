@@ -6,10 +6,18 @@ Every five minutes a systemd timer asks GitHub for the newest commit on `main` t
 isn't live yet, the `ropaca` user builds it in a temporary folder, checks it, and switches one link.
 The last five releases are kept. Pull requests are never built.
 
+The build is [website/build.sh](../website/build.sh). It downloads its tools from npm, in the versions
+of the lock file and without running their install scripts, and removes them again. On a Mac with
+Node 22.23 it took 15 seconds and at most 250 MB of memory. The server allows it 10 minutes, 512 MB and
+half a processor.
+
 ## Set up or repair
 
 Works on a new Debian server, and is safe to run again. The address comes from your environment or SSH
 settings, never from this repository.
+
+The server needs Node 22.17 or later, with npm, where every user finds it. `setup.sh` doesn't install it,
+because Debian's own can be too old. It stops if Node is missing.
 
 ```bash
 export ROPACA_DEPLOY_HOST=...   # an SSH host you can log in to as root

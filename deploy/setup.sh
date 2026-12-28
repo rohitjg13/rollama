@@ -51,6 +51,13 @@ use_site() {
   systemctl reload nginx
 }
 
+# Debian's own Node can be too old, and which newer one to install is not for this script to decide.
+new_enough='const [a, b] = process.versions.node.split("."); process.exit(a > 22 || (a == 22 && b >= 17) ? 0 : 1)'
+if ! runuser -u ropaca -- node -e "$new_enough" || ! runuser -u ropaca -- npm --version >/dev/null; then
+  echo "The website needs Node 22.17 or later, with npm. Install that first." >&2
+  exit 1
+fi
+
 nginx -t || { echo "nginx already has a broken configuration. Fix that first." >&2; exit 1; }
 backup=/root/nginx-before-ropaca.tar.gz
 [ -f "$backup" ] || (umask 077 && tar -czf "$backup.new" -C /etc nginx && mv "$backup.new" "$backup")

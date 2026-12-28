@@ -25,7 +25,7 @@ const name = () => { motion.textContent = moves ? "Stop the clip" : "Play the cl
 motion.addEventListener("click", () => {
   moves = !moves;
   picture.querySelector("source")?.remove(); // from now on the button decides
-  image.src = moves ? "pick-cube.webp" : "pick-cube-still.webp";
+  image.src = moves ? "/pick-cube.webp" : "/pick-cube-still.webp";
   name();
 });
 name();
