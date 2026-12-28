@@ -14,7 +14,8 @@ export default defineConfig({
   plugins: [
     sveltekit({
       adapter: adapter(),
-      paths: { origin: "https://ropaca.rohitjg.com" },
+      // Not relative, because 404.html is shown at any address.
+      paths: { origin: "https://ropaca.rohitjg.com", relative: false },
       prerender: { handleUnseenRoutes },
     }),
   ],

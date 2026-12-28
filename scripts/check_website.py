@@ -14,6 +14,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 SITE = "https://ropaca.rohitjg.com"
 CODE = "https://github.com/rohitjg13/ropaca/blob/main/"
 ROOT = Path(__file__).parents[1]
+LOST = f"{SITE}/404.html"  # the server shows it at any address, so it has none of its own
 ONCE = ("title", "h1", "description", "canonical", "og:title", "og:description", "og:image")
 
 
@@ -88,11 +89,17 @@ def problems(site: Path) -> list[str]:
 
     for address, page in pages.items():
         found += [f"{address} has {problem}" for problem in page.problems]
-        found += [
-            f"{address} needs exactly one {name}" for name in ONCE if page.found.count(name) != 1
-        ]
-        if page.canonical != address:
-            found.append(f"{address} calls itself {page.canonical}")
+        if address == LOST:
+            near = [link for link in page.links + page.loads if not re.match("/|https:|#", link)]
+            found += [f"{address} needs a whole address instead of {link}" for link in near]
+        else:
+            found += [
+                f"{address} needs exactly one {name}"
+                for name in ONCE
+                if page.found.count(name) != 1
+            ]
+            if page.canonical != address:
+                found.append(f"{address} calls itself {page.canonical}")
         found += [
             f"{address} uses the id {each} twice"
             for each in {*page.ids}
@@ -106,8 +113,10 @@ def problems(site: Path) -> list[str]:
                 found.append(f"{address} loads {file} from outside")
 
     listed = {*re.findall("<loc>(.*?)</loc>", (site / "sitemap.xml").read_text())}
-    if listed != set(pages):
-        found.append(f"sitemap.xml and the pages differ in {sorted(listed ^ set(pages))}")
+    if LOST not in pages:
+        found.append("404.html is missing")
+    if differ := listed ^ (set(pages) - {LOST}):
+        found.append(f"sitemap.xml and the pages differ in {sorted(differ)}")
     print(f"{len(pages)} pages, {sum(len(page.links) for page in pages.values())} links")
     return found
 

@@ -22,6 +22,7 @@ rm -r node_modules/typescript # only the type check in CI needs it, but SvelteKi
 node_modules/.bin/vite build
 # SvelteKit also writes scripts and data for pages that it starts in the browser. We have none.
 find build \( -name __data.json -o -path '*/_app/*.js' \) -delete
+mv build/404/index.html build/404.html
 find build -type d -empty -delete
 cp -R build/. "$output/"
 
