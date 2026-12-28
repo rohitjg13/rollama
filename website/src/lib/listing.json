@@ -166,7 +166,7 @@
     {
      "arm": "gen3lite",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8389,
      "checks": [
       {
        "name": "joints",
@@ -184,9 +184,16 @@
        "text": "can work straight down from 18 to 28 cm"
       }
      ],
-     "simulation": null,
+     "simulation": "20 of 20 (100%, likely 84-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "shape star",
+       "text": "20 of 20 (100%, likely 84-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "koch",
@@ -216,7 +223,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8389,
      "checks": [
       {
        "name": "joints",
@@ -234,14 +241,21 @@
        "text": "can work straight down from 18 to 28 cm"
       }
      ],
-     "simulation": null,
+     "simulation": "20 of 20 (100%, likely 84-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "shape star",
+       "text": "20 of 20 (100%, likely 84-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "rx200",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8389,
      "checks": [
       {
        "name": "joints",
@@ -259,9 +273,16 @@
        "text": "can work straight down from 18 to 28 cm"
       }
      ],
-     "simulation": null,
+     "simulation": "20 of 20 (100%, likely 84-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "shape star",
+       "text": "20 of 20 (100%, likely 84-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "so101",
@@ -666,7 +687,7 @@
     {
      "arm": "gen3lite",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -684,9 +705,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "button red button",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "koch",
@@ -716,7 +744,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8794,
      "checks": [
       {
        "name": "joints",
@@ -734,14 +762,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "28 of 28 (100%, likely 88-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "button red button",
+       "text": "28 of 28 (100%, likely 88-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "rx200",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -759,9 +794,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "button red button",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "so101",
@@ -798,7 +840,7 @@
     {
      "arm": "wx250s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -816,9 +858,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "button red button",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     }
    ]
   },
@@ -871,7 +920,7 @@
     {
      "arm": "gen3lite",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -899,9 +948,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "koch",
@@ -941,7 +997,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -969,14 +1025,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "rx200",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1004,9 +1067,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "so101",
@@ -1053,7 +1123,7 @@
     {
      "arm": "wx250s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1081,9 +1151,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     }
    ]
   },
@@ -1136,7 +1213,7 @@
     {
      "arm": "gen3lite",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8712,
      "checks": [
       {
        "name": "joints",
@@ -1164,9 +1241,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "39 of 40 (98%, likely 87-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "39 of 40 (98%, likely 87-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "koch",
@@ -1206,7 +1290,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.7093,
      "checks": [
       {
        "name": "joints",
@@ -1234,14 +1318,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "34 of 40 (85%, likely 71-93%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "34 of 40 (85%, likely 71-93%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "rx200",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8712,
      "checks": [
       {
        "name": "joints",
@@ -1269,9 +1360,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "39 of 40 (98%, likely 87-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "39 of 40 (98%, likely 87-100%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "so101",
@@ -1318,7 +1416,7 @@
     {
      "arm": "wx250s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.835,
      "checks": [
       {
        "name": "joints",
@@ -1346,9 +1444,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "38 of 40 (95%, likely 83-99%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "38 of 40 (95%, likely 83-99%)",
+       "date": "2026-12-28"
+      }
+     ]
     }
    ]
   },
@@ -1402,7 +1507,7 @@
     {
      "arm": "gen3lite",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.5716,
      "checks": [
       {
        "name": "joints",
@@ -1430,9 +1535,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "29 of 40 (72%, likely 57-84%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "29 of 40 (72%, likely 57-84%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "koch",
@@ -1472,7 +1584,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.6805,
      "checks": [
       {
        "name": "joints",
@@ -1500,14 +1612,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "33 of 40 (82%, likely 68-91%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "33 of 40 (82%, likely 68-91%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "rx200",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.7695,
      "checks": [
       {
        "name": "joints",
@@ -1535,9 +1654,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "36 of 40 (90%, likely 77-96%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "36 of 40 (90%, likely 77-96%)",
+       "date": "2026-12-28"
+      }
+     ]
     },
     {
      "arm": "so101",
@@ -1584,7 +1710,7 @@
     {
      "arm": "wx250s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.5457,
      "checks": [
       {
        "name": "joints",
@@ -1612,9 +1738,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "28 of 40 (70%, likely 55-82%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "28 of 40 (70%, likely 55-82%)",
+       "date": "2026-12-28"
+      }
+     ]
     }
    ]
   },

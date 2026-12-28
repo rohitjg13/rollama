@@ -69,20 +69,31 @@ def test_its_example_of_a_check_is_real() -> None:
 
 
 def test_its_numbers_are_the_recorded_ones() -> None:
-    results = json.loads((ROOT / "docs/results.json").read_text())
-    shown = re.findall(r"^\| .* \| \d+ of .*$", README, re.M)
-
-    def words(params: dict[str, Any]) -> str:
-        return ", ".join(value for value in params.values() if isinstance(value, str))
-
-    expected = [
-        f"| {each['skill']}, {words(each['params'])} | {each['arm_name']} | "
-        f"{Trials(each['worked'], each['trials'])} | not tried yet |"
-        for each in results
+    results = [
+        each
+        for each in json.loads((ROOT / "docs/results.json").read_text())
         if not each["true_positions"]
     ]
-    assert expected
+    assert all(each["simulated"] for each in results)  # or else the table needs more words
+    titles, _, *shown = re.findall(r"^\|.*\|$", README[README.index("## Does it work?") :], re.M)
+    arms = titles.strip("| ").split(" | ")[1:]
+    assert set(arms) == {each["arm_name"] for each in results}
+
+    def words(each: dict[str, Any]) -> str:
+        said = [value for value in each["params"].values() if isinstance(value, str)]
+        return ", ".join([each["skill"], *said])
+
+    count = {
+        (words(each), each["arm_name"]): f"{each['worked']} of {each['trials']}" for each in results
+    }
+    expected = [
+        f"| {what} | " + " | ".join(count.get((what, arm), "") for arm in arms) + " |"
+        for what in dict.fromkeys(what for what, _ in count)
+    ]
     assert sorted(shown) == sorted(expected)
+    example = re.search(r"(\d+) of (\d+) means that the true rate is probably (\S+)\.", README)
+    assert example
+    assert f"likely {example[3]}" in str(Trials(int(example[1]), int(example[2])))
 
 
 def test_the_website_is_complete_and_its_number_is_recorded() -> None:

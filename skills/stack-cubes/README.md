@@ -25,6 +25,8 @@ it seems to be whether it stands on it.
 In simulation, in new scenes, with ropaca 0.4.5 and the camera. These were ordinary tests and not ropaca's `--final` ones, because those need a
 person who has agreed to the scenes. Their seeds weren't used while the robot skill was written.
 
+We then tested the other arms again, 40 times each. [The table of all results](../../README.md#does-it-work) has those numbers.
+
 | Arm | Worked, simulated |
 |---|---|
 | SO-101 | 96 of 100 |

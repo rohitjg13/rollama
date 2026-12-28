@@ -25,6 +25,8 @@ longer than that, the arm presses it into the table. The paper lies 19 to 28 cm 
 In simulation, in new scenes, with ropaca 0.4.5. These were ordinary tests and not ropaca's `--final` ones, because those need a
 person who has agreed to the scenes. Their seeds weren't used while the robot skill was written.
 
+We then tested the other arms again, 20 times each. [The table of all results](../../README.md#does-it-work) has those numbers.
+
 | Arm | Star, simulated |
 |---|---|
 | SO-101 | 100 of 100 |

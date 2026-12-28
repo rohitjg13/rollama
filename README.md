@@ -152,30 +152,28 @@ that are in the list, and refuses versions that turned out to do harm. It can't 
 
 ## Does it work?
 
-We publish the numbers, including the bad ones.
+We publish the numbers, including the bad ones. **All of them are from simulations. Nobody has tried a real arm yet.**
 
-| Robot skill | Arm | Simulated | Real |
-|---|---|---|---|
-| pick-cube, red cube | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
-| pick-cube, red cube | WidowX 250 S | 100 of 100 (100%, likely 96-100%) | not tried yet |
-| pick-cube, red cube | Franka Panda | 98 of 100 (98%, likely 93-99%) | not tried yet |
-| pick-cube, red cube | Kinova Gen3 lite | 100 of 100 (100%, likely 96-100%) | not tried yet |
-| pick-cube, red cube | ReactorX-200 | 100 of 100 (100%, likely 96-100%) | not tried yet |
-| pick-cube, green block | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
-| pick-cube, blue ball | SO-101 | 0 of 100 (0%, likely 0-4%) | not tried yet |
-| stack-cubes, red cube, blue cube | SO-101 | 96 of 100 (96%, likely 90-98%) | not tried yet |
-| press-button, red button | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
-| sort-by-colour, red cube, blue cube | SO-101 | 97 of 100 (97%, likely 92-99%) | not tried yet |
-| draw-shape, star | SO-101 | 100 of 100 (100%, likely 96-100%) | not tried yet |
-| draw-shape, star | WidowX 250 S | 0 of 20 (0%, likely 0-16%) | not tried yet |
-| tic-tac-toe, red cube, blue cube | SO-101 | 89 of 100 (89%, likely 81-94%) | not tried yet |
+| Robot skill | SO-101 | WidowX 250 S | ReactorX-200 | Franka Panda | Kinova Gen3 lite |
+|---|---|---|---|---|---|
+| pick-cube, red cube | 100 of 100 | 100 of 100 | 100 of 100 | 98 of 100 | 100 of 100 |
+| pick-cube, green block | 100 of 100 |  |  |  |  |
+| pick-cube, blue ball | 0 of 100 |  |  |  |  |
+| stack-cubes, red cube, blue cube | 96 of 100 | 38 of 40 | 39 of 40 | 34 of 40 | 39 of 40 |
+| press-button, red button | 100 of 100 | 40 of 40 | 40 of 40 | 28 of 28 | 40 of 40 |
+| sort-by-colour, red cube, blue cube | 97 of 100 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 |
+| draw-shape, star | 100 of 100 | 0 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
+| tic-tac-toe, red cube, blue cube | 89 of 100 | 28 of 40 | 36 of 40 | 33 of 40 | 29 of 40 |
 
-`pick-cube` isn't made for balls: they roll away as the gripper closes. The README of each newer robot skill has its
-results on the other arms, some of them worse. All numbers in this table, and the seeds to
-repeat them, are in [results.json](docs/results.json).
+Each number is a count of new, random scenes. Few of them say little: 38 of 40 means that the true rate is probably 83-99%. An empty field means that
+we haven't measured it. All arms run the same file, unchanged.
 
-All arms run the same file, unchanged. Each number is a count, with the range that the true rate probably
-lies in. Every night, the same trials run again. To repeat them yourself: `uv run scripts/measure.py`.
+- `pick-cube` isn't made for balls: they roll away as the gripper closes.
+- The simulated WidowX sinks a little under its own weight while it draws, so a piece of the star is always missing.
+- `tic-tac-toe` mostly fails because two cubes stand behind each other and look like one. Then the arm moves nothing.
+
+The seeds to repeat them are in [results.json](docs/results.json). Every night, the same trials run again. To repeat them yourself:
+`uv run scripts/measure.py`.
 
 ## What it can't do
 
