@@ -20,7 +20,7 @@ This uploads nothing. It looks for what would keep others from using it, and say
   would do nothing, and is refused.
 - There are no passwords, no keys and no paths such as `/Users/mia/robots`, which have your name in them. This finds the usual
   kinds, not all of them. So look at your files yourself too.
-- It has no pickles or links, at most 1000 files and folders, and at most 50 MB.
+- It has no pickles, compiled Python modules or links, at most 1000 files and folders, and at most 50 MB.
 - It works in one of five simulated scenes. That only shows that it runs. `ropaca test` counts how often it works.
 
 An option without a `default` or `choices` is a problem, because nobody else can guess a value. If the check of success names

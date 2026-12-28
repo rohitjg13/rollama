@@ -84,6 +84,7 @@ def test_harmless_text(skill: Path, text: str) -> None:
         ("README.md", " \n", "There is no README"),
         ("model.pkl", "x", "could hide a program"),
         ("weights/model.pt", "x", "could hide a program"),
+        ("helper.abi3.so", "x", "could hide a program"),  # Python prefers it to helper.py
         ("na\u00efve.txt", "x", "name that isn't allowed"),
         ("what?.txt", "x", "name that isn't allowed"),
         (".env", "x", "hold passwords"),

@@ -32,8 +32,9 @@ NAME = re.compile(r"[A-Za-z0-9_.+@()=, -]*[A-Za-z0-9_+@()=-]")
 # Python would run the first instead of the code that people can read, and the hash leaves it out.
 # Git would run programs from the second.
 NEVER = {library.IGNORED, ".git"}
-# Reading one of these can run a program that is hidden in it. Weights come as safetensors.
-HIDES_CODE = {".pyc", ".pyo", ".pkl", ".pickle", ".pt", ".pth", ".ckpt", ".bin"}
+# Reading one of these can run a program that is hidden in it. Weights come as safetensors. And
+# Python takes the last ones rather than a file with the same name that people can read.
+HIDES_CODE = {".pyc", ".pyo", ".pkl", ".pickle", ".pt", ".pth", ".ckpt", ".bin", ".so", ".pyd"}
 
 
 class Unsafe(Exception):
