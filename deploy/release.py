@@ -122,6 +122,10 @@ def rollback() -> None:
     older = [release for release in releases() if release.name < live.name]
     if not older:
         sys.exit("There is no older release to return to.")
+    # ropaca downloads this one. In an older one, some harmful robot skills aren't revoked yet.
+    if (index := live / "index/v1.json").is_file():
+        (older[-1] / "index").mkdir(exist_ok=True)
+        shutil.copy(index, older[-1] / "index/v1.json")
     with SKIP.open("a") as skip:
         skip.write(commit_of(live) + "\n")
     go_live(older[-1])

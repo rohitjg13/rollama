@@ -35,7 +35,8 @@ ssh "$ROPACA_DEPLOY_HOST" /srv/ropaca/bin/rollback.sh
 ```
 
 The commit you rolled back from is written to `/srv/ropaca/shared/skip`, so the timer won't put it
-back. The next commit that passes CI goes live as usual.
+back. The next commit that passes CI goes live as usual. The list of robot skills that ropaca downloads doesn't go back,
+because an older one could allow what has been revoked since. The pages about them do go back.
 
 ## See what it is doing
 

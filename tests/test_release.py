@@ -95,6 +95,16 @@ def test_rollback_stays_back_until_there_is_a_newer_commit(server: Server) -> No
     assert server.page == "ropaca three"
 
 
+def test_the_list_of_robot_skills_never_goes_back(server: Server) -> None:
+    """Or else ropaca would install and run again what has been revoked since."""
+    build = 'mkdir -p "$1/index"; cp index.html "$1"; cp index.html "$1/index/v1.json"'
+    server.commit("ropaca two", build)
+    server.release("update")
+    assert server.release("rollback").returncode == 0
+    assert server.page == "ropaca one"
+    assert (server.root / "current/index/v1.json").read_text() == "ropaca two"
+
+
 def test_rollback_with_nothing_older_changes_nothing(server: Server) -> None:
     assert server.release("rollback").returncode != 0
     assert server.page == "ropaca one"
