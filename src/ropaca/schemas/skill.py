@@ -220,16 +220,16 @@ class Action(Model):
     space: Annotated[
         Literal["joint", "ee"],
         Field(
-            description="`joint`: angles of the joints. `ee`: where the hand goes. So far ropaca "
-            "only runs `joint`."
+            description="`joint`: angles of the joints. `ee`: where the hand goes. So far, only "
+            "`joint` runs."
         ),
     ]
     mode: Annotated[
         Literal["absolute", "relative", "delta"],
         Field(
             description="`absolute`: where to go. `relative`: how far from where the arm was when "
-            "the policy looked. `delta`: how far from the action before. So far ropaca only runs "
-            "`absolute`."
+            "the policy looked. `delta`: how far from the action before. So far, only `absolute` "
+            "runs."
         ),
     ]
     frame: Annotated[
@@ -354,7 +354,7 @@ class Setup(Model):
     image: Annotated[
         RelativePath | None,
         Field(
-            description="A picture of that, in the skill's folder. ropaca doesn't show it yet.",
+            description="A picture of that, in the skill's folder. Nothing shows it yet.",
             examples=["table.png"],
         ),
     ] = None
@@ -648,8 +648,8 @@ class PolicyModel(Model):
         Field(
             description="`percent` is -100 to 100 over each joint's range, as in older datasets. "
             "The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the "
-            "arm's profile says, which isn't where LeRobot's own calibration puts it. So far "
-            "ropaca doesn't run `percent`."
+            "arm's profile says, which isn't where LeRobot's own calibration puts it. So far, "
+            "`percent` doesn't run."
         ),
     ]
     inputs: Annotated[ModelInputs, Field(description="What the network gets.")]
@@ -680,13 +680,12 @@ class TrainedOn(Model):
 
 
 class Finetune(Model):
-    supported: Annotated[bool, Field(description="Whether `ropaca finetune` may train it further.")]
+    supported: Annotated[bool, Field(description="Whether others may train it further.")]
     suggested_demos: Annotated[
         int | None,
         Field(
             ge=1,
-            description="How many new examples that takes, if you know. ropaca doesn't show it "
-            "yet.",
+            description="How many new examples that takes, if you know. Nothing shows it yet.",
             examples=[50],
         ),
     ] = None
@@ -727,14 +726,14 @@ class _Skill(Model):
         str,
         AfterValidator(_specifier),
         Field(
-            description="Which SDK versions it works with. The SDK is what a skill imports from "
-            "ropaca, and has a version of its own.",
+            description="Which SDK versions it works with. The SDK is what `skill.py` "
+            "imports, and has a version of its own.",
             examples=[">=0.1,<0.2"],
         ),
     ]
     tags: Annotated[
         list[Slug],
-        Field(description="Words that `ropaca search` finds it by.", examples=[["pick", "fun"]]),
+        Field(description="Words that a search finds it by.", examples=[["pick", "fun"]]),
     ] = []
     requires: Annotated[Requires, Field(description="What an arm must have.")]
     params: Annotated[
@@ -745,7 +744,7 @@ class _Skill(Model):
         Setup | None, Field(description="What people do before it runs on a real arm.")
     ] = None
     simulation: Annotated[Simulation, Field(description="Whether and how it is simulated.")]
-    success: Annotated[Success, Field(description="How ropaca tells whether it worked.")]
+    success: Annotated[Success, Field(description="How to tell whether it worked.")]
 
     @model_validator(mode="after")
     def _check_params(self) -> Self:
@@ -802,7 +801,7 @@ class LearnedSkill(_Skill):
     model: Annotated[PolicyModel, Field(description="The network itself.")]
     trained_on: Annotated[TrainedOn, Field(description="What it has learned from.")]
     finetune: Annotated[
-        Finetune | None, Field(description="Whether others can train it further.")
+        Finetune | None, Field(description="What to know before training it further.")
     ] = None
 
     @model_validator(mode="after")

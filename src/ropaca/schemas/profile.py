@@ -427,7 +427,7 @@ class Profile(Model):
     power: Annotated[
         Text | None,
         Field(
-            description="Which power supply it needs. ropaca doesn't show this yet.",
+            description="Which power supply it needs. Nothing shows this yet.",
             examples=["5 V, 4 A or more"],
         ),
     ] = None

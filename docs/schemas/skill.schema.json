@@ -6,7 +6,7 @@
       "description": "What a policy's numbers mean. See docs/conventions.md.",
       "properties": {
         "space": {
-          "description": "`joint`: angles of the joints. `ee`: where the hand goes. So far ropaca only runs `joint`.",
+          "description": "`joint`: angles of the joints. `ee`: where the hand goes. So far, only `joint` runs.",
           "enum": [
             "joint",
             "ee"
@@ -15,7 +15,7 @@
           "type": "string"
         },
         "mode": {
-          "description": "`absolute`: where to go. `relative`: how far from where the arm was when the policy looked. `delta`: how far from the action before. So far ropaca only runs `absolute`.",
+          "description": "`absolute`: where to go. `relative`: how far from where the arm was when the policy looked. `delta`: how far from the action before. So far, only `absolute` runs.",
           "enum": [
             "absolute",
             "relative",
@@ -282,7 +282,7 @@
           "type": "string"
         },
         "sdk": {
-          "description": "Which SDK versions it works with. The SDK is what a skill imports from ropaca, and has a version of its own.",
+          "description": "Which SDK versions it works with. The SDK is what `skill.py` imports, and has a version of its own.",
           "examples": [
             ">=0.1,<0.2"
           ],
@@ -291,7 +291,7 @@
         },
         "tags": {
           "default": [],
-          "description": "Words that `ropaca search` finds it by.",
+          "description": "Words that a search finds it by.",
           "examples": [
             [
               "pick",
@@ -337,7 +337,7 @@
           "description": "Whether and how it is simulated."
         },
         "success": {
-          "description": "How ropaca tells whether it worked.",
+          "description": "How to tell whether it worked.",
           "discriminator": {
             "mapping": {
               "buttons_pressed": "#/$defs/ButtonsPressed",
@@ -461,7 +461,7 @@
       "additionalProperties": false,
       "properties": {
         "supported": {
-          "description": "Whether `ropaca finetune` may train it further.",
+          "description": "Whether others may train it further.",
           "title": "Supported",
           "type": "boolean"
         },
@@ -476,7 +476,7 @@
             }
           ],
           "default": null,
-          "description": "How many new examples that takes, if you know. ropaca doesn't show it yet.",
+          "description": "How many new examples that takes, if you know. Nothing shows it yet.",
           "examples": [
             50
           ],
@@ -571,7 +571,7 @@
           "type": "string"
         },
         "sdk": {
-          "description": "Which SDK versions it works with. The SDK is what a skill imports from ropaca, and has a version of its own.",
+          "description": "Which SDK versions it works with. The SDK is what `skill.py` imports, and has a version of its own.",
           "examples": [
             ">=0.1,<0.2"
           ],
@@ -580,7 +580,7 @@
         },
         "tags": {
           "default": [],
-          "description": "Words that `ropaca search` finds it by.",
+          "description": "Words that a search finds it by.",
           "examples": [
             [
               "pick",
@@ -626,7 +626,7 @@
           "description": "Whether and how it is simulated."
         },
         "success": {
-          "description": "How ropaca tells whether it worked.",
+          "description": "How to tell whether it worked.",
           "discriminator": {
             "mapping": {
               "buttons_pressed": "#/$defs/ButtonsPressed",
@@ -696,7 +696,7 @@
             }
           ],
           "default": null,
-          "description": "Whether others can train it further."
+          "description": "What to know before training it further."
         }
       },
       "required": [
@@ -1282,7 +1282,7 @@
           "type": "string"
         },
         "joint_units": {
-          "description": "`percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far ropaca doesn't run `percent`.",
+          "description": "`percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far, `percent` doesn't run.",
           "enum": [
             "degrees",
             "radians",
@@ -1523,7 +1523,7 @@
             }
           ],
           "default": null,
-          "description": "A picture of that, in the skill's folder. ropaca doesn't show it yet.",
+          "description": "A picture of that, in the skill's folder. Nothing shows it yet.",
           "examples": [
             "table.png"
           ],

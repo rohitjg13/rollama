@@ -58,7 +58,7 @@ stop_mode: hold
 | `cameras` | The cameras that belong to it. | A list. Each has [these fields](#cameras) |  |
 | **`limits`** | What it may do as a whole. | It has [these fields](#limits) |  |
 | **`stop_mode`** | After a stop, `hold` the position or `release` the motors. | `hold`, `release` | `hold` |
-| `power` | Which power supply it needs. ropaca doesn't show this yet. | text | `5 V, 4 A or more` |
+| `power` | Which power supply it needs. Nothing shows this yet. | text | `5 V, 4 A or more` |
 
 ## `controller`
 

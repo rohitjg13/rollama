@@ -57,13 +57,13 @@ success:
 | **`version`** | Three numbers, such as 1.0.0. Every change that others get needs a higher one. | text | `0.1.0` |
 | **`description`** | What it does, in one line. | text | `Pick up a coloured cube` |
 | **`license`** | An SPDX licence name. It says what others may do with the skill. | text | `Apache-2.0` |
-| **`sdk`** | Which SDK versions it works with. The SDK is what a skill imports from ropaca, and has a version of its own. | text | `'>=0.1,<0.2'` |
-| `tags` | Words that `ropaca search` finds it by. | a list of texts | `[pick, fun]` |
+| **`sdk`** | Which SDK versions it works with. The SDK is what `skill.py` imports, and has a version of its own. | text | `'>=0.1,<0.2'` |
+| `tags` | Words that a search finds it by. | a list of texts | `[pick, fun]` |
 | **`requires`** | What an arm must have. | It has [these fields](#requires) |  |
 | `params` | Its options, by name. `drop_height` becomes `--drop-height`. | By name. Each has [these fields](#params) |  |
 | `setup` | What people do before it runs on a real arm. | It has [these fields](#setup) |  |
 | **`simulation`** | Whether and how it is simulated. | It has [these fields](#simulation) |  |
-| **`success`** | How ropaca tells whether it worked. | It has [these fields](#success) |  |
+| **`success`** | How to tell whether it worked. | It has [these fields](#success) |  |
 
 ### `kind: coded`
 
@@ -78,7 +78,7 @@ A skill that runs a trained neural network.
 | **`action`** | What the network's answers mean. | It has [these fields](#action) |  |
 | **`model`** | The network itself. | It has [these fields](#model) |  |
 | **`trained_on`** | What it has learned from. | It has [these fields](#trained_on) |  |
-| `finetune` | Whether others can train it further. | It has [these fields](#finetune) |  |
+| `finetune` | What to know before training it further. | It has [these fields](#finetune) |  |
 
 ## `requires`
 
@@ -154,7 +154,7 @@ Shown to the user before the skill runs.
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
 | **`text`** | What to do first, in words. | text | `Put a cube of 2 to 3 cm on the table.` |
-| `image` | A picture of that, in the skill's folder. ropaca doesn't show it yet. | text | `table.png` |
+| `image` | A picture of that, in the skill's folder. Nothing shows it yet. | text | `table.png` |
 
 ## `simulation`
 
@@ -165,7 +165,7 @@ Shown to the user before the skill runs.
 
 ## `success`
 
-How ropaca tells whether it worked.
+How to tell whether it worked.
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
@@ -250,8 +250,8 @@ In `kind: learned`. What a policy's numbers mean. See [the conventions](conventi
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
-| **`space`** | `joint`: angles of the joints. `ee`: where the hand goes. So far ropaca only runs `joint`. | `joint`, `ee` | `joint` |
-| **`mode`** | `absolute`: where to go. `relative`: how far from where the arm was when the policy looked. `delta`: how far from the action before. So far ropaca only runs `absolute`. | `absolute`, `relative`, `delta` | `absolute` |
+| **`space`** | `joint`: angles of the joints. `ee`: where the hand goes. So far, only `joint` runs. | `joint`, `ee` | `joint` |
+| **`mode`** | `absolute`: where to go. `relative`: how far from where the arm was when the policy looked. `delta`: how far from the action before. So far, only `absolute` runs. | `absolute`, `relative`, `delta` | `absolute` |
 | `frame` | Only for `ee`: what the numbers are measured from. | `base`, `tool` | `base` |
 | `rotation` | Only for `ee`: how they say which way. | `rotvec` | `rotvec` |
 | **`rate_hz`** | How many actions a second. | a number above 0, up to 50 | `10` |
@@ -266,7 +266,7 @@ In `kind: learned`.
 | **`runtime`** | What runs the network. So far there is only LeRobot. | `lerobot` | `lerobot` |
 | **`policy`** | The kind of network. | text | `act` |
 | **`weights`** | `owner/repository@` and a full commit hash on Hugging Face, or a folder inside the skill, such as `./weights`. | text | `./weights` |
-| **`joint_units`** | `percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far ropaca doesn't run `percent`. | `degrees`, `radians`, `percent` | `degrees` |
+| **`joint_units`** | `percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far, `percent` doesn't run. | `degrees`, `radians`, `percent` | `degrees` |
 | **`inputs`** | What the network gets. | It has [these fields](#inputs) |  |
 | **`outputs`** | What comes out of it. | It has [these fields](#outputs) |  |
 
@@ -304,7 +304,7 @@ In `kind: learned`.
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
-| **`supported`** | Whether `ropaca finetune` may train it further. | `true` or `false` | `true` |
-| `suggested_demos` | How many new examples that takes, if you know. ropaca doesn't show it yet. | a whole number, 1 or more | `50` |
+| **`supported`** | Whether others may train it further. | `true` or `false` | `true` |
+| `suggested_demos` | How many new examples that takes, if you know. Nothing shows it yet. | a whole number, 1 or more | `50` |
 
 [The same for programs](schemas/skill.schema.json) is a JSON Schema. Many editors can check and complete a file with it.
