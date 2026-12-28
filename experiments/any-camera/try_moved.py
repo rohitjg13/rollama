@@ -11,6 +11,7 @@ It only uses the processor. FILE gets a line of JSON for each result.
 
 import argparse
 import contextlib
+import functools
 import json
 import math
 import os
@@ -90,13 +91,18 @@ class Direct:
         return self.session.handle(request)
 
 
+@functools.cache
+def on_the_table(folder: Path, seed: int) -> tuple[protocol.SceneObject, ...]:
+    robot, (_, skill) = library.arm(stand.ARM), library.read(folder / "skill.yaml")
+    return lay_out(robot, folder, skill, {}, [seed], threading.Event())[0]
+
+
 def attempt(
     model: policy.Policy, folder: Path, seed: int, far: float, turned: float, correct: bool
 ) -> dict[str, Any]:
     """One run, as `ropaca test` does it."""
     robot, (_, skill) = library.arm(stand.ARM), library.read(folder / "skill.yaml")
-    stop = threading.Event()
-    objects = lay_out(robot, folder, skill, {}, [seed], stop)[0]
+    objects = on_the_table(folder, seed)
     simulation = Simulation(robot, objects, seed=seed)
     safety, direct, sent = SafetyLayer(simulation, robot), Direct(), []
     try:
@@ -108,7 +114,7 @@ def attempt(
             safety,
             live=False,
             limit=skill.success.timeout_s,
-            stop=stop,
+            stop=threading.Event(),
             on_tick=lambda state, told: sent.append([*state.joints, told.gripper]),
         ) as controller:
             direct.session = Session(
@@ -137,7 +143,7 @@ def attempt(
         "worked": bool(result.success),
         "code": result.code,
         "beside": 1000 * math.dist(low[:2], red[:2]),
-        "height": 1000 * low[2],
+        "height": 1000 * float(low[2]),
     }
 
 
