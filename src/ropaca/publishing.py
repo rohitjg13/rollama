@@ -319,7 +319,8 @@ def withdraw(place: Path, name: str, version: str, why: str) -> tuple[Account, d
         raise Failed(f"{name} {version} is withdrawn already: {entry.withdrawn}")
     path = f"skills/{name}/{version}.yaml"
     file = place / "registry" / path
-    file.write_text(f"{file.read_text(encoding='utf-8').rstrip()}\n{_yaml({'withdrawn': why})}")
+    text = f"{file.read_text(encoding='utf-8').rstrip()}\n{_yaml({'withdrawn': why})}"
+    file.write_text(text, encoding="utf-8")
     load_entry(file)
     return me, {path: file.read_text(encoding="utf-8")}
 
@@ -448,7 +449,7 @@ def _run(
             stdin=subprocess.DEVNULL,
             stdout=pipe,
             stderr=pipe,
-            text=True,
+            encoding="utf-8",
             env={
                 **vetting.for_git(),
                 "GIT_TERMINAL_PROMPT": "0",

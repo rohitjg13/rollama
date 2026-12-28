@@ -28,8 +28,11 @@ CARE = (
 def examine() -> Iterator[Check]:
     yield Check("program", True, f"{APP_NAME} {__version__}, Python {platform.python_version()}")
     yield _storage(folders.data())
-    if sys.platform == "linux":  # which may have no screen, and nothing to draw with
+    if sys.platform != "darwin":  # the others may have no screen, and nothing to draw with
         yield _pictures()
+    if sys.platform == "win32":
+        yield Check("arm", True, "skills run in simulation. Real arms need Linux or a Mac")
+        return
     try:
         config = own.config()
     except FileError as error:

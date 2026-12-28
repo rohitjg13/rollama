@@ -23,6 +23,10 @@ from test_robot import copy
 
 SKETCH = str(Path(__file__).parent / "arms/sketch")
 
+like_a_terminal = pytest.mark.skipif(
+    sys.platform == "win32", reason="Windows sends no such signals. See test_windows.py"
+)
+
 
 @pytest.fixture(autouse=True)
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -198,6 +202,7 @@ def test_a_skill_cannot_praise_itself(tmp_path: Path) -> None:
     assert "still on the table" in done.output
 
 
+@like_a_terminal
 def test_ctrl_c_stops_the_arm_and_not_only_the_skill(tmp_path: Path) -> None:
     path = changed_skill(
         tmp_path,
@@ -243,6 +248,7 @@ def test_nothing_is_run_only_because_it_is_in_this_folder(
     assert done.returncode == 0, done.stderr
 
 
+@like_a_terminal
 def test_holding_ctrl_c_down_is_like_pressing_it_once() -> None:
     command = Path(sys.executable).with_name("ropaca")
     process = subprocess.Popen(
@@ -267,6 +273,7 @@ def test_holding_ctrl_c_down_is_like_pressing_it_once() -> None:
     assert "Aborted" not in rest
 
 
+@like_a_terminal
 def test_a_second_ctrl_c_ends_a_test_whose_helpers_do_not_react() -> None:
     command = Path(sys.executable).with_name("ropaca")
     process = subprocess.Popen(
@@ -304,7 +311,7 @@ def test_ctrl_c_right_after_the_space_bar_lets_the_run_end() -> None:
     before = signal.getsignal(signal.SIGINT)
     with stoppable(lambda: pytest.fail("It ends the program.")) as stop:
         stop.set()  # as the space bar does
-        os.kill(os.getpid(), signal.SIGINT)
+        signal.raise_signal(signal.SIGINT)
     signal.signal(signal.SIGINT, before)
 
 
@@ -368,7 +375,7 @@ def test_ctrl_c_just_before_a_question_ends_it_too(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr("builtins.input", lambda question: pytest.fail("It waits for an answer."))
     before = signal.getsignal(signal.SIGINT)
     with stoppable():
-        os.kill(os.getpid(), signal.SIGINT)
+        signal.raise_signal(signal.SIGINT)
         with pytest.raises(KeyboardInterrupt):
             keys.ask("Did it work?")
     signal.signal(signal.SIGINT, before)
@@ -436,6 +443,7 @@ def test_trials_are_counted_and_listed_as_one_test() -> None:
     assert sorted(run.seed for run in recorder.newest()) == [10, 11, 12]
 
 
+@like_a_terminal
 def test_ctrl_c_ends_a_test_and_what_it_cut_short_does_not_count() -> None:
     command = Path(sys.executable).with_name("ropaca")
     process = subprocess.Popen(

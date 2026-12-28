@@ -138,7 +138,7 @@ def submit(name: str, arm: str | None, *, sim: bool, video: str | None) -> None:
 
 def _checked(folder: str, arm: str | None) -> tuple[Path, Skill, dict[str, bytes]]:
     """A folder that has passed all checks, also in simulation. Nothing goes online here."""
-    if library.is_shared(folder) or "/" not in folder:
+    if library.is_shared(folder) or not library.is_path(folder):
         folder = f"./{folder}"
     path, skill = library.skill(folder)
     model = vetting.weights_in(path, skill)

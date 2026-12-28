@@ -1,6 +1,8 @@
 """The command line. Nothing heavy is imported at the top, so that `--help` stays quick."""
 
+import io
 import os
+import sys
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -547,4 +549,9 @@ def main() -> None:
     # Or else every Python that this starts would first look for its packages in the folder that
     # someone happens to be in, and run what it finds there.
     os.environ["PYTHONSAFEPATH"] = "1"
+    if sys.platform == "win32":
+        # Into a file or a pipe, Python writes in an old alphabet there, and fails at other letters.
+        for stream in (sys.stdout, sys.stderr):
+            if isinstance(stream, io.TextIOWrapper):
+                stream.reconfigure(encoding="utf-8")
     app()

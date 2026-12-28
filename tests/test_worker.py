@@ -3,6 +3,7 @@
 import os
 import re
 import subprocess
+import sys
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -150,7 +151,9 @@ except Refused as refused:
 
 
 def test_printing_does_not_disturb_the_messages(run: Run) -> None:
-    ending = run('print("{}"); os.system("echo hello"); ctx.log("x"); return Result(success=True)')
+    ending = run(
+        'print("{} \\u5f20"); os.system("echo hello"); ctx.log("x"); return Result(success=True)'
+    )
     assert ending.result.success is True
 
 
@@ -186,6 +189,7 @@ def test_a_skill_that_dies_is_noticed_at_once(run: Run) -> None:
     assert time.monotonic() - started < 10
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="not true there: only the skill itself ends")
 def test_nothing_that_a_skill_started_is_left_behind(run: Run, runtime: FakeRuntime) -> None:
     ending = run(
         "import subprocess\nchild = subprocess.Popen(['sleep', '60'])\n"
@@ -201,6 +205,32 @@ def test_nothing_that_a_skill_started_is_left_behind(run: Run, runtime: FakeRunt
         except ProcessLookupError:
             return
         time.sleep(0.1)
+    pytest.fail("It is still running.")
+
+
+def test_a_skill_that_never_listens_ends_with_ropaca(tmp_path: Path) -> None:
+    beat = tmp_path / "beat"
+    (tmp_path / "skill.py").write_text(
+        "import time\nfrom ropaca.sdk import *\n@skill\ndef go(ctx):\n    while True:\n"
+        f"        time.sleep(0.01)\n        with open({str(beat)!r}, 'a') as f: f.write('.')\n"
+    )
+    code = (
+        "import sys\nfrom pathlib import Path\nfrom ropaca import protocol\n"
+        "from ropaca.runtime.worker import Worker\nfrom test_worker import ROBOT\n"
+        "worker = Worker(Path(sys.argv[1]))\nworker.hello()\n"
+        "worker.do(protocol.RunSkill(params={}, robot=ROBOT), lambda request: None)\n"
+    )
+    command = [sys.executable, "-c", code, str(tmp_path)]
+    with subprocess.Popen(command, cwd=Path(__file__).parent) as program:
+        while not beat.exists():
+            assert program.poll() is None
+            time.sleep(0.1)
+        program.kill()
+    size = -1
+    for _ in range(20):
+        if size == (size := beat.stat().st_size):
+            return
+        time.sleep(0.5)
     pytest.fail("It is still running.")
 
 
@@ -223,7 +253,9 @@ def test_a_process_that_ends_just_too_late_is_no_problem(
 
 
 def test_a_frozen_skill_runs_out_of_patience(run: Run) -> None:
-    said = r"did nothing for 0\.5 seconds\. It was at line 6 of skill\.py\."
+    said = r"did nothing for 0\.5 seconds\."
+    if sys.platform != "win32":  # nobody can ask it there
+        said += r" It was at line 6 of skill\.py\."
     with pytest.raises(Refused, match=said) as caught:
         run("x = 1\nwhile True: pass", patience=0.5)
     assert caught.value.code == "timeout"

@@ -113,7 +113,14 @@ def ask(question: str) -> str:
 
 def forget() -> None:
     """Throw away what was typed before anyone was asked."""
-    if sys.platform != "win32" and sys.stdin.isatty():
+    if not sys.stdin.isatty():
+        return
+    if sys.platform == "win32":
+        import msvcrt
+
+        while msvcrt.kbhit():
+            msvcrt.getwch()
+    else:
         import termios
 
         termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)

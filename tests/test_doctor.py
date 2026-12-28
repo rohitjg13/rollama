@@ -1,6 +1,7 @@
 """`ropaca doctor`, with a fake arm on a real serial port."""
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,8 @@ pytestmark = pytest.mark.usefixtures("home")
 
 
 def test_a_computer_without_an_arm(monkeypatch: pytest.MonkeyPatch) -> None:
+    if sys.platform == "win32":
+        pytest.skip("ropaca moves no real arm on Windows")
     monkeypatch.setattr(doctor, "ports", lambda: {"/dev/ttyACM0": "USB Single Serial"})
     done = CliRunner().invoke(app, ["doctor"])
     assert done.exit_code == 0, done.output

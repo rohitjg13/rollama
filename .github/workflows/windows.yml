@@ -1,0 +1,96 @@
+# Finds out what works on Windows, where nobody has tried ropaca yet. A failure here is a list of what
+# is left to do. Nothing has to wait for this.
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # Git's
+
+jobs:
+  test:
+    name: Tests (Windows, Python 3.12)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      UV_PYTHON: "3.12"
+      MESA: mesa3d-26.3.3-release-msvc.7z
+      GALLIUM_DRIVER: llvmpipe # Mesa's way to draw on the processor
+      LP_NUM_THREADS: 1 # so that each drawing keeps to one core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Each of the next steps also runs if the one before has failed, so that one run says as much as
+      # it can.
+      - name: The built package runs on its own
+        timeout-minutes: 10
+        run: |
+          uv build
+          uv venv clean
+          uv pip install --python clean/Scripts/python.exe dist/*.whl
+          clean/Scripts/ropaca run wave --headless
+      - name: What it says without a graphics card (4 means that something is missing)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: clean/Scripts/ropaca doctor || [ $? -eq 4 ]
+      - name: Put what simulated cameras draw with beside Python, where Windows looks first
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          curl -fsSLO "https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/$MESA"
+          echo "13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c  $MESA" | sha256sum --check
+          7z x "$MESA" -omesa x64/opengl32.dll x64/libgallium_wgl.dll
+          cp mesa/x64/*.dll "$(clean/Scripts/python -c 'import sys; print(sys.base_prefix, end="")')"
+          clean/Scripts/ropaca doctor
+      - name: It finds a cube with its camera
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        run: clean/Scripts/ropaca test pick-cube --object "red cube" --trials 3 --sim
+      - name: The demo in a window of its own, with the live view in the browser
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $demo = Start-Process clean\Scripts\ropaca.exe demo -PassThru
+          $null = $demo.Handle # or else nobody hears how it ended
+          if (-not $demo.WaitForExit(300000)) { $demo.Kill(); throw "It didn't end." }
+          clean\Scripts\ropaca.exe logs
+          if (-not (Test-Path $env:LOCALAPPDATA\ropaca\live-view.log)) { throw "There was no live view." }
+          exit $demo.ExitCode
+
+      - run: uv sync --locked
+        if: ${{ !cancelled() }}
+      - name: Tests, three files at a time, and none for longer than ten minutes
+        if: ${{ !cancelled() }}
+        env:
+          PYTHONUTF8: 1 # the tests read texts without saying how they are written. ropaca itself says it
+        run: |
+          mkdir logs
+          ls -S tests/test_*.py | xargs -P 3 -n 1 sh -c '
+            log=logs/$(basename $0).txt
+            timeout -k 10 600 .venv/Scripts/python -m pytest -v -ra \
+              -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true $0 > $log 2>&1 \
+              || { echo "FAILED $0 ended with code $?" >> $log; tail -n 150 $log; exit 1; }
+            echo "$(date +%T) $0 $(tail -n 1 $log)"'
+      - name: The list of what fails (code 124 means that the time was over)
+        if: ${{ !cancelled() }}
+        run: grep -hE "^(FAILED|ERROR) " logs/*.txt | tee -a "$GITHUB_STEP_SUMMARY" || [ $? -eq 1 ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: logs
+          path: logs

@@ -48,7 +48,7 @@ def new(name: str, source: str) -> tuple[Path, Skill]:
         ("README.md", _readme(name, old, "" if origin == STARTER else old.name)),
     ):
         (folder / file).unlink(missing_ok=True)
-        (folder / file).write_text(text, encoding="utf-8")
+        (folder / file).write_text(text, encoding="utf-8", newline="\n")  # as in its hash
     return library.skill(f"./{name}")
 
 

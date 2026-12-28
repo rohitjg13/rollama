@@ -8,6 +8,9 @@ from pathlib import Path
 
 import pytest
 
+if sys.platform == "win32":
+    pytest.skip("the website's server runs Linux", allow_module_level=True)
+
 SCRIPT = Path(__file__).parents[1] / "deploy" / "release.py"
 GIT_USER = {
     "GIT_AUTHOR_NAME": "Test",

@@ -1,6 +1,7 @@
 """The control loop, with a stand-in for the safety layer and the arm behind it."""
 
 import os
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -240,6 +241,7 @@ def test_whatever_goes_wrong_in_the_loop_reaches_the_skill(layer: FakeLayer) -> 
         controller.follow(RAMP)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="ropaca moves no real arm on Windows")
 def test_the_loop_keeps_time_while_the_computer_works() -> None:
     """99% of the ticks of a real arm start within a quarter of a tick of when they should."""
 

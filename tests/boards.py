@@ -5,6 +5,7 @@ import functools
 import math
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import weakref
@@ -26,6 +27,8 @@ TICK = 0.005  # seconds between two looks at the clock, as on the real board
 
 @functools.cache
 def _library() -> ctypes.CDLL:
+    if sys.platform == "win32":
+        pytest.skip("ropaca moves no homemade arm on Windows")
     compiler = shutil.which("c++") or shutil.which("g++")
     if compiler is None:
         pytest.skip("There is no C++ compiler here.")

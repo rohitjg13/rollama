@@ -58,13 +58,18 @@ class Worker:
 
     def __init__(self, skill: Path, python: str = sys.executable) -> None:
         self._skill = skill.resolve()
-        self._folder = tempfile.TemporaryDirectory(prefix=f"{APP_NAME}-")
+        self._folder = tempfile.TemporaryDirectory(
+            prefix=f"{APP_NAME}-",
+            # Windows can't delete a file that a process has only just let go of, or hasn't yet.
+            ignore_cleanup_errors=os.name == "nt",
+        )
         self._images = Path(self._folder.name, "image")
         # Kept open, and written like any other file. In a memory map, a skill that makes the file
         # smaller at the wrong moment would end this whole process.
         self._picture = self._images.open("wb")
         self.output = Path(self._folder.name, "output.txt")
         env = dict(os.environ) if python == sys.executable else self._lend_ropaca()
+        env["PYTHONUTF8"] = "1"  # so that a skill prints and reads the same letters on Windows
         if library.is_by_others(self._skill):
             env = {name: value for name, value in env.items() if not SECRET.search(name)}
         with self.output.open("wb") as output:
@@ -77,6 +82,7 @@ class Worker:
                 # Ctrl+C in a terminal goes to every process there. This one mustn't get it, because
                 # only the runtime decides how a run ends.
                 start_new_session=True,
+                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),  # on Windows
             )
         self._inbox = cast(BinaryIO, self._process.stdin)
         self._outbox = cast(BinaryIO, self._process.stdout)

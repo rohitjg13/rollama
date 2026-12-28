@@ -33,6 +33,8 @@ type Start = Callable[..., Terminal]
 
 @pytest.fixture
 def online(home: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Online]:
+    if sys.platform == "win32":
+        pytest.skip("on Windows, a script can't play `gh`, and these tests would find the real one")
     online = Online(home / "online")
     settings = {
         f"url.{(online.place / 'github').as_uri()}/.insteadOf": "https://github.com/",

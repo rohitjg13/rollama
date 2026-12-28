@@ -190,6 +190,10 @@ leaves everything else that lies there. It refuses models that use files from el
 have to install those. The file has 214 kB. CI builds it again from the source and compares it byte by byte, so nobody has to
 take our word for what is in it. Only 65 bytes of checksums may differ, because they depend on the folder it was built in.
 
+**On Windows, ropaca refuses real arms.** The space bar and Ctrl+C have to stop an arm, also when something else goes wrong. Windows does
+both in its own way, and none of our tests with fake arms can run there. A simulation can't hurt anyone, so that is allowed, although nobody
+has tried it on Windows yet.
+
 **The flash tool stays outside.** Espressif's `esptool` puts programs on their chips, and it has the GPL as its licence. ropaca
 is under Apache-2.0. So ropaca doesn't contain or import it. It is an extra that you install on purpose, `ropaca[flash]`, and
 ropaca starts it as a program of its own.

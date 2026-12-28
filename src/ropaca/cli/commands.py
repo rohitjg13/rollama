@@ -470,6 +470,7 @@ def doctor(*, json: bool) -> None:
 
 
 def setup(arm: str | None, *, port: str | None) -> None:
+    _refuse_on_windows()
     if sys.stdin.isatty():
         _set_aside(own.config_file(), own.config)
         _set_aside(own.calibration_file(), own.calibration)
@@ -595,6 +596,7 @@ def _copy(robot: Robot, to: Path, author: str | None = None) -> list[str]:
 def flash(port: str | None, *, yes: bool) -> None:
     from ropaca.cli import flashing
 
+    _refuse_on_windows()
     if not yes:
         _needs_a_keyboard()
     flashing.flash(port, yes=yes)
@@ -607,6 +609,7 @@ def calibrate(role: str, *, sheet: Paper | None) -> None:
         with _hardware_problems("There is no sheet now."):
             calibrating.print_sheet(sheet)
         return
+    _refuse_on_windows()
     config = _config()
     try:
         before = own.calibration()
@@ -628,6 +631,16 @@ def calibrate(role: str, *, sheet: Paper | None) -> None:
         return
     with _hardware_problems(after):
         calibrating.calibrate(role, robot, config, before, threading.Event(), open_browser=True)
+
+
+def _refuse_on_windows() -> None:
+    """Everything that can move a real arm comes through here first."""
+    if sys.platform == "win32":
+        raise words.stop(
+            "Real arms need Linux or a Mac. On Windows, nobody has tried to stop one with the "
+            f"keyboard, not even a fake one. `{APP_NAME} run wave --sim` moves a simulated one.",
+            words.NOT_COMPATIBLE,
+        )
 
 
 def _needs_a_keyboard() -> None:
@@ -958,6 +971,8 @@ def stoppable(
     If that hasn't worked after two seconds, doing it again ends the program. Before that it does
     nothing, because it would interrupt the stopping, and a key that is held down repeats itself.
     """
+    if real:
+        _refuse_on_windows()
     stop, last = threading.Event(), -math.inf
 
     def ask(number: int, frame: object) -> None:
@@ -1012,6 +1027,7 @@ _over: Event  # only helpers have it. It is set when the test ends early
 def _trials_end_with(over: Event) -> None:
     global _over
     _over = over
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # as `_deaf_to_ctrl_c`, which Windows forgets
 
 
 _cached_arm = functools.cache(library.arm)

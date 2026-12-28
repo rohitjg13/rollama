@@ -61,6 +61,12 @@ def for_training(*, yes: bool) -> None:
 
 
 def _ask(what: str, yes: bool) -> None:
+    if sys.platform == "win32":  # `lend` makes links, and most people may not do that there
+        raise words.stop(
+            f"{APP_NAME} can't run or train neural networks on Windows yet. That needs Linux or a "
+            "Mac.",
+            words.NOT_COMPATIBLE,
+        )
     typer.echo(what, err=True)
     if yes:
         return

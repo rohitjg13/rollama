@@ -1,5 +1,6 @@
 """Started by the runtime as `python -m ropaca.worker <skill folder> <image file>`."""
 
+import contextlib
 import faulthandler
 import importlib.util
 import os
@@ -115,8 +116,18 @@ def _trace(error: BaseException, folder: Path) -> str:
     return "".join(traceback.format_exception(error.with_traceback(start or error.__traceback__)))
 
 
-def _exit_with_parent() -> None:
+def _exit_with_parent(inbox: BinaryIO) -> None:
     """Don't outlive the runtime, even when the skill is stuck in a loop."""
+    if sys.platform == "win32":  # getppid stays the same there, but the pipe breaks
+        import _winapi
+        import msvcrt
+
+        pipe = msvcrt.get_osfhandle(inbox.fileno())
+        with contextlib.suppress(OSError):
+            while True:
+                _winapi.PeekNamedPipe(pipe, 0)
+                time.sleep(1)
+        os._exit(1)
     parent = os.getppid()
     while os.getppid() == parent:
         time.sleep(1)
@@ -129,7 +140,7 @@ def main() -> None:
     inbox, outbox = os.fdopen(os.dup(0), "rb"), os.fdopen(os.dup(1), "wb")
     os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
     os.dup2(2, 1)
-    threading.Thread(target=_exit_with_parent, daemon=True).start()
+    threading.Thread(target=_exit_with_parent, args=(inbox,), daemon=True).start()
     if sys.platform != "win32":  # the runtime asks like this where a frozen skill is
         faulthandler.register(signal.SIGUSR1, all_threads=False)
 

@@ -161,6 +161,8 @@ def homemade(tmp_path: Path, home: Path, monkeypatch: pytest.MonkeyPatch) -> Ite
 
 @pytest.fixture
 def start() -> Iterator[Callable[..., Terminal]]:
+    if sys.platform == "win32":
+        pytest.skip("Windows has no such terminals")
     started: list[Terminal] = []
 
     def start(*words: str, first: str = "") -> Terminal:
@@ -175,6 +177,11 @@ def start() -> Iterator[Callable[..., Terminal]]:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    if sys.platform == "win32":
+        skip = pytest.mark.skip(reason="ropaca moves no real arm on Windows")
+        for item in items:
+            if item.get_closest_marker("keeps_time"):
+                item.add_marker(skip)
     if os.environ.get("CI") and sys.platform == "darwin":
         # GitHub's Macs stand still for a tenth of a second again and again, and no arm can be moved
         # from a computer like that. These tests run on its Linux machines, and before every push on
@@ -192,7 +199,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 
 def _can_draw() -> bool:
-    if os.environ.get("CI"):
+    if os.environ.get("CI") and sys.platform != "win32":  # see windows.yml
         # GitHub's Macs have no OpenGL. On its Linux machines these tests must run, so that a broken
         # setup shows up as a failure and not as a quiet skip.
         return sys.platform == "linux"

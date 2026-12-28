@@ -45,8 +45,12 @@ class Unsafe(Exception):
 def _alone() -> Iterator[None]:
     """Another ropaca waits here, or else `_tidy` would take away what this one is about to need."""
     folders.data().mkdir(parents=True, exist_ok=True)
-    with (folders.data() / "installing.lock").open("w") as file:
-        if sys.platform != "win32":  # nobody has tried ropaca there
+    with (folders.data() / "installing.lock").open("a") as file:
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)  # gives up after ten seconds
+        else:
             import fcntl
 
             fcntl.flock(file, fcntl.LOCK_EX)

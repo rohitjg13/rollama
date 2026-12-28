@@ -164,7 +164,7 @@ def ropaca(*words: str) -> Result:
 def installed(home: Path) -> list[str]:
     """Everything that belongs to installed skills, also what shouldn't be there."""
     places = [home / "skills", home / "skill-files"]
-    return sorted(str(p.relative_to(home)) for place in places for p in place.glob("*"))
+    return sorted(p.relative_to(home).as_posix() for place in places for p in place.glob("*"))
 
 
 # --- The files in registry/ ---

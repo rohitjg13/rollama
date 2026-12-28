@@ -44,6 +44,8 @@ Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 | `rx200` | ReactorX-200 | 5 | Two fingers slide |
 | `koch` | Koch low-cost arm | 5 | One finger swings towards the other |
 
+**This page is a little ahead of the released version, 0.5.0.** [The changelog](CHANGELOG.md) says what isn't released yet.
+
 These robot skills are built in. `ropaca run NAME --help` shows their options.
 
 | Robot skill | What the arm does |

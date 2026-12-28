@@ -101,6 +101,8 @@ class LeRobot:
 
 @pytest.fixture
 def lerobot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> LeRobot:
+    if sys.platform == "win32":
+        pytest.skip("on Windows, a script can't play a program of LeRobot's")
     monkeypatch.setattr(commands, "_needs_a_keyboard", lambda: None)
     monkeypatch.setattr(learned, "installed", lambda **options: True)
     monkeypatch.setattr(learned, "program", lambda name: str(tmp_path / name))

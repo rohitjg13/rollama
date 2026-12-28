@@ -2,6 +2,11 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
+## Not released yet
+
+- We have corrected what could not work in a simulation on Windows, as far as we can see that without such a computer. **Nobody has tried it
+  there yet.** Real arms and neural networks are refused on Windows, with the reason.
+
 ## 0.5.0, 29 December 2026
 
 Six more robot skills, sharing robot skills with others, and the way to neural networks. **Everything is still untested on hardware**, and all numbers are from

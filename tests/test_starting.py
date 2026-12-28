@@ -47,6 +47,7 @@ def test_a_copy_of_another_skill(here: Path) -> None:
     assert "**Tested:** not yet" in text
     assert "of 100 trials" not in text
     assert (folder / "LICENSE").exists()
+    assert not any(b"\r" in file.read_bytes() for file in folder.iterdir())  # on any system
 
 
 @pytest.mark.parametrize("name", ["true", "123", "class", "3-dots"])

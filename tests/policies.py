@@ -81,6 +81,8 @@ def pretend(
     thinks: float = 0.01,
 ) -> None:
     """From now on, learned skills run this policy. It says that it `thinks` for so many seconds."""
+    if sys.platform == "win32":
+        pytest.skip("on Windows, a script can't play a Python")
     program = folder / "fake-python"
     lines = "\n    ".join(body.splitlines())
     program.write_text(
