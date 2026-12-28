@@ -90,6 +90,12 @@ jobs:
         run: sudo systemd-run --pipe --wait --collect --uid="$USER" --setenv=PATH="$PATH" -p MemoryMax=512M -p MemorySwapMax=0 -p TasksMax=128 bash "$PWD/website/build.sh" /tmp/site
       - name: Every link leads somewhere, and there is no inline script or style
         run: python3 scripts/check_website.py /tmp/site
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Texts from strangers stay text, with a made-up list of shared skills
+        env:
+          ROPACA_WEBSITE: "1"
+        run: uv run pytest -ra tests/test_website.py
 
   firmware:
     name: Firmware

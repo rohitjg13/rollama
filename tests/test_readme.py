@@ -85,10 +85,13 @@ def test_the_website_is_complete_and_its_number_is_recorded() -> None:
     page = (ROOT / "website/src/routes/+page.svelte").read_text()
     guides = (ROOT / "website/src/lib/guides.ts").read_text()
     files = re.findall(r'(?:src|srcset|href)="([^":#]+)"', page)
-    assert "/pick-cube.webp" in files
+    assert '<Clip name="pick-cube"' in page
+    files += ["/pick-cube.webp", "/pick-cube-still.webp"]
     for file in files:
         if guide := re.fullmatch(r"/docs/(.+)/", file):
             assert f'slug: "{guide[1]}"' in guides, file
+        elif file.endswith("/"):
+            assert (ROOT / f"website/src/routes{file}+page.svelte").is_file(), file
         else:
             assert (ROOT / f"website/static{file}").is_file(), file
     for file in re.findall(r'file: "(.+)"', guides):

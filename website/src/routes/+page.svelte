@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Clip from "#lib/Clip.svelte";
+  import Command from "#lib/Command.svelte";
   import Meta from "#lib/Meta.svelte";
 </script>
 
@@ -26,25 +28,14 @@
     <h2>Try it without a robot</h2>
     <p><a href="https://docs.astral.sh/uv/getting-started/installation/">Install uv</a> first. It is a free tool
     that installs Python programs. Then type this in a terminal:</p>
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex (the keyboard must be able to scroll it on a phone) -->
-    <pre id="commands" tabindex="0" aria-label="Commands to install and try ropaca"><code>uv tool install ropaca
-ropaca demo</code></pre>
-    <p class="action" hidden><button type="button" id="copy">Copy both commands</button>
-    <span id="copied" role="status"></span></p>
+    <Command text={"uv tool install ropaca\nropaca demo"} label="Commands to install and try ropaca" button="Copy both commands" />
     <p>A page opens in your browser, and a simulated arm starts to move. You need Linux or a Mac with Apple
     silicon. Nobody has tried it on Windows.</p>
   </div>
 
-  <!-- svelte-ignore a11y_figcaption_index (the button below belongs to the clip) -->
-  <figure class="clip">
-    <picture>
-      <source srcset="/pick-cube-still.webp" media="(prefers-reduced-motion: reduce)">
-      <img src="/pick-cube.webp" width="960" height="600"
-      alt="A yellow robot arm in a simulation reaches down to a red cube on a table, closes its gripper and lifts the cube">
-    </picture>
-    <figcaption>This is a simulated SO-101, not a real arm. It finds the cube in a simulated camera picture.</figcaption>
-    <p class="action" hidden><button type="button" id="motion">Stop the clip</button></p>
-  </figure>
+  <Clip name="pick-cube"
+    alt="A yellow robot arm in a simulation reaches down to a red cube on a table, closes its gripper and lifts the cube"
+    caption="This is a simulated SO-101, not a real arm. It finds the cube in a simulated camera picture." />
 </div>
 
 <h2>Two arms, one job</h2>
@@ -72,11 +63,15 @@ whether its hand can get there, and says why when it can’t.</p>
 <h2>What it can do today</h2>
 <ul class="today">
   <li>
-    <h3><a href="https://github.com/rohitjg13/ropaca#run-a-robot-skill">Six arms are built in</a></h3>
+    <h3><a href="/arms/">Six arms are built in</a></h3>
     <p>You can use them in simulation: SO-101, WidowX 250 S, Franka Panda, Kinova Gen3 lite, ReactorX-200 and
     the Koch low-cost arm.</p>
     <p>The simulated SO-101 picked up a red cube in 100 of 100 trials.
     <a href="https://github.com/rohitjg13/ropaca#does-it-work">See all results, including the bad ones</a>.</p>
+  </li>
+  <li>
+    <h3><a href="/skills/">Robot skills to try</a></h3>
+    <p>Each has its own page: which arms it fits, what it needs, and how often it worked in simulation.</p>
   </li>
   <li>
     <h3><a href="/docs/add-your-arm/">Homemade arms</a></h3>

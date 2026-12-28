@@ -42,6 +42,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   steps with it, to see that it works, so **nothing useful has come out of it yet**.
 - Datasets that the plugin records with a simulated arm now have a robot type that ends with `_simulated`.
 - The guides are also on the website, at <https://ropaca.rohitjg.com/docs/>.
+- The website has a page for each robot skill and each built-in arm. It says what fits and why not, how often it worked in simulation, and
+  that all of it is **untested on hardware**. If you choose your arm there, your browser remembers it and nobody else gets to know.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
 - With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
 

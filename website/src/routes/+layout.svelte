@@ -5,6 +5,7 @@
 
   const { children }: { children: Snippet } = $props();
   const path = $derived(page.url.pathname);
+  const parts = [["Skills", "/skills/"], ["Arms", "/arms/"], ["Docs", "/docs/"]];
 </script>
 
 <a class="skip" href="#content">Skip to the content</a>
@@ -12,7 +13,9 @@
   <p class="name"><img src="/icon.svg" width="36" height="36" alt=""> ropaca</p>
   <nav aria-label="Main">
     <a href="/" aria-current={path === "/" ? "page" : undefined}>Home</a>
-    <a href="/docs/" aria-current={path === "/docs/" ? "page" : path.startsWith("/docs/") ? "true" : undefined}>Docs</a>
+    {#each parts as [name, start]}
+      <a href={start} aria-current={path === start ? "page" : path.startsWith(start) ? "true" : undefined}>{name}</a>
+    {/each}
     <a href="https://github.com/rohitjg13/ropaca">GitHub</a>
   </nav>
 </header>

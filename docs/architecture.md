@@ -98,7 +98,7 @@ What it says about the training comes from the examples themselves. See [the gui
 
 `registry/` holds one small file for each version of a robot skill, and `scripts/make_index.py` combines them into one JSON
 file, the index. The files are described in [its README](../registry/README.md). The rules for them are in
-`schemas/registry.py` and `registry.py`, for the commands, the checks on new entries and later the website.
+`schemas/registry.py` and `registry.py`, for the commands, the checks on new entries and the website.
 
 `ropaca pull` works in this order. If any step fails, nothing has changed:
 

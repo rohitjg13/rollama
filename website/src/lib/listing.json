@@ -1,0 +1,557 @@
+{
+ "skills": [
+  {
+   "name": "pick-cube",
+   "version": "0.2.0",
+   "kind": "coded",
+   "description": "Pick up a coloured cube",
+   "tags": [
+    "pick",
+    "beginner"
+   ],
+   "license": "Apache-2.0",
+   "about": "Finds a coloured cube with the front camera, picks it up from above and lifts it.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/pick-cube",
+   "command": "ropaca run pick-cube --sim --object \"red cube\"",
+   "clip": true,
+   "setup": "Put a cube of 2 to 3 cm on the table, 17 to 30 cm in front of the arm.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 5 joints",
+    "A gripper with two fingers, which opens at least 35 mm",
+    "Strength to carry 30 g",
+    "Reach: from 17 to 30 cm away with the hand pointing straight down, from 45 degrees to its right to 45 degrees to its left",
+    "A front camera with 640x480 pixels"
+   ],
+   "options": [
+    {
+     "name": "--object",
+     "help": "What to pick up, such as \"red cube\"",
+     "default": null,
+     "allowed": null
+    },
+    {
+     "name": "--speed",
+     "help": "From 0.1 (slow) to 1 (as fast as the arm may go)",
+     "default": "0.5",
+     "allowed": "at least 0.1, at most 1"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2.963,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 97 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, manufacturer (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "100 of 100 (100%, likely 96-100%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "object red cube",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-27"
+      }
+     ]
+    },
+    {
+     "arm": "koch",
+     "level": "not compatible",
+     "rank": 0,
+     "checks": [
+      {
+       "name": "reach",
+       "ok": false,
+       "text": "can't work straight down beyond 23 cm (needs 30 cm)"
+      },
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 49 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 50 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2.93,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 80 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2000 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "98 of 100 (98%, likely 93-99%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "object red cube",
+       "text": "98 of 100 (98%, likely 93-99%)",
+       "date": "2026-12-27"
+      }
+     ]
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2.963,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 56 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 60 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "100 of 100 (100%, likely 96-100%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "object red cube",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-27"
+      }
+     ]
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2.6115,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 71 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 200 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "200 of 300 (67%, likely 61-72%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "object red cube",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-27"
+      },
+      {
+       "simulated": true,
+       "with": "object green block",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-27"
+      },
+      {
+       "simulated": true,
+       "with": "object blue ball",
+       "text": "0 of 100 (0%, likely 0-4%)",
+       "date": "2026-12-27"
+      }
+     ]
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2.963,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 54 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 100 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "100 of 100 (100%, likely 96-100%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "object red cube",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-27"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wave",
+   "version": "0.1.0",
+   "kind": "coded",
+   "description": "Raise the hand and wave",
+   "tags": [
+    "beginner"
+   ],
+   "license": "Apache-2.0",
+   "about": "Raises the hand, waves it from side to side and goes home. It is the first skill to try on a new arm, because it stays well above the table and touches nothing.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/wave",
+   "command": "ropaca run wave --sim",
+   "clip": false,
+   "setup": "Clear everything away that the arm could hit. It needs room above the table and to both sides.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 3 joints"
+   ],
+   "options": [
+    {
+     "name": "--times",
+     "help": "How often to wave",
+     "default": "3",
+     "allowed": "at least 1, at most 10"
+    },
+    {
+     "name": "--speed",
+     "help": "From 0.1 (slow) to 1 (as fast as the arm may go)",
+     "default": "0.7",
+     "allowed": "at least 0.1, at most 1"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "koch",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    }
+   ]
+  }
+ ],
+ "shared": [],
+ "arms": [
+  {
+   "name": "gen3lite",
+   "title": "Kinova Gen3 lite",
+   "joints": 6,
+   "gripper": "A gripper with two fingers that both move",
+   "opens_mm": 97,
+   "lifts_g": 500,
+   "lifts_source": "manufacturer",
+   "reach_cm": [
+    7,
+    59
+   ],
+   "real": false,
+   "picture": true,
+   "origin": {
+    "kind": "Source",
+    "by": "Kinova's own ROS 2 packages",
+    "name": "kortex_description",
+    "link": "https://github.com/Kinovarobotics/ros2_kortex/tree/b2aa46b29ae8fadd5b293c57e3500925c61eb8e8/kortex_description"
+   }
+  },
+  {
+   "name": "koch",
+   "title": "Koch low-cost arm",
+   "joints": 5,
+   "gripper": "A gripper with one finger that swings towards the other",
+   "opens_mm": 49,
+   "lifts_g": 50,
+   "lifts_source": "estimated",
+   "reach_cm": [
+    7,
+    23
+   ],
+   "real": false,
+   "picture": true,
+   "origin": {
+    "kind": "Original design",
+    "by": "Alexander Koch",
+    "name": "low_cost_robot",
+    "link": "https://github.com/AlexanderKoch-Koch/low_cost_robot"
+   }
+  },
+  {
+   "name": "panda",
+   "title": "Franka Panda",
+   "joints": 7,
+   "gripper": "A gripper with two fingers that both move",
+   "opens_mm": 80,
+   "lifts_g": 2000,
+   "lifts_source": "estimated",
+   "reach_cm": [
+    15,
+    70
+   ],
+   "real": false,
+   "picture": true,
+   "origin": {
+    "kind": "Original design",
+    "by": "Franka Robotics",
+    "name": "franka_ros",
+    "link": "https://github.com/frankarobotics/franka_ros"
+   }
+  },
+  {
+   "name": "rx200",
+   "title": "ReactorX-200",
+   "joints": 5,
+   "gripper": "A gripper with two fingers that both move",
+   "opens_mm": 56,
+   "lifts_g": 60,
+   "lifts_source": "estimated",
+   "reach_cm": [
+    10,
+    44
+   ],
+   "real": false,
+   "picture": true,
+   "origin": {
+    "kind": "Source",
+    "by": "Trossen Robotics' own ROS packages",
+    "name": "interbotix_xsarm_descriptions",
+    "link": "https://github.com/Interbotix/interbotix_ros_manipulators/tree/0bb2b0e6d0e619bff02cf74dbd5af5681dcf80c9/interbotix_ros_xsarms/interbotix_xsarm_descriptions"
+   }
+  },
+  {
+   "name": "so101",
+   "title": "SO-101",
+   "joints": 5,
+   "gripper": "A gripper with one finger that swings towards the other",
+   "opens_mm": 71,
+   "lifts_g": 200,
+   "lifts_source": "estimated",
+   "reach_cm": [
+    9,
+    31
+   ],
+   "real": true,
+   "picture": true,
+   "origin": {
+    "kind": "Original design",
+    "by": "The Robot Studio",
+    "name": "SO-ARM100",
+    "link": "https://github.com/TheRobotStudio/SO-ARM100/tree/aec17bbc256d1a7342d53aaa4950595d4c30b40d"
+   }
+  },
+  {
+   "name": "wx250s",
+   "title": "WidowX 250 S",
+   "joints": 6,
+   "gripper": "A gripper with two fingers that both move",
+   "opens_mm": 54,
+   "lifts_g": 100,
+   "lifts_source": "estimated",
+   "reach_cm": [
+    10,
+    54
+   ],
+   "real": false,
+   "picture": true,
+   "origin": {
+    "kind": "Original design",
+    "by": "Trossen Robotics",
+    "name": "interbotix_ros_manipulators",
+    "link": "https://github.com/Interbotix/interbotix_ros_manipulators"
+   }
+  }
+ ]
+}

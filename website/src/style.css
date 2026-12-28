@@ -44,7 +44,7 @@ main:focus { outline: none; }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; margin-bottom: 1rem; }
 .name { display: flex; align-items: center; gap: .6rem; margin: 0; font-weight: 700; font-size: 1.375rem; }
-.top nav { display: flex; gap: 1.25rem; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0 clamp(.7rem, 3.5vw, 1.25rem); }
 .top nav a { padding: .25rem 0; }
 nav a { text-decoration-color: transparent; }
 nav a:hover, nav a[aria-current] { text-decoration-color: currentColor; }
@@ -89,7 +89,7 @@ button {
   font-weight: 600;
   cursor: pointer;
 }
-button:hover { background: var(--ink); color: var(--mat); }
+button:hover, button[aria-pressed="true"] { background: var(--ink); color: var(--mat); }
 .clip { margin-top: 2.5rem; }
 .clip img { display: block; width: 100%; height: auto; }
 .clip .action { margin: .75rem 0 0; }
@@ -160,4 +160,44 @@ details[open] summary { margin-bottom: .5rem; }
 @media (min-width: 60rem) {
   .guide { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
   .guide nav { position: sticky; top: 2rem; max-height: calc(100vh - 4rem); overflow-y: auto; margin-top: 1.5rem; padding: 0 .5rem 0 0; border: 0; }
+}
+
+/* Robot skills and arms */
+.guides { overflow-wrap: anywhere; }
+.guides .today > li { min-width: 0; }
+.guides .today h2 { margin: .75rem 0 .25rem; }
+.guides .today img { display: block; width: 100%; height: auto; }
+.guides .today p { margin-bottom: .35rem; }
+.guides .clip { max-width: 48rem; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem 1.5rem; margin: 2rem 0 1.5rem; }
+.fields[hidden], .field[hidden], .check[hidden] { display: none; }
+.field { display: grid; gap: .25rem; max-width: 24rem; margin: 0; align-content: start; }
+.fields + p { min-height: 1.75rem; margin-top: 1.5rem; }
+.field label { font-weight: 600; }
+.check { display: flex; align-items: center; gap: .6rem; margin: 0; }
+.check input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--ink); }
+input[type="search"], select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--mat);
+  color: inherit;
+  font: inherit;
+}
+.fit > span { display: block; }
+.fit b, .mine { display: block; width: fit-content; padding: 0 .4rem; background: var(--ink); color: var(--mat); font-weight: 700; }
+.fit b.no { padding: 0; background: none; color: inherit; }
+.fit[hidden], .mine[hidden] { display: none; }
+.tags { font-size: 1rem; }
+.plain { max-width: 60ch; margin: 0 0 1rem; padding-left: 1.25rem; }
+.facts { max-width: 60ch; margin: 1rem 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0 0 1rem; }
+.facts dd > span { display: block; }
+.facts ul { padding: 0; list-style: none; }
+@media (min-width: 40rem) {
+  .facts { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .75rem 2rem; }
+  .facts dd { margin: 0; }
 }

@@ -4,8 +4,10 @@ These rules exist only here. Everything that shows a level, on a screen or on th
 from this file.
 """
 
+import functools
 import math
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -208,33 +210,62 @@ def _feedback(skill: Skill, planner: Planner) -> Check:
     )
 
 
+def picks_up(planner: Planner) -> tuple[float, float] | None:
+    """From and to how far straight ahead the hand can come down to things on the table. No skill
+    needs this, but people want to know it of an arm."""
+    down = Region(shape="table_arc", radius_mm=(0, 1), height_mm=(0, 60), approach="down")
+    works, middle = _can_work(down, planner), round(planner.kinematics.furthest() / 2 / STEP) * STEP
+    if not works(middle, 0):
+        return None
+    near = far = middle
+    while near > STEP and works(near - STEP, 0):
+        near -= STEP
+    while works(far + STEP, 0):
+        far += STEP
+    return near, far
+
+
+def _can_work(region: Region, planner: Planner) -> Callable[[float, float], bool]:
+    """Tells for a distance and an angle whether the arm can move there as a skill would."""
+    low, high = (max(height, planner.lowest) for height in region.height)
+    down = region.approach == "down"
+
+    def works(distance: float, angle: float) -> bool:
+        # Fingers can close towards the arm or across. A skill may take either.
+        turns = (angle, angle + math.pi / 2) if down else (None,)
+        # Rounded, because many skills ask for the same places, and each takes a while.
+        distance = round(float(distance), 6)
+        return any(_fits(planner, distance, float(angle), low, high, turn) for turn in turns)
+
+    return works
+
+
+@functools.lru_cache(1000)
+def _fits(
+    planner: Planner, distance: float, angle: float, low: float, high: float, down: float | None
+) -> bool:
+    """`down` is how far the hand is turned when it has to point down."""
+    x, y = distance * math.cos(angle), distance * math.sin(angle)
+    home = planner.robot.home
+    try:
+        if down is not None:
+            pose = Pose(position=(x, y, low), rotation=frames.pointing_down(down))
+            planner.way_down(pose, high - low, home, gripper=1)
+        else:
+            for height in (low, high):
+                planner.reach(Pose(position=(x, y, height)), home, gripper=1)
+    except Refused:
+        return False
+    return True
+
+
 def _reach(region: Region, planner: Planner) -> Check:
     """Tries the region in steps, with the same movement that a skill would make there."""
     near, far = region.radius
     right, left = region.angle
     middle = (right + left) / 2
-    down = region.approach == "down"
-    verb = "work straight down" if down else "reach"
-
-    def works(distance: float, angle: float) -> bool:
-        # Fingers can close towards the arm or across. A skill may take either.
-        turns = (angle, angle + math.pi / 2) if down else (angle,)
-        return any(fits(distance, angle, turn) for turn in turns)
-
-    def fits(distance: float, angle: float, turn: float) -> bool:
-        x, y = distance * math.cos(angle), distance * math.sin(angle)
-        low, high = (max(height, planner.lowest) for height in region.height)
-        home = planner.robot.home
-        try:
-            if down:
-                pose = Pose(position=(x, y, low), rotation=frames.pointing_down(turn))
-                planner.way_down(pose, high - low, home, gripper=1)
-            else:
-                for height in (low, high):
-                    planner.reach(Pose(position=(x, y, height)), home, gripper=1)
-        except Refused:
-            return False
-        return True
+    verb = "work straight down" if region.approach == "down" else "reach"
+    works = _can_work(region, planner)
 
     ahead = np.arange(max(near, STEP), far + STEP / 2, STEP)
     missing = [distance for distance in ahead if not works(distance, middle)]

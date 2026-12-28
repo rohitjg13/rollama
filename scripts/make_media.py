@@ -2,9 +2,11 @@
 
     uv run --group media scripts/make_media.py docs/assets/hero.gif
     uv run --group media scripts/make_media.py website/static/pick-cube.webp
+    uv run --group media scripts/make_media.py website/static/arms
 
 The first shows the same command on every arm in ARMS, next to each other. The second shows only the
-first of these arms, larger and without the command, and puts a still picture next to the clip.
+first of these arms, larger and without the command, and puts a still picture next to the clip. The
+third makes a picture of every built-in arm. After it, run make_files.py.
 """
 
 import contextlib
@@ -17,10 +19,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from ropaca import library, matcher
+from ropaca import folders, library, matcher
 from ropaca.cli import words
 from ropaca.matcher import Trials
 from ropaca.protocol import ParamValue
+from ropaca.robot import Robot
 from ropaca.runtime import run as runtime
 from ropaca.sim import Simulation
 from ropaca.types import TICK
@@ -87,11 +90,27 @@ def film(arm: str, width: int, height: int = PICTURE, label_size: int = SIZE) ->
     end = max(number for number, _ in take.lines)
     take.lines.append((end, words.ending(ended)))
     take.pictures = take.pictures[: end + ENDING]
-    label = f"Simulated {robot.profile.display_name}"
     for picture in take.pictures:
-        draw = ImageDraw.Draw(picture)
-        draw.text((width - 12, height - 10), label, "#3b4a45", _font(label_size), anchor="rs")
+        _label(picture, robot, label_size)
     return take
+
+
+def portrait(robot: Robot) -> Image.Image:
+    """The arm at its home position, on an empty table."""
+    width, height = WEBSITE
+    simulation = Simulation(robot)
+    simulation.connect()
+    large = Image.fromarray(simulation.picture(2 * width, 2 * height))
+    simulation.disconnect()
+    picture = large.resize(WEBSITE, Image.Resampling.LANCZOS)
+    _label(picture, robot, 30)
+    return picture
+
+
+def _label(picture: Image.Image, robot: Robot, size: int) -> None:
+    place = (picture.width - 12, picture.height - 10)
+    text = f"Simulated {robot.profile.display_name}"
+    ImageDraw.Draw(picture).text(place, text, "#3b4a45", _font(size), anchor="rs")
 
 
 def compose(takes: list[Take]) -> list[Image.Image]:
@@ -171,6 +190,12 @@ def save_for_website(frames: list[Image.Image], file: Path) -> None:
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Say where to write the clip.")
+    if sys.argv[1].endswith("arms"):
+        for profile in sorted(folders.built_in("profiles").glob("*/profile.yaml")):
+            goal = Path(sys.argv[1], f"{profile.parent.name}.webp")
+            goal.parent.mkdir(exist_ok=True)
+            portrait(Robot.load(profile)).save(goal, quality=80, method=6)
+        sys.exit()
     if sys.argv[1].endswith(".webp"):
         save_for_website(film(ARMS[0], *WEBSITE, label_size=30).pictures, Path(sys.argv[1]))
         sys.exit()

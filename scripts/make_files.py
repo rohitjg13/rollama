@@ -1,20 +1,43 @@
 #!/usr/bin/env python3
 """Write the files that are made from others: the JSON Schemas in docs/schemas, which let editors
-check and complete the YAML files, the copy of the guide that belongs to the agent skill, and the
-index of shared skills, which the website publishes."""
+check and complete the YAML files, the copy of the guide that belongs to the agent skill, the index
+of shared skills, which the website publishes, and what the website says about skills and arms."""
 
 import json
 import re
 from pathlib import Path
+from typing import Any
 
-from ropaca import registry
+from ropaca import library, matcher, registry
+from ropaca.cli.real import ONLY_SIMULATED
+from ropaca.kinematics import Kinematics
+from ropaca.matcher import Level, Trials
+from ropaca.robot import Robot
+from ropaca.runtime.planner import Planner
+from ropaca.runtime.run import planner_for
+from ropaca.safety import Obstacles
+from ropaca.schemas import Skill
+from ropaca.schemas.base import major
 from ropaca.schemas.profile import PROFILE
-from ropaca.schemas.registry import ENTRY, INDEX, RESULTS, REVOKED
-from ropaca.schemas.skill import SKILL
+from ropaca.schemas.registry import ENTRY, INDEX, RESULTS, REVOKED, Index, Published
+from ropaca.schemas.skill import SKILL, LearnedSkill, Param
 
 ROOT = Path(__file__).parents[1]
 GUIDE = ROOT / "docs/write-a-skill.md"
 ONLINE = "https://github.com/rohitjg13/ropaca/blob/main/"
+
+# From last to first in a list that is made for one arm. A shared skill, of which we don't know
+# whether it fits, stands between the first two. The website's script gives it a 1.
+RANKS = (Level.NOT_COMPATIBLE, Level.UNRELIABLE, Level.UNTESTED, Level.VERIFIED)
+
+PLANNERS: dict[tuple[Robot, float], Planner] = {}
+
+FINGERS = {
+    "two_finger": "A gripper with two fingers",
+    "parallel": "A gripper with two fingers that both move",
+    "pivot": "A gripper with one finger that swings towards the other",
+}
+FEEDBACK = {"position": "their position", "position_and_load": "their position and load"}
 
 
 def schemas() -> dict[Path, str]:
@@ -52,8 +75,219 @@ def index() -> dict[Path, str]:
     return {ROOT / "registry/index.json": registry.compiled(made)}
 
 
+def website(shared: Index) -> dict[Path, str]:
+    """The website's server has no Python, so the site only shows what is decided here."""
+    results = json.loads((ROOT / "docs/results.json").read_text())
+    robots = {
+        file.parent.name: Robot.load(file) for file in sorted(ROOT.glob("profiles/*/profile.yaml"))
+    }
+    found = {
+        "skills": [
+            built_in(file, robots, results) for file in sorted(ROOT.glob("skills/*/skill.yaml"))
+        ],
+        "shared": [shared_skill(shared, name) for name in sorted({s.name for s in shared.skills})],
+        "arms": [arm(name, robot) for name, robot in robots.items()],
+    }
+    text = json.dumps(found, indent=1, ensure_ascii=False) + "\n"
+    return {ROOT / "website/src/lib/listing.json": text}
+
+
+def built_in(file: Path, robots: dict[str, Robot], results: list[dict[str, Any]]) -> dict[str, Any]:
+    folder, skill = library.read(file)
+    readme = (folder / "README.md").read_text()
+    command = re.search(rf"^ +(ropaca run {skill.name}\b.*)$", readme, re.M)
+    dreams = isinstance(skill, LearnedSkill) and skill.trained_on.simulated
+    return {
+        **_common(skill),
+        "about": _first_words(readme),
+        "source": f"https://github.com/rohitjg13/ropaca/tree/main/skills/{skill.name}",
+        "command": command[1] if command else f"ropaca run {skill.name} --help",
+        "clip": (ROOT / f"website/static/{skill.name}-still.webp").is_file(),
+        "setup": skill.setup.text if skill.setup else None,
+        "warning": ONLY_SIMULATED if dreams else None,
+        "simulated": skill.simulation.supported,
+        "needs": needs(skill),
+        "options": [_option(name, param) for name, param in skill.params.items()],
+        "fits": [fit(skill, name, robot, results) for name, robot in robots.items()],
+    }
+
+
+def fit(skill: Skill, arm: str, robot: Robot, results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Whether the skill suits the arm, and how often it has worked there."""
+    checks = matcher.compare(skill, _known(planner_for(robot, skill)))
+    # What this computer has says nothing about the one of a visitor.
+    checks = [check for check in checks if check.name != "memory"]
+    # As in the README: with the true positions, nobody had to find anything in a picture.
+    mine = [
+        each
+        for each in results
+        if (each["skill"], each["arm_model"]) == (skill.name, robot.profile.model)
+        and not each["true_positions"]
+    ]
+    totals = {}
+    for simulated in (True, False):
+        # Results belong to this version of a skill, and to a major version of a profile.
+        counted = [
+            each
+            for each in mine
+            if each["simulated"] is simulated
+            and each["skill_version"] == skill.version
+            and major(each["profile_version"]) == robot.profile.major_version
+        ]
+        totals[simulated] = Trials(
+            sum(each["worked"] for each in counted), sum(each["trials"] for each in counted)
+        )
+    simulation, real = totals[True], totals[False]
+    level = matcher.level(checks, real)
+    known = real if real.total >= matcher.ENOUGH else simulation
+    return {
+        "arm": arm,
+        "level": level,
+        "rank": round(RANKS.index(level) + (known.likely[0] if known.total else 0), 4),
+        "checks": [{"name": check.name, "ok": check.ok, "text": check.text} for check in checks],
+        "simulation": str(simulation) if simulation.total else None,
+        "real": str(real) if real.total else None,
+        "results": [_result(each, skill) for each in mine],
+    }
+
+
+def needs(skill: Skill) -> list[str]:
+    """What the matcher compares with an arm, in words."""
+    wants = skill.requires
+    found = [f"At least {wants.min_joints} joints"]
+    if isinstance(skill, LearnedSkill):
+        found.append(f"The kind of arm that it learned on: {', '.join(skill.trained_on.arms)}")
+    if wants.gripper:
+        fingers = FINGERS[wants.gripper.type]
+        found.append(f"{fingers}, which opens at least {wants.gripper.min_opening_mm:g} mm")
+    if wants.payload_g:
+        found.append(f"Strength to carry {wants.payload_g:g} g")
+    if region := wants.region:
+        (near, far), (right, left) = region.radius_mm, region.angle_deg
+        way = " with the hand pointing straight down" if region.approach == "down" else ""
+        found.append(
+            f"Reach: from {near / 10:g} to {far / 10:g} cm away{way}, "
+            f"from {_side(right)} to {_side(left)}"
+        )
+    for camera in wants.cameras:
+        found.append(f"A {camera.role} camera with {camera.min_width}x{camera.min_height} pixels")
+    if wants.feedback != "none":
+        found.append(f"Motors that report {FEEDBACK[wants.feedback]}")
+    if wants.compute.gpu != "none":
+        found.append("A GPU" + (", if you have one" if wants.compute.gpu == "helpful" else ""))
+    if "ram_gb" in wants.compute.model_fields_set:
+        found.append(f"A computer with {wants.compute.ram_gb:g} GB of memory")
+    return found
+
+
+def shared_skill(shared: Index, name: str) -> dict[str, Any]:
+    """The index doesn't say what a shared skill needs. If it ever does, `fit` works for it too."""
+
+    def why_not(version: str, withdrawn: str | None) -> str | None:
+        if reason := shared.why_revoked(name, version):
+            return f"Revoked, because it does harm: {reason}"
+        return f"Withdrawn by its author: {withdrawn}" if withdrawn else None
+
+    versions, newest = shared.versions(name), shared.newest(name)
+    shown = newest or versions[0]
+    return {
+        **_common(shown),
+        "author": shown.author,
+        "repository": shown.source,
+        "source": f"{shown.source}/tree/{shown.commit}",
+        "gone": None if newest else why_not(shown.version, shown.withdrawn),
+        "versions": [
+            {"version": each.version, "gone": why_not(each.version, each.withdrawn)}
+            for each in versions
+        ],
+    }
+
+
+def arm(name: str, robot: Robot) -> dict[str, Any]:
+    profile = robot.profile
+    reach = matcher.picks_up(_known(Planner(robot, Kinematics(robot), Obstacles(robot))))
+    return {
+        "name": name,
+        "title": profile.display_name,
+        "joints": len(profile.joints),
+        "gripper": FINGERS[profile.gripper.type],
+        "opens_mm": round(profile.gripper.max_opening_mm),
+        "lifts_g": round(profile.limits.payload_g),
+        "lifts_source": profile.limits.payload_source,
+        "reach_cm": [round(each * 100) for each in reach] if reach else None,
+        "real": profile.controller.backend != "sim",
+        "picture": (ROOT / f"website/static/arms/{name}.webp").is_file(),
+        "origin": origin(name),
+    }
+
+
+def origin(name: str) -> dict[str, str] | None:
+    """Whose design it is, from the list of what we have from others."""
+    text = (ROOT / "THIRD_PARTY.md").read_text()
+    section = next((each for each in text.split("\n## ") if f"](profiles/{name})" in each), "")
+    for kind in ("Original design", "Source"):
+        if found := re.search(rf"^- \*\*{kind}:\*\* (.*?)(?=^- |\Z)", section, re.S | re.M):
+            words = " ".join(found[1].split())
+            if link := re.search(r"\[`?(.*?)`?\]\((https://[^)\s]+)\)", words):
+                by = words[: link.start()].strip().removesuffix(",").removesuffix(", folder")
+                return {"kind": kind, "by": by, "name": link[1], "link": link[2]}
+    return None
+
+
+def _known(planner: Planner) -> Planner:
+    """An equal one from before, if there is one. It remembers where the arm can work, and most
+    skills ask for the same places."""
+    return PLANNERS.setdefault((planner.robot, planner.tilt), planner)
+
+
+def _common(skill: Skill | Published) -> dict[str, Any]:
+    fields = ("name", "version", "kind", "description", "tags", "license")
+    return {field: getattr(skill, field) for field in fields}
+
+
+def _first_words(readme: str) -> str | None:
+    """The paragraph below the title, as plain text."""
+    paragraph = readme.split("\n\n")[1] if "\n\n" in readme else ""
+    if not paragraph[:1].isalpha():
+        return None
+    return " ".join(re.sub(r"\[(.*?)\]\(.*?\)|[`*]", r"\1", paragraph).split())
+
+
+def _option(name: str, param: Param) -> dict[str, Any]:
+    bounds = [
+        f"{words} {limit:g}"
+        for words, limit in (("at least", param.min), ("at most", param.max))
+        if limit is not None
+    ]
+    return {
+        "name": f"--{name.replace('_', '-')}",
+        "help": param.help,
+        "default": None if param.required else str(param.default),
+        "allowed": ", ".join(bounds or param.choices or []) or None,
+    }
+
+
+def _result(result: dict[str, Any], skill: Skill) -> dict[str, Any]:
+    usual = {name: param.default for name, param in skill.params.items()}
+    changed = [f"{k} {v}" for k, v in result["params"].items() if usual.get(k) != v]
+    if result["skill_version"] != skill.version:
+        changed.append(f"version {result['skill_version']}")
+    return {
+        "simulated": result["simulated"],
+        "with": ", ".join(changed),
+        "text": str(Trials(result["worked"], result["trials"])),
+        "date": result["date"],
+    }
+
+
+def _side(angle: float) -> str:
+    if not angle:
+        return "straight ahead"
+    return f"{abs(angle):g} degrees to its {'right' if angle < 0 else 'left'}"
+
+
 def files() -> dict[Path, str]:
-    return {**schemas(), **guide(), **index()}
+    return {**schemas(), **guide(), **index(), **website(registry.combine(ROOT / "registry"))}
 
 
 if __name__ == "__main__":

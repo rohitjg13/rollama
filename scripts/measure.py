@@ -5,7 +5,7 @@
 
 The options are those of `ropaca test`. Without a seed the scenes are new, so nobody can choose
 lucky ones. Repeating uses the recorded seed, and fails if a success rate has dropped by more than
-5 points.
+5 points. After writing down a new result, run make_files.py, because the website shows it too.
 """
 
 import json
