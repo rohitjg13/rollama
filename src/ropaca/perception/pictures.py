@@ -215,3 +215,16 @@ def straighten(points: Array, lens: Lens) -> Array:
         down = p1 * (far + 2 * y * y) + 2 * p2 * x * y
         x, y = (seen[:, 0] - aside) / stretch, (seen[:, 1] - down) / stretch
     return np.column_stack([x, y])
+
+
+def bend(points: Array, lens: Lens) -> Array:
+    """The reverse of `straighten`: which pixels show these places 1 m in front of the lens."""
+    k1, k2, p1, p2, k3 = (*lens.distortion, 0, 0, 0, 0, 0)[:5]
+    x, y = points.T
+    far = x * x + y * y
+    stretch = 1 + far * (k1 + far * (k2 + far * k3))
+    aside = 2 * p1 * x * y + p2 * (far + 2 * x * x)
+    down = p1 * (far + 2 * y * y) + 2 * p2 * x * y
+    bent = np.column_stack([x * stretch + aside, y * stretch + down])
+    pixels: Array = bent * (lens.fx, lens.fy) + (lens.cx, lens.cy)
+    return pixels
