@@ -54,6 +54,12 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ctx.time` tells a robot skill how many seconds it has been running. Without that, it couldn't keep to a beat. The SDK is version 0.1.2 now.
 - The website has a page for each robot skill and each built-in arm. It says what fits and why not, how often it worked in simulation, and
   that all of it is **untested on hardware**. If you choose your arm there, your browser remembers it and nobody else gets to know.
+- New guides: [if something doesn't work](docs/troubleshooting.md), and all fields of [skill.yaml](docs/skill-yaml.md) and
+  [profile.yaml](docs/profile-yaml.md).
+- `ropaca setup` puts settings aside that nobody can read any more, and makes new ones. Before, almost no command worked then.
+- On a Linux computer that can't draw, ropaca says which packages are missing.
+- Forgotten quotes, as in `--object red cube`, are explained, and `-h` works. `ropaca list` shows each line as soon as it is known.
+- `ropaca profile export` no longer copies our SO-101 under your name if you haven't set up an arm.
 - With `within_mm`, the check `lines_drawn` allows less than 5 mm of error.
 - With `some_may_be_missing: true`, the check `object_in_area` can judge a table on which some of the things aren't there from the start.
 - Three new pages: [what helps if something doesn't work](docs/troubleshooting.md), and all fields of [skill.yaml](docs/skill-yaml.md) and

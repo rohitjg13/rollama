@@ -28,9 +28,7 @@ CARE = (
 def examine() -> Iterator[Check]:
     yield Check("program", True, f"{APP_NAME} {__version__}, Python {platform.python_version()}")
     yield _storage(folders.data())
-    if (
-        sys.platform == "linux"
-    ):  # where a computer may well have no screen, and nothing to draw with
+    if sys.platform == "linux":  # which may have no screen, and nothing to draw with
         yield _pictures()
     try:
         config = own.config()
