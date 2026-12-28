@@ -58,6 +58,12 @@ def test_an_arm_goes_from_one_computer_to_another(
     assert "an arm called tin-man already" in said("profile", "import", "./tin-man", code=2)
 
 
+def test_nobody_exports_our_arm_as_their_own_by_accident(here: Path) -> None:
+    text = said("profile", "export", "--author", "Zoë", code=2)
+    assert "No arm is set up on this computer." in text
+    assert list(here.iterdir()) == []
+
+
 def test_an_arm_with_meshes_brings_them_and_its_licenses(here: Path) -> None:
     said("profile", "export", "--arm", "wx250s")
     before = library.arm("wx250s").file.parent

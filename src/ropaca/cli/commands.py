@@ -532,6 +532,12 @@ def validate_profile(arm: str) -> None:
 
 
 def export_profile(arm: str | None, author: str | None) -> None:
+    if arm is None and _config() is None:  # or this would copy ours, with someone else's name on it
+        raise words.stop(
+            f"No arm is set up on this computer. `{APP_NAME} setup` does that, or --arm says which "
+            "one to copy.",
+            words.WRONG_USAGE,
+        )
     robot = _arm(which(arm))
     to = Path(robot.profile.model)
     files = _copy(robot, to, author)
