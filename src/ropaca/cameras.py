@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from ropaca import APP_NAME, frames
+from ropaca import frames, install_with
 from ropaca.own import CameraPlace
 from ropaca.types import Lens, View, now
 
@@ -30,8 +30,7 @@ def opencv() -> Any:
         import cv2
     except ImportError as error:
         raise ImportError(
-            "Cameras need OpenCV, which isn't installed. This adds it: "
-            f'`uv tool install "{APP_NAME}[camera]"`'
+            f"Cameras need OpenCV, which isn't installed. This adds it: `{install_with('camera')}`"
         ) from error
     return cv2
 

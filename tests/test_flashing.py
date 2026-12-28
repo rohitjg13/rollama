@@ -88,6 +88,11 @@ def test_without_the_flash_tool(
     with pytest.raises(typer.Exit):
         flashing.flash("/dev/board", yes=True)
     assert "ropaca[flash]" in capsys.readouterr().err
+    # uv would take the other extra away if nobody told it again.
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: name == "cv2" or None)
+    with pytest.raises(typer.Exit):
+        flashing.flash("/dev/board", yes=True)
+    assert "ropaca[camera,flash]" in capsys.readouterr().err
     assert not desk.commands
 
 

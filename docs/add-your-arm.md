@@ -38,7 +38,7 @@ Go through the [checklist](hardware-checklist-homemade.md) step by step, best be
 servo on its own. In short:
 
 ```bash
-uv tool install "ropaca[flash]"
+uv tool install "ropaca[camera,flash]"
 ropaca flash                 # puts our program on the ESP32
 ropaca setup --arm homemade  # asks for lengths, and lets you turn each joint with the arrow keys
 ropaca control --sim         # shows the arm that came out of it

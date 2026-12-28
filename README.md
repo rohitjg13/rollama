@@ -98,7 +98,7 @@ no programming. Begin with [how to add your arm](docs/add-your-arm.md) and [how 
 together, and go through the [checklist](docs/hardware-checklist-homemade.md) the first time. These are the commands in it:
 
 ```bash
-uv tool install "ropaca[flash]"
+uv tool install "ropaca[camera,flash]"
 ropaca flash                  # puts our program on the board
 ropaca setup --arm homemade   # you turn each joint with the arrow keys, and ropaca draws the arm
 ropaca list                   # what can it do?

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import typer
 
-from ropaca import APP_NAME, firmware
+from ropaca import APP_NAME, firmware, install_with
 from ropaca.cli import keys, words
 from ropaca.cli.wizard import choose_port
 
@@ -32,7 +32,7 @@ def flash(port: str | None, *, yes: bool) -> None:
     if importlib.util.find_spec("esptool") is None:
         raise words.stop(
             "This needs Espressif's flash tool, which isn't installed. This adds it: "
-            f'`uv tool install "{APP_NAME}[flash]"`',
+            f"`{install_with('flash')}`",
             words.HARDWARE,
         )
     port = port or choose_port("board")
