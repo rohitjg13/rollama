@@ -10,6 +10,7 @@ import re
 import shutil
 import stat
 import zipfile
+from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
 from ropaca import folders, library, registry
@@ -45,11 +46,8 @@ def install(entry: Published) -> None:
     new = folder.with_name(f"{folder.name}.new")
     shutil.rmtree(new, ignore_errors=True)  # from when the power went out
     try:
-        for name, content in files.items():
-            file = new / name
-            file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_bytes(content)
-        _is_what_it_says(entry, new / "skill.yaml")
+        write(new, files)
+        is_what_it_says(entry, new / "skill.yaml")
         # Some disks take two names for the same one.
         if library.fingerprint(new, without=()) != entry.sha256:
             raise Unsafe("Its files can't be stored on this disk as they are.")
@@ -74,16 +72,59 @@ def remove(name: str) -> None:
     _tidy()
 
 
+def archived(repository: str, commit: str, most: int) -> dict[str, bytes]:
+    """The files that GitHub has for a commit, with at most this many bytes. Raises OSError or
+    Unsafe."""
+    address = ARCHIVE.format(repository=repository, commit=commit)
+    data, _ = registry.download(address, most + AROUND)
+    return _contents(data, commit, most)
+
+
 def unpacked(data: bytes, entry: Published) -> dict[str, bytes]:
     """The files in an archive from GitHub, by their paths. Raises Unsafe unless they are exactly
     those that the index means."""
+    files = _contents(data, entry.commit, entry.bytes)
+    is_those(files, entry)
+    return files
+
+
+def is_those(files: Mapping[str, bytes], entry: Published) -> None:
+    """Raises Unsafe unless these are the files that the index means."""
+    if sum(map(len, files.values())) != entry.bytes:
+        raise Unsafe("Its size isn't the one in the index.")
+    if library.combined(hashes(files)) != entry.sha256:
+        raise Unsafe("Its files aren't those that the index means. Their hash is another one.")
+
+
+def write(folder: Path, files: Mapping[str, bytes]) -> None:
+    for name, content in files.items():
+        file = folder / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(content)
+
+
+def hashes(files: Mapping[str, bytes]) -> dict[str, str]:
+    return {name: hashlib.sha256(content).hexdigest() for name, content in files.items()}
+
+
+def wrong_name(path: str) -> str | None:
+    """Why nobody may share a file with this path, to go after "a file"."""
+    for part in path.split("/"):
+        if not NAME.fullmatch(part):
+            return "with a name that isn't allowed"
+        if part.lower() in NEVER or PurePosixPath(part.lower()).suffix in HIDES_CODE:
+            return "that could hide a program"
+    return None
+
+
+def _contents(data: bytes, commit: str, most: int) -> dict[str, bytes]:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            if archive.comment.decode("ascii", "replace") != entry.commit:  # Git writes it there
+            if archive.comment.decode("ascii", "replace") != commit:  # Git writes it there
                 raise Unsafe("It isn't from the commit that the index names.")
-            members = _members(archive, entry)
+            members = _members(archive, most)
             # Never more than it says, however much is packed into it.
-            files = {
+            return {
                 name: archive.open(member).read(member.file_size)
                 for name, member in members.items()
             }
@@ -91,20 +132,14 @@ def unpacked(data: bytes, entry: Published) -> dict[str, bytes]:
         raise
     except Exception as error:  # whoever made this archive could choose which one
         raise Unsafe(f"The archive can't be read. {error}") from None
-    if sum(map(len, files.values())) != entry.bytes:
-        raise Unsafe("Its size isn't the one in the index.")
-    hashes = {name: hashlib.sha256(content).hexdigest() for name, content in files.items()}
-    if library.combined(hashes) != entry.sha256:
-        raise Unsafe("Its files aren't those that the index means. Their hash is another one.")
-    return files
 
 
-def _members(archive: zipfile.ZipFile, entry: Published) -> dict[str, zipfile.ZipInfo]:
+def _members(archive: zipfile.ZipFile, most: int) -> dict[str, zipfile.ZipInfo]:
     """What is in it, without unpacking anything."""
     members = archive.infolist()
     if len(members) > MAX_FILES:
         raise Unsafe(f"It has more than {MAX_FILES} files.")
-    if sum(member.file_size for member in members) > entry.bytes:
+    if sum(member.file_size for member in members) > most:
         raise Unsafe("It is larger than the index says.")
     found: dict[str, zipfile.ZipInfo] = {}
     seen: set[str] = set()
@@ -114,11 +149,8 @@ def _members(archive: zipfile.ZipFile, entry: Published) -> dict[str, zipfile.Zi
         whole = member.orig_filename
         top, _, name = whole.removesuffix("/").partition("/")
         tops.add(top)
-        for part in (top, *name.split("/")) if name else (top,):
-            if not NAME.fullmatch(part):
-                raise Unsafe(f"It has a file with a name that isn't allowed: {whole!a}.")
-            if part.lower() in NEVER or PurePosixPath(part.lower()).suffix in HIDES_CODE:
-                raise Unsafe(f"It has a file that could hide a program: {whole!a}.")
+        if why := wrong_name(whole.removesuffix("/")):
+            raise Unsafe(f"It has a file {why}: {whole!a}.")
         if stat.S_IFMT(member.external_attr >> 16) not in (0, stat.S_IFREG, stat.S_IFDIR):
             raise Unsafe(f"It has a link, or something else that isn't a file: {whole!a}.")
         if whole.endswith("/"):
@@ -134,7 +166,7 @@ def _members(archive: zipfile.ZipFile, entry: Published) -> dict[str, zipfile.Zi
     return found
 
 
-def _is_what_it_says(entry: Published, file: Path) -> None:
+def is_what_it_says(entry: Published, file: Path) -> None:
     """People agreed to what the index says about it."""
     _, skill = library.read(file)
     said = (entry.name.partition("/")[2], entry.version, entry.kind, entry.description)

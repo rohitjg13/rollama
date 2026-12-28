@@ -3,7 +3,7 @@ schema_version: 1
 name: hello
 version: 0.1.0
 description: "Nod, and go home"
-license: Apache-2.0   # what other people may do with it, if you ever share it
+license: Apache-2.0   # what other people may do with it, if you ever share it. The text is in LICENSE
 kind: coded
 sdk: ">=0.1.1,<0.2"
 
