@@ -1,6 +1,8 @@
 """How ropaca talks in the terminal."""
 
 import os
+import shutil
+import textwrap
 
 import typer
 
@@ -43,6 +45,16 @@ def stop(why: str, code: int) -> typer.Exit:
 def not_there(error: NotFound | FileError) -> typer.Exit:
     """The same for a skill or an arm that can't be used."""
     return stop(str(error), NETWORK if isinstance(error, Revoked) else WRONG_USAGE)
+
+
+def theirs(start: str, text: str) -> str:
+    """What a stranger says, after what `start` says about it. All of it stays in a column of its
+    own, so that none of it looks like something that ropaca says."""
+    width = shutil.get_terminal_size().columns
+    if not text.isascii():
+        width //= 2  # some letters are twice as wide as others
+    width, text = max(width, len(start) + 20), " ".join(text.split())
+    return textwrap.fill(text, width, initial_indent=start, subsequent_indent=" " * len(start))
 
 
 def paint(text: str, colour: str) -> str:

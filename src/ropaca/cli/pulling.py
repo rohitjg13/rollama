@@ -71,7 +71,7 @@ def search(wanted: list[str], arm: str | None = None, *, json: bool) -> None:
         state = f"{state}, installed" if row["name"] in here else state
         state = f"{state}, needs a newer {APP_NAME}" if row["too_new"] else state
         state = f"{state}, {row['level']}" if row["level"] else state
-        typer.echo(f"  {row['name']:<{width}}  {row['description']} ({state})")
+        typer.echo(words.theirs(f"  {row['name']:<{width}}  ", f"{row['description']} ({state})"))
     if not all(row["built_in"] for row in found):
         typer.echo(
             f"\nThose with an author's name are programs by people we don't know. {NO_RESULTS}\n"
@@ -218,13 +218,13 @@ def _about(index: Index, new: Published, before: Published | None) -> str:
         f"  Skill     {new.name} {new.version}"
         + (f", instead of {before.version}" if before else ""),
         f"  Made by   {new.author} on GitHub, account number {new.publisher_id}",
-        f'  They say  "{new.summary.description}"',
+        words.theirs("  They say  ", f'"{new.summary.description}"'),
         f"  Code      {new.source}/tree/{new.commit}",
     ]
     if before:
         lines.append(f"  Changes   {new.source}/compare/{before.commit}...{new.commit}")
     lines += [
-        f"  License   {new.summary.license}",
+        words.theirs("  License   ", new.summary.license),
         f"  Size      {size}",
         "",
         RISK,

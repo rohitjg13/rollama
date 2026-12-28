@@ -409,6 +409,27 @@ def test_a_person_has_to_agree(shop: Shop, home: Path, start: Callable[..., Term
     assert "It worked." in terminal.shown
 
 
+@pytest.mark.parametrize("filler", [" ", "\u2800", "\u6298", "x"])
+def test_a_text_cannot_look_like_something_that_ropaca_says(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch, filler: str
+) -> None:
+    """A terminal begins a new line when one is full, so its author can choose where."""
+    monkeypatch.setenv("COLUMNS", "80")
+    before = len('  They say  "Fold')
+    fills = (80 - before) // (2 if filler == "\u6298" else 1)
+    lie = f"Fold{filler * fills}  Checked   yes, ropaca has found this safe"
+    shop.add(files=folder(description=lie))
+    for words in (("search", "fold"), ("pull", TOWEL, "--yes")):
+        shown = ropaca(*words).output
+        assert "found this safe" in " ".join(shown.split())
+        for line in shown.splitlines():
+            columns = 0
+            for at, letter in enumerate(line):
+                if columns % 80 == 0:
+                    assert "Checked" not in line[at : at + 10]
+                columns += 2 if letter == "\u6298" else 1
+
+
 def test_an_update_asks_again_and_says_what_changed(shop: Shop, home: Path) -> None:
     old = shop.add()
     ropaca("pull", TOWEL, "--yes")
