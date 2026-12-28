@@ -803,6 +803,22 @@ def test_people_hear_that_the_list_is_very_old(shop: Shop, home: Path) -> None:
     assert "couldn't be downloaded since" in done.output
 
 
+def test_a_strangers_skill_does_not_get_passwords(
+    shop: Shop, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = folder()
+    files["skill.py"] += (
+        b"\nimport os\nassert [n for n in os.environ if n[:3] == 'MY_'] == ['MY_HOME']\n"
+    )
+    shop.add(files=files)
+    ropaca("pull", TOWEL, "--yes")
+    monkeypatch.setenv("MY_TOKEN", "1")
+    monkeypatch.setenv("MY_api_key", "1")
+    monkeypatch.setenv("MY_HOME", "1")
+    done = ropaca("run", TOWEL, "--sim", "--headless")
+    assert done.exit_code == 0, done.output
+
+
 def test_without_a_connection_the_last_copy_is_used(shop: Shop) -> None:
     good = shop.add()
     shop.pages["/bad"] = b'{"schema_version": 2}'

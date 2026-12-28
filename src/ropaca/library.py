@@ -63,7 +63,7 @@ def skill(name: str) -> tuple[Path, Skill]:
     if is_shared(name):
         return _installed(name)
     file = _find("skills", "skill", name, "skill.yaml")
-    if file.is_relative_to(_all_files().resolve()):  # nobody would hear that it was revoked
+    if is_by_others(file):  # nobody would hear that it was revoked
         raise NotFound(
             f"This is the folder of an installed skill. Use its name, as in `{APP_NAME} list`."
         )
@@ -142,6 +142,11 @@ def _damaged(name: str) -> str:
         f"The files of {name} aren't those that were installed. `{APP_NAME} pull {name}` gets them "
         f"again. To change a skill, make a copy: `{APP_NAME} skill new my-skill --from ...`."
     )
+
+
+def is_by_others(folder: Path) -> bool:
+    """Whether these are the files of an installed skill."""
+    return folder.resolve().is_relative_to(_all_files().resolve())
 
 
 def _all_files() -> Path:

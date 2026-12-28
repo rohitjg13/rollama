@@ -90,6 +90,9 @@ written to do harm could send commands to an arm by itself, past every check on 
 skills from people you trust. That is also what `ropaca pull` asks you. It checks that you get the files that are in the
 list, but nobody has checked what they do.
 
+Installed robot skills by others don't get environment variables with a name like `TOKEN`, `KEY`, `SECRET` or `PASSWORD`. That
+only prevents accidents. They can still read your files.
+
 ## Report a harmful robot skill
 
 If a shared robot skill does harm, such as reading your files, or moving an arm so that it could hurt someone:

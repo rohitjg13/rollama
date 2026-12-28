@@ -20,11 +20,15 @@ from numpy.typing import NDArray
 from pydantic import ValidationError
 
 import ropaca
-from ropaca import APP_NAME, protocol
+from ropaca import APP_NAME, library, protocol
 from ropaca.protocol import Refused
 
 # How often to look up from waiting for the skill, to see whether someone pressed stop.
 LOOK_UP = 0.02
+
+# Names of environment variables that a stranger's program has no use for. This only prevents
+# accidents: the skill can still read the same files as the user.
+SECRET = re.compile("TOKEN|SECRET|PASSW|CREDENTIAL|KEY", re.IGNORECASE)
 
 type Handler = Callable[[protocol.Request[Any]], Any]
 type AnyEnding = (
@@ -60,7 +64,9 @@ class Worker:
         # smaller at the wrong moment would end this whole process.
         self._picture = self._images.open("wb")
         self.output = Path(self._folder.name, "output.txt")
-        env = None if python == sys.executable else self._lend_ropaca()
+        env = dict(os.environ) if python == sys.executable else self._lend_ropaca()
+        if library.is_by_others(self._skill):
+            env = {name: value for name, value in env.items() if not SECRET.search(name)}
         with self.output.open("wb") as output:
             self._process = subprocess.Popen(  # noqa: S603 - running the skill is the point
                 [python, "-m", "ropaca.worker", str(self._skill), str(self._images)],
