@@ -149,7 +149,7 @@ far from its answer to the real picture does it send the hand within the next se
 ## The network at work
 
 This is the network after 10,000 steps of training. The version after 30,000 got 17 of 40 in the usual place, and this one 12. In the same scenes that can't be told apart (p = 0.4), so we kept the one that also gave the
-answers above. 40 scenes for each case, seeds from 2,000,000, and the camera moved in a direction that is random for each scene. 760 runs, all simulated.
+answers above. 40 scenes for each case, seeds from 2,000,000, and the camera moved in a direction that is random for each scene. 760 runs, all simulated. They are in [runs.jsonl](runs.jsonl), and `try_moved.py show` makes the table.
 
 The two cases with 5 degrees weren't in the plan. They were added when the first pictures had shown how much a turn matters, before any run of the network.
 

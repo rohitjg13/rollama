@@ -1,0 +1,760 @@
+{"seed": 2000000, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 4.260263238669174, "height": 3.271647417737309}
+{"seed": 2000000, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 2.7096427789387176, "height": 3.3021302263964745}
+{"seed": 2000000, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 17.036881260059047, "height": 3.1187275884445147}
+{"seed": 2000000, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 14.588607431243423, "height": 3.0062074107698993}
+{"seed": 2000000, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 26.991213067454485, "height": 2.57530726426559}
+{"seed": 2000000, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.347126343872276, "height": 3.0911229051331826}
+{"seed": 2000000, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.001732434454187, "height": 1.1233607236753274}
+{"seed": 2000000, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 35.988395573188456, "height": 3.779509688343163}
+{"seed": 2000000, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 67.63534813683457, "height": 3.6632257023795023}
+{"seed": 2000000, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 39.911511402884706, "height": 3.3918582346471817}
+{"seed": 2000000, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 78.0663699542154, "height": 2.921929255170154}
+{"seed": 2000000, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 1.7687612911645962, "height": 3.2445627094800544}
+{"seed": 2000000, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 66.52921117641137, "height": 2.583298315659881}
+{"seed": 2000000, "case": [10, 5], "how": "corrected", "worked": true, "code": null, "beside": 11.907921698310636, "height": 3.3108504252861657}
+{"seed": 2000001, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 43.56445281925134, "height": 1.7300677436516672}
+{"seed": 2000001, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 39.644406350427985, "height": 2.2728741590758466}
+{"seed": 2000001, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 50.78117366998677, "height": 12.230579064497697}
+{"seed": 2000001, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.9757504612186, "height": 2.4696648899073566}
+{"seed": 2000001, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 51.614502338541236, "height": 3.164602553589779}
+{"seed": 2000001, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 42.2652859831552, "height": 2.4890016141974325}
+{"seed": 2000001, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 78.0755729386368, "height": 2.339614700386503}
+{"seed": 2000001, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 51.45220885216338, "height": 2.6541594303676943}
+{"seed": 2000001, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 47.04586552080713, "height": 2.8802177272284144}
+{"seed": 2000001, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 57.371771948535304, "height": 2.9768335691923293}
+{"seed": 2000001, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 31.342460650657927, "height": 17.845334928775337}
+{"seed": 2000001, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 40.10167587989425, "height": 2.262781970993566}
+{"seed": 2000001, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 49.89479249219123, "height": 1.9662979828722615}
+{"seed": 2000001, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 48.06737914828857, "height": 1.8097900137479428}
+{"seed": 2000002, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 12.244682787181652, "height": 3.0566121114132643}
+{"seed": 2000002, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.97582900167071, "height": 2.81279860851018}
+{"seed": 2000002, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 11.071947521828168, "height": 3.8058699339605035}
+{"seed": 2000002, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.28077662984524, "height": 3.272061536334582}
+{"seed": 2000002, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 19.408458741187253, "height": 5.75486114253569}
+{"seed": 2000002, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 8.942973503343637, "height": 2.9121633081824987}
+{"seed": 2000002, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 91.31366344242473, "height": 4.712596159398245}
+{"seed": 2000002, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.65080246292787, "height": 4.219395065466705}
+{"seed": 2000002, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 139.47618555414724, "height": 3.0314906389432847}
+{"seed": 2000002, "case": [30, 0], "how": "corrected", "worked": true, "code": null, "beside": 8.294365089982191, "height": 3.6702098962254115}
+{"seed": 2000002, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 143.8294534960366, "height": 3.915576413241692}
+{"seed": 2000002, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 15.641064265149732, "height": 2.8645761431179224}
+{"seed": 2000002, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 184.0257871522391, "height": 3.3647805254542433}
+{"seed": 2000002, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.388274524916774, "height": 2.8736548425775355}
+{"seed": 2000003, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 44.693457446114344, "height": 2.3719348553729778}
+{"seed": 2000003, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.756742817634375, "height": 3.080058185485769}
+{"seed": 2000003, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 36.79091360400348, "height": 1.8805366280518847}
+{"seed": 2000003, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 40.89701056257052, "height": 3.3260608190363863}
+{"seed": 2000003, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 35.74116286127524, "height": 2.212049061586096}
+{"seed": 2000003, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 41.24024037741426, "height": 3.406064803461811}
+{"seed": 2000003, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 33.127170711346594, "height": 14.570959376827622}
+{"seed": 2000003, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 37.274377068809834, "height": 2.938512168157013}
+{"seed": 2000003, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 31.66473282844532, "height": 2.3707396417939655}
+{"seed": 2000003, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 35.82904764550851, "height": 3.0258668082427502}
+{"seed": 2000003, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 33.05185037628799, "height": 6.25666749765922}
+{"seed": 2000003, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.100856693959884, "height": 3.02177862689188}
+{"seed": 2000003, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 44.02701656183036, "height": 4.711377302124475}
+{"seed": 2000003, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 42.50198984232386, "height": 3.3618510092032485}
+{"seed": 2000004, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 4.322967125291426, "height": 3.1932936936508725}
+{"seed": 2000004, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 9.11258564894786, "height": 4.4362563685560685}
+{"seed": 2000004, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 11.408315215977872, "height": 3.682387598385287}
+{"seed": 2000004, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 20.176501467404986, "height": 2.6819343671693328}
+{"seed": 2000004, "case": [10, 0], "how": "as it is", "worked": true, "code": null, "beside": 15.315519252631875, "height": 2.897779200550593}
+{"seed": 2000004, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.796503090819144, "height": 3.1255063744754703}
+{"seed": 2000004, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 35.205210439660554, "height": 1.1749320874734237}
+{"seed": 2000004, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 40.389134437887606, "height": 1.674984430424821}
+{"seed": 2000004, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 27.260332919022332, "height": -0.9030723488876362}
+{"seed": 2000004, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 54.466189509154425, "height": 3.4900218092401647}
+{"seed": 2000004, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 49.34950129275673, "height": 3.3329734967226425}
+{"seed": 2000004, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 4.684990013236286, "height": 3.132956723849157}
+{"seed": 2000004, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 51.249039792207526, "height": 3.695712172239489}
+{"seed": 2000004, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.93838741737719, "height": 3.978623445206851}
+{"seed": 2000005, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 9.612482798664312, "height": 2.940762681481966}
+{"seed": 2000005, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.968214591182305, "height": 2.9716032532196586}
+{"seed": 2000005, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 15.7886811949773, "height": 4.168405851086112}
+{"seed": 2000005, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.184341611225207, "height": 3.182627303831411}
+{"seed": 2000005, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 24.787532470647825, "height": 6.953257033401697}
+{"seed": 2000005, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 8.639084661217991, "height": 4.115189251589553}
+{"seed": 2000005, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 92.3657641391667, "height": 4.653460643482154}
+{"seed": 2000005, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.938632233678556, "height": 4.781198073287688}
+{"seed": 2000005, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 133.81300256373197, "height": 2.9165837992711294}
+{"seed": 2000005, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.809845558788961, "height": 4.736432030838645}
+{"seed": 2000005, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 33.202963088468294, "height": 2.8741283505239803}
+{"seed": 2000005, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.321935703205938, "height": 2.9790532582769016}
+{"seed": 2000005, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 38.2830786497006, "height": 2.8571662414357815}
+{"seed": 2000005, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 8.879194613900358, "height": 4.116311458953174}
+{"seed": 2000006, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 9.116610745772512, "height": 4.363570661008678}
+{"seed": 2000006, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.746167445465169, "height": 4.308336874797455}
+{"seed": 2000006, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 11.533791406888932, "height": 3.0717160915411426}
+{"seed": 2000006, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.92200974436535, "height": 2.9452061060183308}
+{"seed": 2000006, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 12.726714996837464, "height": 2.463589718601972}
+{"seed": 2000006, "case": [10, 0], "how": "corrected", "worked": true, "code": null, "beside": 10.295884281774349, "height": 3.0473724249405847}
+{"seed": 2000006, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 45.35757242326428, "height": 3.321966176834606}
+{"seed": 2000006, "case": [20, 0], "how": "corrected", "worked": true, "code": null, "beside": 10.612494648469575, "height": 3.027550332621608}
+{"seed": 2000006, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 63.49938016207192, "height": 3.4881560413770085}
+{"seed": 2000006, "case": [30, 0], "how": "corrected", "worked": true, "code": null, "beside": 20.928882176750616, "height": 3.3175771941087713}
+{"seed": 2000006, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 52.368308729079864, "height": 3.177009989407384}
+{"seed": 2000006, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 8.552346327067857, "height": 4.071133854826971}
+{"seed": 2000006, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 48.179459222436, "height": 3.090768245773515}
+{"seed": 2000006, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.759378627200796, "height": 3.456244656719944}
+{"seed": 2000007, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 12.730529432588819, "height": 4.3298087674252255}
+{"seed": 2000007, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 2.512168777560402, "height": 4.035062857305925}
+{"seed": 2000007, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 16.039948079646205, "height": 4.464110233736456}
+{"seed": 2000007, "case": [5, 0], "how": "corrected", "worked": true, "code": null, "beside": 2.1832384271455685, "height": 3.99584563410583}
+{"seed": 2000007, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 34.061838421351275, "height": 4.502782793607436}
+{"seed": 2000007, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 5.566219938376066, "height": 3.9568846838686986}
+{"seed": 2000007, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 52.33107228919372, "height": 22.36229448973245}
+{"seed": 2000007, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.247673579885046, "height": 47.72790325031144}
+{"seed": 2000007, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 66.03110895405406, "height": 9.731559537812965}
+{"seed": 2000007, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.219776364274754, "height": 25.810002803241993}
+{"seed": 2000007, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 38.71277131884947, "height": 4.392205071732484}
+{"seed": 2000007, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 3.739290359879335, "height": 3.9734234856823765}
+{"seed": 2000007, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 15.633405195366327, "height": 2.8395238213089833}
+{"seed": 2000007, "case": [10, 5], "how": "corrected", "worked": true, "code": null, "beside": 3.803051346436867, "height": 3.886836465749194}
+{"seed": 2000008, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 20.190926944166318, "height": 3.4457349269048803}
+{"seed": 2000008, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.668260205100655, "height": 4.095895601746}
+{"seed": 2000008, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 12.94466662851013, "height": 3.022186020491274}
+{"seed": 2000008, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 27.188023878345835, "height": 4.994782362140161}
+{"seed": 2000008, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 22.19797059634056, "height": 4.00121389966625}
+{"seed": 2000008, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.55893889414673, "height": 3.2003205549221074}
+{"seed": 2000008, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 22.35397571590478, "height": 3.59713042473238}
+{"seed": 2000008, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 26.93234160924105, "height": 1.3531479443808663}
+{"seed": 2000008, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 18.080438702722446, "height": 3.308561765785681}
+{"seed": 2000008, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.56563618568956, "height": 4.055363654933414}
+{"seed": 2000008, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 43.39124764229275, "height": 10.660441257439887}
+{"seed": 2000008, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 18.61485671485312, "height": 3.8642481706582528}
+{"seed": 2000008, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 53.48075928116384, "height": 3.7391063528199227}
+{"seed": 2000008, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.867133397197783, "height": 3.19670027321373}
+{"seed": 2000009, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 18.51522364355966, "height": 4.635072842256357}
+{"seed": 2000009, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 20.170717703197305, "height": 4.052881058575953}
+{"seed": 2000009, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 36.20688008576072, "height": 3.3698511365488653}
+{"seed": 2000009, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 29.969555099699605, "height": 2.829700888086998}
+{"seed": 2000009, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 52.18345697048649, "height": 3.4288303056124483}
+{"seed": 2000009, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 38.99988188869231, "height": 2.7904173462033754}
+{"seed": 2000009, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 58.85524225615097, "height": 2.975912131018314}
+{"seed": 2000009, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 63.36632227253355, "height": 2.948530562271986}
+{"seed": 2000009, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 33.07021270002814, "height": 3.019027563667038}
+{"seed": 2000009, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 73.76823068606794, "height": 2.913022297853787}
+{"seed": 2000009, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 74.75764647476481, "height": 4.32438673590105}
+{"seed": 2000009, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.06834802887798, "height": 4.251445964722116}
+{"seed": 2000009, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 79.6190827852172, "height": 4.6586576758117575}
+{"seed": 2000009, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 30.253268900092266, "height": 2.882536999946347}
+{"seed": 2000010, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 20.789067987686785, "height": 3.062253519892817}
+{"seed": 2000010, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 20.588417631539855, "height": 3.4192300351147695}
+{"seed": 2000010, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 10.466753991958921, "height": 3.5593571077820525}
+{"seed": 2000010, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.96094163751797, "height": 3.847499660840133}
+{"seed": 2000010, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 24.315503094830085, "height": 3.465420562304735}
+{"seed": 2000010, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.967600430654084, "height": 3.2636993674282118}
+{"seed": 2000010, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 61.33803449487177, "height": 3.5512336444211337}
+{"seed": 2000010, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 30.611087921972263, "height": 3.211418646077706}
+{"seed": 2000010, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 78.66922470536969, "height": 3.2371337985253303}
+{"seed": 2000010, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 27.602841790376, "height": 3.0941835195372427}
+{"seed": 2000010, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 113.29125252330388, "height": 4.607956155287052}
+{"seed": 2000010, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 20.250794734953022, "height": 3.348363844176798}
+{"seed": 2000010, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 102.26806279175317, "height": 3.290603615627666}
+{"seed": 2000010, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 24.884610525058726, "height": 3.1653456508134497}
+{"seed": 2000011, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.763324245836742, "height": 2.7963171649658527}
+{"seed": 2000011, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 4.506515636859126, "height": 2.859358714058224}
+{"seed": 2000011, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 9.1417448086723, "height": 2.842444176161947}
+{"seed": 2000011, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 4.172072946092594, "height": 3.003384555451488}
+{"seed": 2000011, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 4.53440561869914, "height": 2.8112234015228417}
+{"seed": 2000011, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 5.120981065495773, "height": 2.735514455092823}
+{"seed": 2000011, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 39.54376243672449, "height": 4.498589225068691}
+{"seed": 2000011, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.204194241129716, "height": 2.7117848624718786}
+{"seed": 2000011, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 88.07009714537303, "height": 2.9236114642279105}
+{"seed": 2000011, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 37.45000099039879, "height": 3.09119387921194}
+{"seed": 2000011, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 46.9070877744319, "height": 2.9510988045066346}
+{"seed": 2000011, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 4.718949844903039, "height": 2.8388356158561425}
+{"seed": 2000011, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 66.21384231744129, "height": 3.2599728196497066}
+{"seed": 2000011, "case": [10, 5], "how": "corrected", "worked": true, "code": null, "beside": 8.70489835444764, "height": 3.46863439239584}
+{"seed": 2000012, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 13.253077574945223, "height": 2.9388550973747156}
+{"seed": 2000012, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.617747947490688, "height": 2.8965447362769385}
+{"seed": 2000012, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 7.756572829955329, "height": 4.83022176301359}
+{"seed": 2000012, "case": [5, 0], "how": "corrected", "worked": true, "code": null, "beside": 4.836691243849807, "height": 2.8778965864348813}
+{"seed": 2000012, "case": [10, 0], "how": "as it is", "worked": true, "code": null, "beside": 16.562711984583455, "height": 2.8008697759765626}
+{"seed": 2000012, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 5.184075332595693, "height": 2.5372598661412478}
+{"seed": 2000012, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 47.76418885032865, "height": 4.290377367373628}
+{"seed": 2000012, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 29.337356729594404, "height": 4.914816164898338}
+{"seed": 2000012, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 93.37549400955702, "height": 3.171590392215998}
+{"seed": 2000012, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 42.656913217155385, "height": 3.185813634029757}
+{"seed": 2000012, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 37.86674410730876, "height": 2.859888743820544}
+{"seed": 2000012, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 9.690759588236523, "height": 2.7944153836614594}
+{"seed": 2000012, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 43.16203222391906, "height": 2.9249554648074976}
+{"seed": 2000012, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 2.03047468338947, "height": 2.80640078324376}
+{"seed": 2000013, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 5.047337662583127, "height": 2.912050275608397}
+{"seed": 2000013, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 2.1904021049780527, "height": 3.1891492393138265}
+{"seed": 2000013, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 14.440337572861557, "height": 3.0379275015050466}
+{"seed": 2000013, "case": [5, 0], "how": "corrected", "worked": true, "code": null, "beside": 5.272341063831124, "height": 2.48037757606169}
+{"seed": 2000013, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 23.85848442661988, "height": 2.7308024436439537}
+{"seed": 2000013, "case": [10, 0], "how": "corrected", "worked": true, "code": null, "beside": 9.645963704184068, "height": 2.8896791312515506}
+{"seed": 2000013, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 22.41382762646839, "height": 3.7488636549955827}
+{"seed": 2000013, "case": [20, 0], "how": "corrected", "worked": true, "code": null, "beside": 4.137623224359799, "height": 2.6143792286900696}
+{"seed": 2000013, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 44.42571873634651, "height": 2.59907612458054}
+{"seed": 2000013, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 48.139259531252044, "height": 3.267308825322493}
+{"seed": 2000013, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 84.52806520278102, "height": 3.218602926416759}
+{"seed": 2000013, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 2.069951255792214, "height": 3.173860521766457}
+{"seed": 2000013, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 73.2421476457255, "height": 1.440925161837155}
+{"seed": 2000013, "case": [10, 5], "how": "corrected", "worked": true, "code": null, "beside": 10.742477622056047, "height": 2.579853741058546}
+{"seed": 2000014, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 3.77918059581904, "height": 4.289188929186612}
+{"seed": 2000014, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 12.18040257229409, "height": 3.0022769697433485}
+{"seed": 2000014, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 7.179249715632753, "height": 2.6184788528315948}
+{"seed": 2000014, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.42966493190435, "height": 3.144510759368191}
+{"seed": 2000014, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 18.511459524312034, "height": 2.919085099360103}
+{"seed": 2000014, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.69625908576123, "height": 0.9615793634927426}
+{"seed": 2000014, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 44.85209153733879, "height": 1.5147839966614964}
+{"seed": 2000014, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 46.84242160380978, "height": 3.132773304132369}
+{"seed": 2000014, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 50.679892720566436, "height": 2.8025828909594126}
+{"seed": 2000014, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.26522737762933, "height": 0.8751885952916401}
+{"seed": 2000014, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 56.69299808978156, "height": 3.9231394548902183}
+{"seed": 2000014, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 7.25526793434305, "height": 3.5404871280448473}
+{"seed": 2000014, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 54.765722919877014, "height": 3.6310860145737425}
+{"seed": 2000014, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.08064027770091, "height": 2.931402244068313}
+{"seed": 2000015, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 9.12372615674164, "height": 3.6058354655704066}
+{"seed": 2000015, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.159983657379353, "height": 3.682764116070487}
+{"seed": 2000015, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 5.484245048972459, "height": 3.1116009784531773}
+{"seed": 2000015, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 12.984816251852688, "height": 0.02569927453080999}
+{"seed": 2000015, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 0.6201978703134408, "height": 3.1789998969459354}
+{"seed": 2000015, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 20.908415855821183, "height": 3.6610280485639533}
+{"seed": 2000015, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 10.547623443466943, "height": 3.355143276731883}
+{"seed": 2000015, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.048068951345662, "height": 18.632135688847217}
+{"seed": 2000015, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 31.388694895945555, "height": 3.1380624383988796}
+{"seed": 2000015, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.093393229813795, "height": 20.862617107662377}
+{"seed": 2000015, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 65.39146022035739, "height": 3.4726375765113664}
+{"seed": 2000015, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 20.88274691076307, "height": 3.7673889710907553}
+{"seed": 2000015, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 71.6827088083252, "height": 2.8210411915311533}
+{"seed": 2000015, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 19.01759167188473, "height": 5.497097405055069}
+{"seed": 2000016, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 27.135926193322632, "height": 3.2178208149191025}
+{"seed": 2000016, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 20.89321934326885, "height": 4.0870321995098}
+{"seed": 2000016, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 17.526008975553736, "height": 3.0233484842462186}
+{"seed": 2000016, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 26.513875759509546, "height": 3.862329010290902}
+{"seed": 2000016, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 23.527473208220805, "height": 2.6851923496361456}
+{"seed": 2000016, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 28.730648742758742, "height": 3.150141829360238}
+{"seed": 2000016, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 53.28931555876092, "height": 0.7850517329512832}
+{"seed": 2000016, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 39.866671299295206, "height": 2.912432947762102}
+{"seed": 2000016, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 37.91587482052597, "height": 2.7679799198780657}
+{"seed": 2000016, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 49.99377199636526, "height": 2.265790025945596}
+{"seed": 2000016, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 64.99374512692928, "height": 4.1803394302409655}
+{"seed": 2000016, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 25.45461901476768, "height": 3.942371401541889}
+{"seed": 2000016, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 63.92144737850991, "height": 4.426613940406918}
+{"seed": 2000016, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 26.138566308272082, "height": 3.040161793079516}
+{"seed": 2000017, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 34.0946307035942, "height": 4.229435853966359}
+{"seed": 2000017, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.750261789964075, "height": 4.286476153907533}
+{"seed": 2000017, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 29.374021129789206, "height": 4.512057341350715}
+{"seed": 2000017, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 32.3644669132842, "height": 5.002583725915737}
+{"seed": 2000017, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 30.314147173661446, "height": 4.603183945732868}
+{"seed": 2000017, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 24.364216593217648, "height": 4.278273958211001}
+{"seed": 2000017, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 21.978706293059663, "height": 3.7453790207046116}
+{"seed": 2000017, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 33.63444803080944, "height": 4.163867960448656}
+{"seed": 2000017, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 28.314067969886818, "height": 5.938092311444154}
+{"seed": 2000017, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.89479103920511, "height": 4.429550494227657}
+{"seed": 2000017, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 38.34553082070025, "height": 3.6502133787595366}
+{"seed": 2000017, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.68742300677734, "height": 3.994378486807018}
+{"seed": 2000017, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 31.484919870619944, "height": 2.7497340208140155}
+{"seed": 2000017, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 23.794328263060578, "height": 3.97727577954405}
+{"seed": 2000018, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.275095604758377, "height": 3.0456383852110425}
+{"seed": 2000018, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 8.804694242452339, "height": 3.1907868894598317}
+{"seed": 2000018, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 2.2650795391506953, "height": 3.5297249095640066}
+{"seed": 2000018, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 11.874031687240139, "height": 3.206033953131623}
+{"seed": 2000018, "case": [10, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.06922301896255, "height": 2.94120819945522}
+{"seed": 2000018, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 19.896441217426243, "height": 3.5462233562955046}
+{"seed": 2000018, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 43.18742016709919, "height": 2.8633401676987273}
+{"seed": 2000018, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 40.097589259675786, "height": 3.0924882065878494}
+{"seed": 2000018, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 74.70664483938283, "height": 10.237979919595151}
+{"seed": 2000018, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 47.44128926962865, "height": 2.990383990758837}
+{"seed": 2000018, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 21.549496508690094, "height": 2.882128260276185}
+{"seed": 2000018, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.555168628472552, "height": 2.983357288996396}
+{"seed": 2000018, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 10.082669356125033, "height": 2.9606698779717857}
+{"seed": 2000018, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 20.0999203127555, "height": 3.1856198195370764}
+{"seed": 2000019, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 44.006889942897466, "height": 3.7112576557143107}
+{"seed": 2000019, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 42.70625909191019, "height": 2.534677910635599}
+{"seed": 2000019, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 32.93114186684102, "height": 2.73897263100997}
+{"seed": 2000019, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.956345682907035, "height": 2.7797603408931244}
+{"seed": 2000019, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 22.486906734087466, "height": 2.589631372274014}
+{"seed": 2000019, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 42.87298990042152, "height": 4.416317821530119}
+{"seed": 2000019, "case": [20, 0], "how": "as it is", "worked": true, "code": null, "beside": 18.698328881834172, "height": 4.275540587511287}
+{"seed": 2000019, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 44.37481416896394, "height": 3.862731769217743}
+{"seed": 2000019, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 52.89166635945093, "height": 1.340805760998482}
+{"seed": 2000019, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 39.944951436232586, "height": 3.6806745702340735}
+{"seed": 2000019, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 56.894435876701614, "height": 2.9639667643958485}
+{"seed": 2000019, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.818244160323516, "height": 2.471373522616065}
+{"seed": 2000019, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 41.189642658306575, "height": 3.034920755900591}
+{"seed": 2000019, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.05934745251207, "height": 2.4790516516493466}
+{"seed": 2000020, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 41.101771778326466, "height": 2.5167835006199897}
+{"seed": 2000020, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 38.5421020928181, "height": 2.9096696939550655}
+{"seed": 2000020, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 45.241266056812876, "height": 3.605021645357929}
+{"seed": 2000020, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 44.05710515527836, "height": 3.010110720417874}
+{"seed": 2000020, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 39.792299517802434, "height": 3.386580299306985}
+{"seed": 2000020, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 39.2118936833224, "height": 41.72037557875283}
+{"seed": 2000020, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 52.29646147311578, "height": 3.4753610429789874}
+{"seed": 2000020, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 37.28737570310221, "height": 25.34689206639481}
+{"seed": 2000020, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 40.44112333815954, "height": 3.4766531332348394}
+{"seed": 2000020, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 45.83586437669005, "height": 4.275787463641474}
+{"seed": 2000020, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 71.50514193266802, "height": 4.196103536553744}
+{"seed": 2000020, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 52.47870273523245, "height": 7.068193108347776}
+{"seed": 2000020, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 66.89735202687817, "height": 2.588273435235905}
+{"seed": 2000020, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 38.74193623685893, "height": 39.16373967980908}
+{"seed": 2000021, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 13.501333010954975, "height": 4.18029358314516}
+{"seed": 2000021, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.357289591374713, "height": 3.7299435828441783}
+{"seed": 2000021, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 14.96891367901751, "height": 4.673475582156514}
+{"seed": 2000021, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 14.523424505796484, "height": 3.3455791584230212}
+{"seed": 2000021, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 28.814174742254863, "height": 4.674589283171942}
+{"seed": 2000021, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.795231709239246, "height": 3.004802726780173}
+{"seed": 2000021, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 85.29208514186266, "height": 3.553145011865528}
+{"seed": 2000021, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 25.794432172929582, "height": 3.175564319328992}
+{"seed": 2000021, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 111.51601126270143, "height": 3.255383549344326}
+{"seed": 2000021, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 26.62226937072776, "height": 3.063432191710461}
+{"seed": 2000021, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 64.36638579365255, "height": 3.202847644374047}
+{"seed": 2000021, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.275428928893113, "height": 3.713754652456582}
+{"seed": 2000021, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 96.43727597565868, "height": 3.4037052537547217}
+{"seed": 2000021, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.36676463652909, "height": 3.0476106188952636}
+{"seed": 2000022, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 12.729890183320324, "height": 3.007364838927296}
+{"seed": 2000022, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 11.78462531879494, "height": 3.006821625326808}
+{"seed": 2000022, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 16.161618875579364, "height": 2.4485710407860735}
+{"seed": 2000022, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.045497685817004, "height": 2.785582858035271}
+{"seed": 2000022, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 29.98407095935542, "height": 3.5792254276717976}
+{"seed": 2000022, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.094434329298878, "height": 2.719738055160893}
+{"seed": 2000022, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 77.06838331759015, "height": 1.4977197501072026}
+{"seed": 2000022, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.720252327942088, "height": 53.97257975786604}
+{"seed": 2000022, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 84.0388024519965, "height": 2.552696618162088}
+{"seed": 2000022, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 38.62235691384397, "height": 3.9611050712585705}
+{"seed": 2000022, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 30.27691487586424, "height": 3.8897160713424506}
+{"seed": 2000022, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.01936657232465, "height": 2.85232248083557}
+{"seed": 2000022, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 39.328612639165044, "height": 1.4828941976955634}
+{"seed": 2000022, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.163862118666984, "height": 2.670699572933396}
+{"seed": 2000023, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 39.260142348116986, "height": 3.134361381211747}
+{"seed": 2000023, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 39.50682614029663, "height": 3.8037637994108073}
+{"seed": 2000023, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 27.798710670862338, "height": 5.072945131476466}
+{"seed": 2000023, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 34.080688597726365, "height": 3.671331975813398}
+{"seed": 2000023, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 23.932941447873166, "height": 11.728728878061938}
+{"seed": 2000023, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.403068797176253, "height": 3.785868941167763}
+{"seed": 2000023, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 28.984281315622148, "height": 4.399381577344189}
+{"seed": 2000023, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.37554092270907, "height": 4.9225319061815185}
+{"seed": 2000023, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 40.37008243270508, "height": 4.841417623291444}
+{"seed": 2000023, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 43.656149805766596, "height": 5.430684385172536}
+{"seed": 2000023, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 58.95470284484819, "height": 5.088306830011493}
+{"seed": 2000023, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 39.527193579069056, "height": 3.393103177448777}
+{"seed": 2000023, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 28.136288107036687, "height": -0.11345214787145097}
+{"seed": 2000023, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 30.969254706212652, "height": 3.7140459414824356}
+{"seed": 2000024, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 3.516187904555201, "height": 2.8597379519667236}
+{"seed": 2000024, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 6.293945232227121, "height": 2.753879741792034}
+{"seed": 2000024, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.397248738830499, "height": 3.7386059713677144}
+{"seed": 2000024, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 8.849777429853674, "height": 2.9180821643376134}
+{"seed": 2000024, "case": [10, 0], "how": "as it is", "worked": true, "code": null, "beside": 3.149545139556602, "height": 4.0393961717756355}
+{"seed": 2000024, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 11.626499995408512, "height": 2.9793036676674554}
+{"seed": 2000024, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 15.667331322254313, "height": 3.139913920445502}
+{"seed": 2000024, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.46621243016179, "height": 2.7935177884925113}
+{"seed": 2000024, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 49.60009533238625, "height": 2.8362689891054704}
+{"seed": 2000024, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 36.374538533944104, "height": 3.0902997612014853}
+{"seed": 2000024, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 130.2381772775553, "height": 1.1937578655610872}
+{"seed": 2000024, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 5.580666126294858, "height": 2.8832756815496037}
+{"seed": 2000024, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 108.5972609137218, "height": 2.9584787376640582}
+{"seed": 2000024, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.540248933638033, "height": 2.869439585317561}
+{"seed": 2000025, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 10.752953165470283, "height": 3.928927287472454}
+{"seed": 2000025, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 12.656695774589643, "height": 4.141188145560608}
+{"seed": 2000025, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 9.441617993195317, "height": 1.2230660880875317}
+{"seed": 2000025, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 14.637222263960497, "height": 3.8559201591010153}
+{"seed": 2000025, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 21.75374243978891, "height": 4.563657690779923}
+{"seed": 2000025, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 14.710622572202874, "height": 0.04708541103090163}
+{"seed": 2000025, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 24.7306758188933, "height": 5.311318821140259}
+{"seed": 2000025, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.458055466408357, "height": 18.490563744243374}
+{"seed": 2000025, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 13.188457844483159, "height": 2.9902017783070973}
+{"seed": 2000025, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.666173537145294, "height": 5.023189885708308}
+{"seed": 2000025, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 63.087589812252304, "height": 5.209291806807742}
+{"seed": 2000025, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.161771453416245, "height": 4.091477655560922}
+{"seed": 2000025, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 53.571732001931665, "height": 4.178777598563775}
+{"seed": 2000025, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.623638859142517, "height": 0.12163297582268708}
+{"seed": 2000026, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 13.65171806888295, "height": 2.647348642916546}
+{"seed": 2000026, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.295185948986417, "height": 2.542757757049678}
+{"seed": 2000026, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 19.050944890343764, "height": 2.482467722415772}
+{"seed": 2000026, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 11.67411720984966, "height": 2.7060943566349467}
+{"seed": 2000026, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 15.63428897756651, "height": 2.5221715888917324}
+{"seed": 2000026, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.12831172566988, "height": 3.334317023106655}
+{"seed": 2000026, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 30.170105552735862, "height": 4.373208164620001}
+{"seed": 2000026, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 37.917527756852614, "height": 5.58356261332456}
+{"seed": 2000026, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 49.74812628469028, "height": 2.907923276439988}
+{"seed": 2000026, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 51.17821550877898, "height": 3.7618068571770715}
+{"seed": 2000026, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 33.153780077913375, "height": 2.537277495304799}
+{"seed": 2000026, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 23.78757726865712, "height": 2.6536726948493308}
+{"seed": 2000026, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 54.48712155568127, "height": 3.22034844996275}
+{"seed": 2000026, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.189720480023635, "height": 4.729049836761222}
+{"seed": 2000027, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 22.478369078336733, "height": 4.5461523598019555}
+{"seed": 2000027, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.06062142007292, "height": 3.9911218288759933}
+{"seed": 2000027, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 15.947467133793136, "height": 3.278883222865419}
+{"seed": 2000027, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 33.572452163346846, "height": 3.4171369388539405}
+{"seed": 2000027, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 13.37835594496151, "height": 3.7342931380794973}
+{"seed": 2000027, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 38.86293873796439, "height": 3.2263870881869536}
+{"seed": 2000027, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 24.282754444295485, "height": 4.3935990351372975}
+{"seed": 2000027, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 38.879109782556796, "height": 4.118610664887777}
+{"seed": 2000027, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 27.972930134521956, "height": 3.143853840358391}
+{"seed": 2000027, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 38.6003057477425, "height": 5.037164345608464}
+{"seed": 2000027, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 68.36469735902924, "height": 4.087754834237774}
+{"seed": 2000027, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.044047350580808, "height": 3.8688911541555404}
+{"seed": 2000027, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 77.02070807543706, "height": 4.027043509491287}
+{"seed": 2000027, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 40.022126022614096, "height": 3.458398132443058}
+{"seed": 2000028, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.02265396814285, "height": 3.645952207945638}
+{"seed": 2000028, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.11391376911568, "height": 4.53749935397215}
+{"seed": 2000028, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 13.777728391448102, "height": 3.2245832813811033}
+{"seed": 2000028, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.752197355568743, "height": 4.03342688800414}
+{"seed": 2000028, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 20.760080285179985, "height": 1.0835969618610213}
+{"seed": 2000028, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 12.613314827651688, "height": 3.5243149170098573}
+{"seed": 2000028, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 44.63209255788207, "height": 3.484229965075483}
+{"seed": 2000028, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 14.923846372682084, "height": 3.1883657067116897}
+{"seed": 2000028, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 51.9106123879191, "height": 2.9116485967175145}
+{"seed": 2000028, "case": [30, 0], "how": "corrected", "worked": true, "code": null, "beside": 8.636952526598975, "height": 3.2294677946227464}
+{"seed": 2000028, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 59.455942474897164, "height": 4.147726488418584}
+{"seed": 2000028, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.364350159765849, "height": 4.387328605136714}
+{"seed": 2000028, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 61.146860507355754, "height": 4.638810239238272}
+{"seed": 2000028, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 12.405436986121822, "height": 3.51193108874631}
+{"seed": 2000029, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 29.38400874752052, "height": 3.4874646536970895}
+{"seed": 2000029, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.102872691721277, "height": 3.7902295907810277}
+{"seed": 2000029, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 36.962974864497575, "height": 2.7766605999040834}
+{"seed": 2000029, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 28.120337813510353, "height": 3.083438396512111}
+{"seed": 2000029, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 43.57282729354894, "height": 2.350842162651511}
+{"seed": 2000029, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 26.56462884670215, "height": 2.8970439238319}
+{"seed": 2000029, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 52.89292973536335, "height": 5.704656985900015}
+{"seed": 2000029, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 27.34230644712164, "height": 35.82300070978923}
+{"seed": 2000029, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 47.009151586020444, "height": 6.36891084972468}
+{"seed": 2000029, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 32.76007126501786, "height": 8.003090290706425}
+{"seed": 2000029, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 75.70731268451267, "height": 2.321988931958565}
+{"seed": 2000029, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 35.82198985831442, "height": 3.078808970608902}
+{"seed": 2000029, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 67.80852035360161, "height": 2.854004180674123}
+{"seed": 2000029, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 27.534166524883123, "height": 2.9172163579321517}
+{"seed": 2000030, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 3.191644149646675, "height": 3.7094626808142235}
+{"seed": 2000030, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 1.0458756176950659, "height": 4.914035767762151}
+{"seed": 2000030, "case": [5, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.725059275029162, "height": 3.2975151046258286}
+{"seed": 2000030, "case": [5, 0], "how": "corrected", "worked": true, "code": null, "beside": 9.091313025004501, "height": 3.0742095437591885}
+{"seed": 2000030, "case": [10, 0], "how": "as it is", "worked": true, "code": null, "beside": 11.092464185276897, "height": 3.0825139322735087}
+{"seed": 2000030, "case": [10, 0], "how": "corrected", "worked": true, "code": null, "beside": 8.036591952336957, "height": 3.37456437238749}
+{"seed": 2000030, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 42.99973663100101, "height": 2.689827778276511}
+{"seed": 2000030, "case": [20, 0], "how": "corrected", "worked": true, "code": null, "beside": 16.794313289201487, "height": 2.8921885810500716}
+{"seed": 2000030, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 75.74992233647653, "height": 3.287238831682137}
+{"seed": 2000030, "case": [30, 0], "how": "corrected", "worked": true, "code": null, "beside": 18.29159334457955, "height": 3.1385214641370958}
+{"seed": 2000030, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 85.35184519834108, "height": 3.1738894135372657}
+{"seed": 2000030, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 7.240402877679223, "height": 3.7437117948917944}
+{"seed": 2000030, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 86.04266555835439, "height": 3.0828778254054927}
+{"seed": 2000030, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 8.899431648644745, "height": 3.217636209252578}
+{"seed": 2000031, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 16.029444782138587, "height": 2.888924460160709}
+{"seed": 2000031, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.503034861552052, "height": 2.90027319989889}
+{"seed": 2000031, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 16.626832058637163, "height": 2.82378048795766}
+{"seed": 2000031, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 16.78083672476857, "height": 2.9942582414327212}
+{"seed": 2000031, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 26.790904507437293, "height": 2.709576605426983}
+{"seed": 2000031, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.666623538699557, "height": 3.2902466128074095}
+{"seed": 2000031, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 11.257337391892262, "height": 5.161595740630307}
+{"seed": 2000031, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.766116714217556, "height": 5.218227903068187}
+{"seed": 2000031, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 71.53509132644571, "height": 4.251266870205191}
+{"seed": 2000031, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 41.54469548704285, "height": 3.9748672888589827}
+{"seed": 2000031, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 112.09562039848656, "height": 0.7652169814849441}
+{"seed": 2000031, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 18.51845935539232, "height": 2.910930204308147}
+{"seed": 2000031, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 107.87177768576106, "height": 2.9938341628294265}
+{"seed": 2000031, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 14.797978184328581, "height": 2.8341783187134935}
+{"seed": 2000032, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 15.039020302533043, "height": 3.18876822654642}
+{"seed": 2000032, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.393368415488542, "height": 2.972895595825229}
+{"seed": 2000032, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 19.17850150023532, "height": 2.887400104217994}
+{"seed": 2000032, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 14.002440612160818, "height": 2.6555569992088675}
+{"seed": 2000032, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 30.15987053707439, "height": 2.98991030937539}
+{"seed": 2000032, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.831431055235146, "height": 4.776744114247772}
+{"seed": 2000032, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 34.031439270052, "height": 4.1346181459117135}
+{"seed": 2000032, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.53211091039483, "height": 2.8605474151081345}
+{"seed": 2000032, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 34.246321756368, "height": 45.75339271829453}
+{"seed": 2000032, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 29.326390876924656, "height": 3.9762389408424856}
+{"seed": 2000032, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 82.45925149796314, "height": 4.095917009263888}
+{"seed": 2000032, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.600279189800546, "height": 2.9007543138109266}
+{"seed": 2000032, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 87.69633282446051, "height": 4.130367163949606}
+{"seed": 2000032, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.25643441426969, "height": 7.829812309188446}
+{"seed": 2000033, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.637375151016918, "height": 2.8310520705986297}
+{"seed": 2000033, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 7.366073620927157, "height": 3.0731064311640637}
+{"seed": 2000033, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 11.518410600595315, "height": 2.666619296179814}
+{"seed": 2000033, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.724308174448034, "height": 2.8429341447323635}
+{"seed": 2000033, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 21.205762802508826, "height": 3.02429641637944}
+{"seed": 2000033, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 15.129090589614957, "height": 3.302227896032519}
+{"seed": 2000033, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 28.085660754291784, "height": 4.003456824399901}
+{"seed": 2000033, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.570387280756666, "height": 4.166723703854032}
+{"seed": 2000033, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.7909236179601, "height": 5.872437374400935}
+{"seed": 2000033, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 32.452584193829225, "height": 3.8346196941087958}
+{"seed": 2000033, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 69.06755272744083, "height": 2.9268079905761915}
+{"seed": 2000033, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 9.156067097826035, "height": 3.2869528980427067}
+{"seed": 2000033, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 63.11374386659008, "height": 2.958067345198593}
+{"seed": 2000033, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 15.866960010563602, "height": 3.11168987465826}
+{"seed": 2000034, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 28.497893028749758, "height": 5.90365505069927}
+{"seed": 2000034, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 30.26187708980947, "height": 5.618290819428562}
+{"seed": 2000034, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.298928351224355, "height": 3.8210931723930366}
+{"seed": 2000034, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 33.987700452676826, "height": 5.170269598876753}
+{"seed": 2000034, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 14.778117021730468, "height": 3.5869586291844353}
+{"seed": 2000034, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 32.163396932985634, "height": 4.19146230403922}
+{"seed": 2000034, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.86510676595736, "height": 3.5618133829939556}
+{"seed": 2000034, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 47.31433103177891, "height": 2.7917246223155336}
+{"seed": 2000034, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 50.86819341319377, "height": 4.3679366016450984}
+{"seed": 2000034, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 40.10664982220881, "height": 1.5719647386699176}
+{"seed": 2000034, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 114.14351516800201, "height": 4.120923460278832}
+{"seed": 2000034, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 30.14371834361458, "height": 5.5854959528096}
+{"seed": 2000034, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 103.60898671037498, "height": 3.8593253656606294}
+{"seed": 2000034, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 26.981725650346547, "height": 3.408669909007156}
+{"seed": 2000035, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 8.417236423723212, "height": 3.6465734532550007}
+{"seed": 2000035, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 8.013429531765723, "height": 3.8473896383251547}
+{"seed": 2000035, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 22.041202360455625, "height": 3.2120020040874784}
+{"seed": 2000035, "case": [5, 0], "how": "corrected", "worked": true, "code": null, "beside": 12.311475579798017, "height": 3.615749551650824}
+{"seed": 2000035, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 44.641937492730676, "height": 1.8182937486190514}
+{"seed": 2000035, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.0174624892662, "height": 3.6334029134095767}
+{"seed": 2000035, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 61.35189812643561, "height": 3.2707052738888818}
+{"seed": 2000035, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 19.908163434554133, "height": 3.16689940890895}
+{"seed": 2000035, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 94.85703128270927, "height": 3.5158495839788264}
+{"seed": 2000035, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.358880451248574, "height": 3.1125664030344886}
+{"seed": 2000035, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 76.4546517859537, "height": 3.6967040535959548}
+{"seed": 2000035, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 8.398758223761238, "height": 3.8710896539205413}
+{"seed": 2000035, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 90.7787413110275, "height": 4.133617673692204}
+{"seed": 2000035, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 12.586742315789085, "height": 4.006086060732588}
+{"seed": 2000036, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.318968663743977, "height": 3.7725074360320363}
+{"seed": 2000036, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.780978319297343, "height": 4.08765060576885}
+{"seed": 2000036, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 18.80832917512789, "height": 2.528052134668419}
+{"seed": 2000036, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 27.93715648967457, "height": 4.95865397978981}
+{"seed": 2000036, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 19.393855512038343, "height": 2.6866913623519957}
+{"seed": 2000036, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 24.932493974092235, "height": 4.57546521488389}
+{"seed": 2000036, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 12.284693062392405, "height": 3.01520956239027}
+{"seed": 2000036, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 15.759273457963168, "height": 2.849342983050667}
+{"seed": 2000036, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 19.57681243999323, "height": 1.9095701858249663}
+{"seed": 2000036, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 22.886173821207027, "height": 2.8037455655641303}
+{"seed": 2000036, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 72.19422190600943, "height": 61.10871464657183}
+{"seed": 2000036, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.606990504399484, "height": 3.51696621419234}
+{"seed": 2000036, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 68.19829398611704, "height": 62.11990690623966}
+{"seed": 2000036, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 19.943552811367436, "height": 8.280027509427386}
+{"seed": 2000037, "case": [0, 0], "how": "as it is", "worked": true, "code": null, "beside": 2.7657895881797514, "height": 3.542029908486699}
+{"seed": 2000037, "case": [0, 0], "how": "corrected", "worked": true, "code": null, "beside": 2.2173730830302567, "height": 3.5413456929138745}
+{"seed": 2000037, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 10.918019994888327, "height": 3.781790222085502}
+{"seed": 2000037, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 6.473498932827235, "height": 3.3400574055887056}
+{"seed": 2000037, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 21.2128201667791, "height": 2.7648146628439956}
+{"seed": 2000037, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 8.532679624394799, "height": 3.417039299121045}
+{"seed": 2000037, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 88.73987855897295, "height": 3.039487623668542}
+{"seed": 2000037, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 11.62167092513636, "height": 3.1967755706730467}
+{"seed": 2000037, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 138.28905794657192, "height": 2.1344651765956852}
+{"seed": 2000037, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.084272096987416, "height": 3.2515928591876713}
+{"seed": 2000037, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 120.63520118384528, "height": 4.544731212546926}
+{"seed": 2000037, "case": [0, 5], "how": "corrected", "worked": true, "code": null, "beside": 3.838581789646389, "height": 3.6541713599574743}
+{"seed": 2000037, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 98.67143074827854, "height": 2.188189216706846}
+{"seed": 2000037, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 8.220814681543969, "height": 4.230411742664369}
+{"seed": 2000038, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 19.859299573071883, "height": 3.214693978582525}
+{"seed": 2000038, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.161388252468434, "height": 2.8553975636981344}
+{"seed": 2000038, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.104601667554654, "height": 3.1558010461081016}
+{"seed": 2000038, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 33.78744074275059, "height": 3.1236102066323608}
+{"seed": 2000038, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 40.127134452904535, "height": 2.738016952698487}
+{"seed": 2000038, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 34.24285609995807, "height": 3.4417132110382576}
+{"seed": 2000038, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 51.74882252815788, "height": 3.7511155229094366}
+{"seed": 2000038, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 79.94633872699316, "height": 3.4046865327438662}
+{"seed": 2000038, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 63.75028250988796, "height": 4.062743945021813}
+{"seed": 2000038, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 94.70023296692744, "height": 3.396309184139137}
+{"seed": 2000038, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 78.57552256113769, "height": 2.855174855603745}
+{"seed": 2000038, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 14.931830253085227, "height": 3.8472468519686}
+{"seed": 2000038, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 81.69244678954371, "height": 8.406721945991125}
+{"seed": 2000038, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 27.25391871351642, "height": 3.396574937748546}
+{"seed": 2000039, "case": [0, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 19.90372787267296, "height": 4.337934436680894}
+{"seed": 2000039, "case": [0, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 25.938818502177764, "height": 3.565761409894081}
+{"seed": 2000039, "case": [5, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 21.68084143939083, "height": 4.5269762901396575}
+{"seed": 2000039, "case": [5, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 28.202363950655958, "height": 3.201531292420103}
+{"seed": 2000039, "case": [10, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 22.141788956154755, "height": 3.156719937068739}
+{"seed": 2000039, "case": [10, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 27.751069227033497, "height": 3.1962272042734865}
+{"seed": 2000039, "case": [20, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 15.788276291391348, "height": 3.757169878787202}
+{"seed": 2000039, "case": [20, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 18.412644090798445, "height": 3.0873963909215796}
+{"seed": 2000039, "case": [30, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 29.453793282809855, "height": 1.340440180729346}
+{"seed": 2000039, "case": [30, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.645551031387214, "height": 6.482804334763028}
+{"seed": 2000039, "case": [0, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 57.24263610690291, "height": 2.9980064286108434}
+{"seed": 2000039, "case": [0, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 38.52651520077842, "height": 3.247758375168162}
+{"seed": 2000039, "case": [10, 5], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 60.95036437015774, "height": 2.8689913590966287}
+{"seed": 2000039, "case": [10, 5], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 35.29527355608924, "height": 3.200567443645452}
+{"seed": 2000000, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 5.156598986568244, "height": 3.2617075963345212}
+{"seed": 2000000, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 6.953141935652247, "height": 3.3741394087673444}
+{"seed": 2000000, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 8.597314115604295, "height": 3.512482474035002}
+{"seed": 2000001, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 48.62212490804295, "height": 2.798605010377107}
+{"seed": 2000001, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 52.05395201236715, "height": 2.8883557043206785}
+{"seed": 2000001, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 51.39098354825978, "height": 3.0624433979383228}
+{"seed": 2000002, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 13.47728825373448, "height": 2.9918726629437047}
+{"seed": 2000002, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 14.642925166306654, "height": 2.8817629655015433}
+{"seed": 2000002, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 10.483585761286113, "height": 2.8486920725761595}
+{"seed": 2000003, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 42.38672451778551, "height": 2.9240619692686596}
+{"seed": 2000003, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 39.00144649263996, "height": 3.0465200294030486}
+{"seed": 2000003, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 37.649486818189395, "height": 3.1823458174280796}
+{"seed": 2000004, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 5.89014633698934, "height": 3.8817236446829972}
+{"seed": 2000004, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 7.172857035582273, "height": 3.896578293530124}
+{"seed": 2000004, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 5.917479568393628, "height": 4.238027112568943}
+{"seed": 2000005, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 9.375474935552615, "height": 2.8883662263081957}
+{"seed": 2000005, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 9.429855205344946, "height": 2.900579727508918}
+{"seed": 2000005, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 9.345007630388437, "height": 2.948648702065411}
+{"seed": 2000006, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 3.372822154594237, "height": 4.279143259030923}
+{"seed": 2000006, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 3.8319179513617696, "height": 4.448392592043851}
+{"seed": 2000006, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 14.356822555859779, "height": 3.9223195276252216}
+{"seed": 2000007, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 7.725652292036784, "height": 4.223287946812867}
+{"seed": 2000007, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 6.102163784566371, "height": 4.101314639718794}
+{"seed": 2000007, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 0.6846924981636118, "height": 3.8337701111539984}
+{"seed": 2000008, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 17.495549547458957, "height": 4.032752874255925}
+{"seed": 2000008, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 17.67141216818849, "height": 4.047056495650102}
+{"seed": 2000008, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 17.47989125350139, "height": 3.9566875525784253}
+{"seed": 2000009, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 21.68684436948241, "height": 4.485789747465095}
+{"seed": 2000009, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 30.726645804731724, "height": 4.864866069760012}
+{"seed": 2000009, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 34.397316335410785, "height": 4.699094552197438}
+{"seed": 2000010, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 19.005636651051695, "height": 3.08142924666969}
+{"seed": 2000010, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 18.20883280160149, "height": 3.0995853412425864}
+{"seed": 2000010, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 18.36590467454495, "height": 3.104296418219185}
+{"seed": 2000011, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 3.639992169238726, "height": 2.82408943542754}
+{"seed": 2000011, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 1.3192111898269852, "height": 2.9954552170277524}
+{"seed": 2000011, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 6.112752720753218, "height": 3.051499975663058}
+{"seed": 2000012, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 11.083753645068423, "height": 2.825453773754055}
+{"seed": 2000012, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 12.392308844815949, "height": 2.9322192257747455}
+{"seed": 2000012, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 12.411260534179132, "height": 2.860761996599046}
+{"seed": 2000013, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 1.0126534817706982, "height": 3.019745124530278}
+{"seed": 2000013, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 2.1752926151119194, "height": 3.1182433274348975}
+{"seed": 2000013, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 3.7697839712281644, "height": 3.3267570282170054}
+{"seed": 2000014, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 11.60632948402856, "height": 3.896510179467562}
+{"seed": 2000014, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 11.948077908026523, "height": 4.0448743743565885}
+{"seed": 2000014, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 7.760473325279557, "height": 4.0105050934044915}
+{"seed": 2000015, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 11.536408535589015, "height": 3.634718967168338}
+{"seed": 2000015, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 8.587059340831841, "height": 3.2691530286788386}
+{"seed": 2000015, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 8.6545586811366, "height": 3.2796907981435344}
+{"seed": 2000016, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 24.964327879803676, "height": 4.0985275269850785}
+{"seed": 2000016, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 24.085205039215392, "height": 4.034658608891878}
+{"seed": 2000016, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 24.905918811223078, "height": 3.8672229939341802}
+{"seed": 2000017, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 34.20818176667172, "height": 4.273808906767294}
+{"seed": 2000017, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 35.11543707376731, "height": 4.2016380619329325}
+{"seed": 2000017, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 35.645206666025494, "height": 4.224304247627719}
+{"seed": 2000018, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 12.505606976994601, "height": 3.167440341443657}
+{"seed": 2000018, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 12.489689075455209, "height": 3.274241949729408}
+{"seed": 2000018, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 12.611640106642751, "height": 3.2366427077382194}
+{"seed": 2000019, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 44.63376558550014, "height": 2.773098910961994}
+{"seed": 2000019, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 43.20141595003713, "height": 2.793783105705407}
+{"seed": 2000019, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 41.90648023172818, "height": 2.8801066549704237}
+{"seed": 2000020, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 41.17579540103675, "height": 2.3827036683078306}
+{"seed": 2000020, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 45.29268403423116, "height": 2.453003148528825}
+{"seed": 2000020, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 39.30330514424219, "height": 2.63791461457141}
+{"seed": 2000021, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 19.415956649612358, "height": 4.500555746015151}
+{"seed": 2000021, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 20.444993880673735, "height": 4.583258995471282}
+{"seed": 2000021, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 24.63810000191826, "height": 4.484083542525687}
+{"seed": 2000022, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 13.104427867429305, "height": 3.0328037351909667}
+{"seed": 2000022, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 12.899716372110655, "height": 2.8935512503624397}
+{"seed": 2000022, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 12.355515876526786, "height": 2.8259747912114572}
+{"seed": 2000023, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 39.23600747596715, "height": 3.3534100110323686}
+{"seed": 2000023, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 39.642121998318515, "height": 3.3626398779314317}
+{"seed": 2000023, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 38.538757300011746, "height": 3.043992617900586}
+{"seed": 2000024, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 6.5217271313100325, "height": 2.7558255736718826}
+{"seed": 2000024, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 5.627081579593894, "height": 2.9351992978726087}
+{"seed": 2000024, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 2.0194549346895783, "height": 3.046837001500346}
+{"seed": 2000025, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 12.563346503460561, "height": 4.184620477738762}
+{"seed": 2000025, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 9.733835743094705, "height": 4.1703088409858875}
+{"seed": 2000025, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 9.214838717198854, "height": 4.1134071399620815}
+{"seed": 2000026, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 14.546494256607481, "height": 2.6257527970578503}
+{"seed": 2000026, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 9.840900623414514, "height": 2.6743035112205082}
+{"seed": 2000026, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 7.855086351849196, "height": 2.887985198279177}
+{"seed": 2000027, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 17.534114865842117, "height": 5.523008064401861}
+{"seed": 2000027, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 16.830671135153366, "height": 12.026074992947759}
+{"seed": 2000027, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 19.57513541210749, "height": 15.913831857093424}
+{"seed": 2000028, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 10.696845525962393, "height": 4.428118470186058}
+{"seed": 2000028, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 11.582925549075899, "height": 4.396844712424178}
+{"seed": 2000028, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 10.918122104753898, "height": 4.535448354867068}
+{"seed": 2000029, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 33.92623735343335, "height": 3.852024143665122}
+{"seed": 2000029, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 33.5244609264148, "height": 2.8125781834031724}
+{"seed": 2000029, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 33.08899409534842, "height": 3.033373675915372}
+{"seed": 2000030, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 5.752058883207167, "height": 3.4665402692577323}
+{"seed": 2000030, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 4.081318668123475, "height": 3.0303967374759506}
+{"seed": 2000030, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 6.722569564731895, "height": 3.1364959923169446}
+{"seed": 2000031, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 17.0027201441093, "height": 2.8589779688632246}
+{"seed": 2000031, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 17.532806602396555, "height": 2.8787724355845374}
+{"seed": 2000031, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 17.209923633150723, "height": 2.8821054766322693}
+{"seed": 2000032, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 12.983994515793277, "height": 3.3891762308217372}
+{"seed": 2000032, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 14.301040514936, "height": 3.6782536772060634}
+{"seed": 2000032, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 19.744274053542522, "height": 3.9340488520186065}
+{"seed": 2000033, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 9.21994890561939, "height": 2.818238634686267}
+{"seed": 2000033, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 6.135648557798733, "height": 2.8160773882202936}
+{"seed": 2000033, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 5.963172423266516, "height": 2.8212888687021636}
+{"seed": 2000034, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 30.682255522518858, "height": 4.832936076176574}
+{"seed": 2000034, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 29.1558033930542, "height": 3.7304787289244468}
+{"seed": 2000034, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 31.09517452518769, "height": 3.3196465238466986}
+{"seed": 2000035, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 7.998179207543161, "height": 3.7587981687906864}
+{"seed": 2000035, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 8.461460688698693, "height": 3.822017271162001}
+{"seed": 2000035, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 8.884097988608318, "height": 3.695106857226439}
+{"seed": 2000036, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 17.464014242742543, "height": 3.440483697955827}
+{"seed": 2000036, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 18.2515505444436, "height": 3.774845848962733}
+{"seed": 2000036, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 16.160976497661668, "height": 3.8963866229400277}
+{"seed": 2000037, "case": [10, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 2.592636469596225, "height": 3.563579890185988}
+{"seed": 2000037, "case": [20, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 2.7116499765918696, "height": 3.765349356615803}
+{"seed": 2000037, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 2.8050365112210813, "height": 3.3665590661670377}
+{"seed": 2000038, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 25.010910963412883, "height": 3.0027449146196057}
+{"seed": 2000038, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 25.429722913410167, "height": 3.0932343505392415}
+{"seed": 2000038, "case": [30, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 27.59023095632312, "height": 3.2508189700400743}
+{"seed": 2000039, "case": [10, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 18.667422487250317, "height": 3.8159798420218207}
+{"seed": 2000039, "case": [20, 0], "how": "corrected, with the real arm", "worked": false, "code": "grasp_missed", "beside": 14.942407692791694, "height": 3.282036383672629}
+{"seed": 2000039, "case": [30, 0], "how": "corrected, with the real arm", "worked": true, "code": null, "beside": 2.821233270061443, "height": 3.1910573931610373}
+{"seed": 2000000, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 4.94467544706479, "height": 3.3215120469688912}
+{"seed": 2000000, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 7.863000726587108, "height": 3.29624301858257}
+{"seed": 2000001, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 44.63442563481909, "height": 2.2204772014860152}
+{"seed": 2000001, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 41.06526693863472, "height": 2.3910288059844285}
+{"seed": 2000002, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 9.464862963955433, "height": 2.9744793226942337}
+{"seed": 2000002, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 11.49240037149048, "height": 2.972524879739937}
+{"seed": 2000003, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 38.4838358230113, "height": 2.514086327734919}
+{"seed": 2000003, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 42.20843788703847, "height": 3.2098817790905887}
+{"seed": 2000004, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.158269351435151, "height": 2.4996991898568544}
+{"seed": 2000004, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 15.91293720516868, "height": 3.162185976060144}
+{"seed": 2000005, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 11.039917701072087, "height": 4.289743657566963}
+{"seed": 2000005, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.364672457840726, "height": 2.810230392826309}
+{"seed": 2000006, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 9.664017811635757, "height": 4.165765060531618}
+{"seed": 2000006, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 5.975564809826731, "height": 3.2008542912747133}
+{"seed": 2000007, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 12.35554807412185, "height": 4.076562020061918}
+{"seed": 2000007, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 12.340536039898852, "height": 4.663284278585125}
+{"seed": 2000008, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 14.062870130720764, "height": 3.08687728472414}
+{"seed": 2000008, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 19.976851376537113, "height": 4.673162693764956}
+{"seed": 2000009, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.498050173542953, "height": 3.000644176757013}
+{"seed": 2000009, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 23.266373230271448, "height": 3.644784057143551}
+{"seed": 2000010, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 18.48049388319468, "height": 3.578783676983481}
+{"seed": 2000010, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 19.765470694185208, "height": 4.662873627775945}
+{"seed": 2000011, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 8.281164989032145, "height": 3.577699726080964}
+{"seed": 2000011, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 5.844914607575994, "height": 2.874554517860321}
+{"seed": 2000012, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 7.643298352916946, "height": 3.575081561385875}
+{"seed": 2000012, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 10.986325136368684, "height": 2.8222645072172803}
+{"seed": 2000013, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 9.37086230996106, "height": 3.1558642760589093}
+{"seed": 2000013, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 1.976691043233697, "height": 3.117294047947163}
+{"seed": 2000014, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 5.661323861305642, "height": 2.322533857190056}
+{"seed": 2000014, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.494092943474048, "height": 3.350716232889343}
+{"seed": 2000015, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 4.368891374193811, "height": 3.1304028345394936}
+{"seed": 2000015, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.33538744934904, "height": 3.1440871340795966}
+{"seed": 2000016, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.454870172023973, "height": 3.439099625264901}
+{"seed": 2000016, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 24.56443229813522, "height": 4.2386627563197665}
+{"seed": 2000017, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 31.043201886112705, "height": 4.732067970875404}
+{"seed": 2000017, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 30.731208646504953, "height": 4.7321759758792625}
+{"seed": 2000018, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 4.766931896391844, "height": 3.644677398317237}
+{"seed": 2000018, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.109059519817487, "height": 3.086559797526767}
+{"seed": 2000019, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 40.95797812274564, "height": 3.188696606516579}
+{"seed": 2000019, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 45.0139171311664, "height": 3.1274057288808983}
+{"seed": 2000020, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 40.299914522876215, "height": 2.5020133087634506}
+{"seed": 2000020, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 40.291273249043336, "height": 2.7886454534821556}
+{"seed": 2000021, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 13.442466440202228, "height": 3.7854413306902113}
+{"seed": 2000021, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 21.32563323660941, "height": 4.128719540276923}
+{"seed": 2000022, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 11.594485684939261, "height": 2.3283158876164003}
+{"seed": 2000022, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 13.910825772237118, "height": 3.335561723764692}
+{"seed": 2000023, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 30.96551239821377, "height": 3.607399538305305}
+{"seed": 2000023, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 40.29678707051319, "height": 3.8693422422049375}
+{"seed": 2000024, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 3.946984791047483, "height": 3.2652450023870774}
+{"seed": 2000024, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 7.202571306229365, "height": 2.793121434499438}
+{"seed": 2000025, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 26.060865197139226, "height": 1.382907183424281}
+{"seed": 2000025, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 15.326791435761775, "height": 3.8891725618572948}
+{"seed": 2000026, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 17.287199189635828, "height": 2.418161317946689}
+{"seed": 2000026, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 12.249831136939603, "height": 2.5814765974555676}
+{"seed": 2000027, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 16.51201056869488, "height": 4.173582728248481}
+{"seed": 2000027, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 27.21758249788575, "height": 3.305461908483946}
+{"seed": 2000028, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 7.454110472088807, "height": 3.2524182367954695}
+{"seed": 2000028, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 10.442033466145697, "height": 3.1140360469590735}
+{"seed": 2000029, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 25.34364565628728, "height": 2.956107931660614}
+{"seed": 2000029, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 31.754321442032168, "height": 3.784697125262681}
+{"seed": 2000030, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 4.754832700560936, "height": 4.226028262834278}
+{"seed": 2000030, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 2.919367490457113, "height": 4.368947798116167}
+{"seed": 2000031, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 16.606320940231072, "height": 2.6829517956673974}
+{"seed": 2000031, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 17.790413409868012, "height": 2.8719874117332416}
+{"seed": 2000032, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 17.03673259738208, "height": 4.002616311434544}
+{"seed": 2000032, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 14.030020927436635, "height": 3.8249589258624317}
+{"seed": 2000033, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 8.402822017229735, "height": 3.2844352903451575}
+{"seed": 2000033, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 11.294693537174426, "height": 2.9356315233385075}
+{"seed": 2000034, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 29.699670657858828, "height": 5.225140550299818}
+{"seed": 2000034, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 28.234027407144943, "height": 5.50338414178107}
+{"seed": 2000035, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 12.227650329143108, "height": 3.433131992779048}
+{"seed": 2000035, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 10.516564542991572, "height": 3.783182793078192}
+{"seed": 2000036, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 20.198588516542863, "height": 3.4144862017980695}
+{"seed": 2000036, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 15.165596680837425, "height": 4.844518189313988}
+{"seed": 2000037, "case": [2, 0], "how": "as it is", "worked": true, "code": null, "beside": 3.524328484224549, "height": 3.628277771049683}
+{"seed": 2000037, "case": [2, 0], "how": "corrected", "worked": true, "code": null, "beside": 3.867105520782256, "height": 3.4201701012192958}
+{"seed": 2000038, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 18.450839523970703, "height": 3.3004571762180834}
+{"seed": 2000038, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 30.633582929217, "height": 3.5025257664286857}
+{"seed": 2000039, "case": [2, 0], "how": "as it is", "worked": false, "code": "grasp_missed", "beside": 21.06869546954171, "height": 4.530747295581953}
+{"seed": 2000039, "case": [2, 0], "how": "corrected", "worked": false, "code": "grasp_missed", "beside": 28.672668358748346, "height": 4.596859006104662}
