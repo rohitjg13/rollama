@@ -34,7 +34,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   simulation.
 - `ropaca publish` puts a robot skill in your own GitHub account and asks for a place in the public list, with a pull request. The model of a
   learned one goes to Hugging Face. It shows every file first and asks, and uses the login of `gh` and `hf`. `ropaca withdraw` takes a version back.
-- `ropaca submit` sends all results that `ropaca test` recorded for a robot skill, as "community reported". Nothing shows them yet.
+- `ropaca submit` sends all results that `ropaca test` recorded for a robot skill, as "community reported". The website shows them
+  next to our own, and says that nobody has checked them. There are none yet.
 - **Nobody has published or sent anything for real yet**, only to programs that play GitHub and Hugging Face. See
   [the guide](docs/share-a-skill.md).
 - [SAFETY.md](SAFETY.md#report-a-harmful-robot-skill) says how to report a shared robot skill that does harm.

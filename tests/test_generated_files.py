@@ -45,6 +45,7 @@ def test_generated_files_are_current() -> None:
             known, made = json.loads(now)["shared"], json.loads(text)
             assert all(alike(made["shared"][k], known[k]) for k in known.keys() & made["shared"])
             made["shared"] = known
+            made["reported"] = json.loads(now)["reported"]  # nor does whoever sends results
             assert alike(json.loads(now), made), f"Run: uv run {script.name}"
         else:
             assert now == text, f"Run: uv run {script.name}"

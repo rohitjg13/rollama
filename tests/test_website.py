@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -22,7 +23,7 @@ from ropaca import library, registry
 from ropaca.cli import app
 from ropaca.robot import Robot
 from ropaca.runtime.run import planner_for, planners_for
-from ropaca.schemas.registry import Index
+from ropaca.schemas.registry import Index, Results
 from test_generated_files import alike
 
 sys.path.append(str(Path(__file__).parents[1] / "scripts"))
@@ -141,6 +142,28 @@ def test_shared_skills_are_compared_like_our_own(sketch: Any) -> None:
     assert len(way["default"]) == MADE["LONG"]
 
 
+def sent(who: str, successes: int, trials: int, **more: Any) -> Results:
+    test: dict[str, Any] = {"began": datetime(2026, 12, 28, tzinfo=UTC), "ropaca": "0.5.0"}
+    test |= {"profile_version": "1.0.0", "trials": trials, "successes": successes}
+    test |= {"failures": {"other": trials - successes}} if successes < trials else {}
+    about: dict[str, Any] = {"schema_version": 1, "skill": "mallory/skill-0", "version": "1.0.0"}
+    about |= {"skill_hash": "0" * 64, "arm": "koch", "simulated": True}
+    about |= {"submitter": who, "submitter_id": 1}
+    return Results.model_validate(about | {"tests": [test]} | more)
+
+
+def test_results_by_others_are_counted_apart() -> None:
+    made = MADE["reported"](
+        [sent("priya", 5, 10), sent("zoe", 3, 10), sent("zoe", 9, 9, arm="panda")]
+    )
+    assert made == {
+        "mallory/skill-0 1.0.0": {
+            "koch": [{"simulated": True, "people": 2, "text": "8 of 20 (40%, likely 22-61%)"}],
+            "panda": [{"simulated": True, "people": 1, "text": "9 of 9 (100%, likely 70-100%)"}],
+        }
+    }
+
+
 def build(folder: Path, listing: dict[str, Any], found: Index) -> Path:
     """Builds the site as the server does, from a copy with these in it."""
     without = shutil.ignore_patterns("node_modules", ".svelte-kit", "website-build-*")
@@ -205,7 +228,9 @@ def test_texts_from_strangers_stay_text(tmp_path: Path) -> None:
     robot = Robot.load(ROOT / "profiles/koch/profile.yaml")
     shared = MADE["strangers"](found, {"koch": (robot, planners_for(robot))})
     ours = [skill | {"about": HOSTILE[0], "setup": HOSTILE[1]} for skill in LISTING["skills"]]
-    site = build(tmp_path, LISTING | {"shared": shared, "skills": ours}, found)
+    reported = MADE["reported"]([sent("priya", 5, 10), sent("zoe", 3, 10)])
+    listing = LISTING | {"shared": shared, "skills": ours, "reported": reported}
+    site = build(tmp_path, listing, found)
     assert problems(site) == []
     for number, text in enumerate(HOSTILE):
         page = Words(site / f"skills/mallory/skill-{number}/index.html")
@@ -217,6 +242,10 @@ def test_texts_from_strangers_stay_text(tmp_path: Path) -> None:
     page = Words(site / "skills/mallory/skill-0/index.html")
     assert "1.1.0. Withdrawn by its author: It tears." in page.text
     assert "No recorded test in simulation yet." in page.text
+    said = (
+        "Reported by 2 people, and not checked by us: 8 of 20 (40%, likely 22-61%) in simulation."
+    )
+    assert said in " ".join(page.text.split())
     assert (
         f"Revoked, because it does harm: {HOSTILE[2]}"
         in Words(site / "skills/zoe/harm/index.html").text

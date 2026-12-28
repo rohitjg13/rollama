@@ -94,4 +94,4 @@ ropaca submit pick-cube --video https://example.com/my-test
 - It only works with arms that come with ropaca, and with robot skills that others can get too.
 
 Anyone could change the records on their own computer. So these results are called **community reported**, and they never make an arm
-Verified. So far they are only collected: no command and no page shows them yet.
+Verified. The website shows them on the robot skill's page, next to our own and marked as reported by others.

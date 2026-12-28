@@ -15,7 +15,11 @@ export type Fit = {
   simulation: string | null;
   real: string | null;
   results: { simulated: boolean; with: string; text: string; date: string }[];
+  reported?: Reported[];
 };
+
+/** What others say. Nobody has checked it. */
+type Reported = { simulated: boolean; people: number; text: string };
 
 /** What people see of a skill first. */
 type Common = {
@@ -74,7 +78,14 @@ export type Arm = {
   origin: { kind: string; by: string; name: string; link: string } | null;
 };
 
-export const builtIn = listing.skills as BuiltIn[];
+const reported = listing.reported as Record<string, Record<string, Reported[]>>;
+const withReported = (version: string, fits: Fit[]) =>
+  fits.map((fit) => ({ ...fit, reported: reported[version]?.[fit.arm] }));
+
+export const builtIn = (listing.skills as BuiltIn[]).map((skill) => ({
+  ...skill,
+  fits: withReported(`${skill.name} ${skill.version}`, skill.fits),
+}));
 const compared = listing.shared as Record<string, Compared>;
 const entries = index.skills as Entry[];
 const revoked = index.revoked as Revoked[];
@@ -91,6 +102,8 @@ export const shared: Shared[] = [...new Set(entries.map((entry) => entry.name))]
   const all = entries.filter((entry) => entry.name === name).reverse();
   const shown = all.find((entry) => !whyNot(entry)) ?? all[0];
   const { kind, description, license, tags = [] } = shown.manifest;
+  const version = `${name} ${shown.version}`;
+  const known = compared[version];
   return {
     name,
     version: shown.version,
@@ -103,7 +116,7 @@ export const shared: Shared[] = [...new Set(entries.map((entry) => entry.name))]
     source: `${shown.source}/tree/${shown.commit}`,
     gone: whyNot(shown),
     versions: all.map((entry) => ({ version: entry.version, gone: whyNot(entry) })),
-    compared: compared[`${name} ${shown.version}`],
+    compared: known && { ...known, fits: withReported(version, known.fits) },
   };
 });
 export const arms = listing.arms as Arm[];

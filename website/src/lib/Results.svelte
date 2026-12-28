@@ -20,4 +20,8 @@
     {:else}No recorded test in simulation yet.{/if}
   </span>{/if}
   <span>{fit.real ? `Worked on real arms: ${fit.real}.` : "Untested on hardware."}</span>
+  {#if each}{#each fit.reported ?? [] as said}
+    <span>Reported by {said.people === 1 ? "one person" : `${said.people} people`}, and not checked by us:
+    {said.text} {said.simulated ? "in simulation" : "on a real arm"}.</span>
+  {/each}{/if}
 {/if}

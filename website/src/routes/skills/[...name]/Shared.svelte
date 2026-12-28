@@ -28,7 +28,7 @@
   <p>ropaca asks before it installs anything.</p>
 
   <h2>Does it work?</h2>
-  <p>Untested on hardware. We have no results from a simulation either. Below is what {skill.author} says that it needs. That it
+  <p>We haven’t tested it, neither in simulation nor on hardware. Below is what {skill.author} says that it needs. That it
   fits an arm doesn’t mean that it works.</p>
   {#if skill.compared}
     {#if skill.compared.warning}<p><strong>{skill.compared.warning}</strong></p>{/if}

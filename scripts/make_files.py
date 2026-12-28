@@ -18,7 +18,7 @@ from ropaca.runtime.run import planners_for
 from ropaca.schemas import Skill
 from ropaca.schemas.base import major
 from ropaca.schemas.profile import PROFILE
-from ropaca.schemas.registry import ENTRY, INDEX, RESULTS, REVOKED, Index
+from ropaca.schemas.registry import ENTRY, INDEX, RESULTS, REVOKED, Index, Results
 from ropaca.schemas.skill import SKILL, LearnedSkill, Param
 
 ROOT = Path(__file__).parents[1]
@@ -88,6 +88,7 @@ def website(shared: Index) -> dict[Path, str]:
             built_in(file, robots, results) for file in sorted(ROOT.glob("skills/*/skill.yaml"))
         ],
         "shared": strangers(shared, robots),
+        "reported": reported(registry.results(ROOT / "registry")),
         "arms": [arm(name, robot, planner(None)) for name, (robot, planner) in robots.items()],
     }
     text = json.dumps(found, indent=1, ensure_ascii=False) + "\n"
@@ -118,6 +119,22 @@ def strangers(shared: Index, robots: Arms) -> dict[str, Any]:
         if newest and (skill := newest.skill):
             # We have no results of theirs, and say so.
             found[f"{name} {newest.version}"] = _short(compared(skill, robots, []))
+    return found
+
+
+def reported(sent: list[Results]) -> dict[str, dict[str, list[dict[str, Any]]]]:
+    """What others have sent, for each version and arm. It never counts with our own results."""
+    alike: dict[tuple[str, str, bool], list[Results]] = {}
+    for each in sent:
+        alike.setdefault((f"{each.skill} {each.version}", each.arm, each.simulated), []).append(
+            each
+        )
+    found: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for (skill, arm, simulated), those in sorted(alike.items()):
+        tests = [test for each in those for test in each.tests]
+        count = Trials(sum(test.successes for test in tests), sum(test.trials for test in tests))
+        about = {"simulated": simulated, "people": len(those), "text": str(count)}
+        found.setdefault(skill, {}).setdefault(arm, []).append(about)
     return found
 
 
