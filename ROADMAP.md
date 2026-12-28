@@ -20,7 +20,8 @@ starts. The [README](README.md) says what works today.
    including [recording your own examples and fine-tuning](docs/learned-skills.md). The commands are written, and
    **untested on hardware**. What is missing is a robot skill that has really learned something.
 7. **Sharing.** Finding, installing and publishing robot skills, and sharing how often they worked on your
-   arm. Finding and installing is written, but the list isn't online yet.
+   arm. [All of it is written](docs/share-a-skill.md), but the list is still empty, and **nobody has published anything with it yet**.
+   What is missing is a first robot skill by someone else, and a place that shows the results.
 8. **A website** to browse robot skills and arms, more built-in robot skills, and version 1.0.
 
 ## Not planned

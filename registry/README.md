@@ -1,7 +1,7 @@
 # The list of shared robot skills
 
 ropaca hosts no robot skills, only this list. Each one stays in its author's own repository on GitHub. **The list is empty
-so far.** There is no command to add to it either. That comes later.
+so far.** `ropaca publish` adds to it, with a pull request. [The guide](../docs/share-a-skill.md) says how.
 
 ## One file for each version
 
@@ -42,9 +42,47 @@ revoked:
     reason: It sends your files to someone else.
 ```
 
+## Results
+
+`results/pick-cube/0.2.0/so101-real/priya.yaml` has all tests that one person did with one version on one kind of arm. `ropaca submit` writes it
+from the records of `ropaca test`:
+
+```yaml
+schema_version: 1
+skill: pick-cube
+version: 0.2.0
+skill_hash: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  # without the README
+arm: so101
+simulated: false
+submitter: priya
+submitter_id: 12345678
+tests:
+- began: 2026-12-28 09:30:00+00:00
+  ropaca: 0.4.5
+  profile_version: 1.0.0
+  params: {object: red cube, speed: 0.5}
+  trials: 20                    # those that count
+  successes: 17
+  failures: {grasp_missed: 2, other: 1}
+  invalid: 1                    # trials that don't count
+  video: https://example.com/my-test
+```
+
+A later pull request may add tests to the file, and never change or remove one. **These numbers are community reported.** People can change the
+records on their computer, so they never make an arm Verified. They aren't in the index, and nothing shows them yet.
+
+## The checks on a pull request
+
+`scripts/check_registry.py` has the rules, and `.github/workflows/registry.yml` runs it. **WRONG** has to be corrected. **FOR A MAINTAINER** also
+makes the check fail, because a person has to decide: the first contribution by someone, a name like another one, a neural
+network, a change to what belongs to someone else, or to any other file.
+
+For the maintainer: look at the list of changed files first. If the pull request touches anything outside `registry/`, the checks themselves could have been
+changed. Then merge by hand.
+
 ## The index
 
 `uv run scripts/make_index.py` checks all of this and names skills that look like others. `uv run scripts/make_files.py` writes the index, `index.json`:
 one JSON file with the lists `skills` and `revoked`. The website publishes it, and ropaca downloads it from
 https://ropaca.rohitjg.com/index/v1.json, or uses the address or path in `ROPACA_INDEX`. The formats: [entry](../docs/schemas/entry.schema.json),
-[revoked](../docs/schemas/revoked.schema.json), [index](../docs/schemas/index.schema.json).
+[results](../docs/schemas/results.schema.json), [revoked](../docs/schemas/revoked.schema.json), [index](../docs/schemas/index.schema.json).

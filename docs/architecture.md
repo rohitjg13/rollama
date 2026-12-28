@@ -21,7 +21,7 @@ It describes the whole design, and only part of that exists:
 | The plugin for LeRobot's own programs | Built, untested on hardware |
 | The list of shared robot skills, `search`, `pull`, `update` and `rm` | Built, but the list is still empty |
 | Recording examples and training on them | Built. Recording has only been tried in simulation, and training only for a few steps. Untested on hardware |
-| Publishing robot skills | Planned |
+| `skill validate`, `publish`, `withdraw`, `submit`, and the checks on pull requests to the list | Built, but only tried with programs that play GitHub and Hugging Face |
 
 ## The core rule
 
@@ -115,6 +115,25 @@ Each time an installed robot skill is used, ropaca compares its files with the h
 `run` and `test` get a new copy of that list once a day, and go on without it after three seconds. So **a revocation can take a day
 to arrive, and never arrives without a connection.** An installed robot skill keeps its author's name everywhere, also in the
 records of runs, so that it can't pass for a built-in one or use its results.
+
+`ropaca publish` works in this order. Up to the question it only looks, and all of it can be done again after a failure:
+
+1. Check the folder, with the rules in `vetting.py`, and run the robot skill in simulation.
+2. Ask `gh` who is signed in, and get a new copy of the list.
+3. Compare the folder with the author's repository. Show each file that changes and where it goes. Ask.
+4. Upload the weights of a neural network with `hf`, and write the commit that Hugging Face gives them into the `skill.yaml` that goes online.
+5. Make the repository if there is none, and push one commit.
+6. Download GitHub's archive of that commit. If its files are the same, make the hash from it.
+7. Put the entry and a new `index.json` on a branch in the author's own copy of ropaca's repository, and open a pull request.
+
+`ropaca withdraw` and `ropaca submit` use steps 2, 3 and 7. ropaca never sees a token, because `gh` and `hf` do all that needs one.
+
+A pull request that changes `registry/` starts `.github/workflows/registry.yml`. It may only read, and has no secrets. The rules are in
+`scripts/check_registry.py`, taken from the main branch and not from the pull request. First they look at everything as data: who sends it, whether
+the commit is really in a branch of that repository (GitHub also shows commits there that only a copy has), the hash, and the rules in `vetting.py`. Then
+`ropaca skill validate` runs each new version as a user without a network and without write access. What only a person can
+decide fails too, and says so. A pull request can also change the workflow itself. So a maintainer has to look at the list of
+changed files before merging, and nothing is merged automatically.
 
 ## One path to a motor
 

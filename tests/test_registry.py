@@ -176,10 +176,16 @@ def test_the_real_registry_is_in_order(tmp_path: Path) -> None:
 
 def test_the_examples_in_its_readme_are_right(shop: Shop) -> None:
     text = (ROOT / "registry/README.md").read_text()
-    entry, revoked = (yaml.safe_load(each) for each in re.findall(r"```yaml\n(.*?)```", text, re.S))
+    entry, revoked, results = (
+        yaml.safe_load(each) for each in re.findall(r"```yaml\n(.*?)```", text, re.S)
+    )
     shop.write(entry)
     shop.write(described("mallory/steal", folder("steal")))
     shop.revoke(*revoked["revoked"])
+    place = shop.place / "results/pick-cube/0.2.0/so101-real/priya.yaml"
+    place.parent.mkdir(parents=True)
+    place.write_text(yaml.safe_dump(results))
+    assert registry.results(shop.place)[0].tests[0].successes == 17
     index = registry.combine(shop.place)
     assert index.newest(TOWEL)
     assert index.newest("mallory/steal") is None

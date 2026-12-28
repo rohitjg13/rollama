@@ -24,6 +24,15 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - `ropaca search`, `pull`, `update` and `rm` find, install and remove robot skills that others share. Before it installs one, ropaca shows who
   made it and where its code is, and asks. It refuses files that aren't exactly those in the list, and versions that were revoked, also when they
   are installed already. **The public list is still empty.**
+- `ropaca skill validate` checks whether others could use your robot skill, looks for passwords and paths with your name in them, and tries it in
+  simulation.
+- `ropaca publish` puts a robot skill in your own GitHub account and asks for a place in the public list, with a pull request. The model of a
+  learned one goes to Hugging Face. It shows every file first and asks, and uses the login of `gh` and `hf`. `ropaca withdraw` takes a version back.
+- `ropaca submit` sends all results that `ropaca test` recorded for a robot skill, as "community reported". Nothing shows them yet.
+- **Nobody has published or sent anything for real yet**, only to programs that play GitHub and Hugging Face. See
+  [the guide](docs/share-a-skill.md).
+- [SAFETY.md](SAFETY.md#report-a-harmful-robot-skill) says how to report a shared robot skill that does harm.
+- A new robot skill from `ropaca skill new` has a `LICENSE` file.
 - `ropaca run a/b` now means the robot skill `b` by the author `a`. For a folder that is here, write `./a/b`.
 - `ropaca record` records examples for a neural network with your arm, through LeRobot. You move the arm with an SO-101 leader arm or
   with the keyboard. A real arm asks first. It refuses a camera picture that is too dark. The examples stay on your computer. This is

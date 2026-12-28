@@ -119,3 +119,16 @@ def test_the_guide_explains_every_check() -> None:
     assert set(re.findall(r"^\| `(\w+)` \| ", guide, re.M)) == {"check", *names}
     (example,) = re.findall(r"```yaml\n(success:.*?)```", guide, re.S)
     checks.validate_python(yaml.safe_load(example)["success"])
+
+
+def test_the_commands_for_sharing_exist() -> None:
+    """All but the first would go online, so nobody runs them here."""
+    guide = (DOCS / "share-a-skill.md").read_text()
+    blocks = "".join(re.findall(r"```bash\n(.*?)```", guide, re.S))
+    commands = re.findall(r"^ropaca (.*)$", blocks, re.M)
+    assert [command.split()[0] for command in commands] == [
+        "skill", "publish", "withdraw", "test", "submit",
+    ]  # fmt: skip
+    for command in commands:
+        words = [word.strip('"') for word in re.findall(r'"[^"]*"|\S+', command)]
+        assert CliRunner().invoke(app, [*words, "--help"]).exit_code == 0, command

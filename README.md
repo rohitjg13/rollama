@@ -135,7 +135,7 @@ begins with the author's name on GitHub.
 Such a skill is a program by someone you may not know, and **it can do everything that you can do on your computer**. So
 ropaca shows who made it and where its code is, and asks before it installs anything. It checks that you get exactly the files
 that are in the list, and refuses versions that turned out to do harm. It can't tell you whether a program is safe.
-[More about the list](registry/README.md)
+[Share your own](docs/share-a-skill.md) · [More about the list](registry/README.md)
 
 ## Does it work?
 

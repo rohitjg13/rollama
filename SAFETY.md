@@ -90,5 +90,17 @@ written to do harm could send commands to an arm by itself, past every check on 
 skills from people you trust. That is also what `ropaca pull` asks you. It checks that you get the files that are in the
 list, but nobody has checked what they do.
 
+## Report a harmful robot skill
+
+If a shared robot skill does harm, such as reading your files, or moving an arm so that it could hurt someone:
+
+1. Stop using it: `ropaca rm author/skill`.
+2. [Open an issue](https://github.com/rohitjg13/ropaca/issues/new) with its name, its version and what it does. Everyone can read that, so leave out
+   passwords and private files.
+
+If you are right, the version goes on
+[a list](registry/revoked.yaml) of what ropaca refuses to install and to run, with the reason. On computers that already have
+it, this can take a day to arrive, and it never arrives without a connection.
+
 Found a way to get an unsafe movement past the checks? Please
 [tell us](https://github.com/rohitjg13/ropaca/issues).

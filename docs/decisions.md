@@ -301,5 +301,17 @@ can hold devices, links and headers of any size, and all of these would need a c
 **`a/b` is a shared robot skill, and never a folder.** Otherwise a folder that someone has unpacked could stand for a skill that they
 trust. A folder is `./a/b`.
 
+**Published commits carry GitHub's address for the account, never the one in Git's settings.** People who press "yes" to a list of
+files don't expect their own email address to go online with it.
+
+**`ropaca publish` and `submit` have no `--yes`.** What was public once can't be taken back, so a person has to see it first. A script
+or a coding agent can't agree for them.
+
+**`ropaca submit` sends all tests, and a later one can only add to them.** Whoever could choose would send the good ones, often without
+meaning to.
+
+**A robot skill may import Python, NumPy and its own files.** The spec that we began with had a lock file and an environment for each robot
+skill. Nobody has needed that yet, so ropaca refuses lock files instead of ignoring them.
+
 **The index is strict, and its version is in its address.** An older ropaca refuses a field that it doesn't know, because
 that could be the one that says why not to install something. A new format gets a new address, and the old one stays.

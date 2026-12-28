@@ -106,3 +106,4 @@ pen bends, and a real table isn't perfectly flat.
 - Let the arm wave in a pattern instead: `ctx.arm.move_to(Pose(position=(0.2, 0.1, 0.2)))` moves the hand anywhere.
 - Begin with a robot skill that somebody else has made: `ropaca skill new my-pick --from pick-cube`.
 - Read [what else a robot skill can do](write-a-skill.md): find things, pick them up, stack, push and press.
+- [Share it](share-a-skill.md), so that others can install it with one command.

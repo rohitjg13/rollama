@@ -18,6 +18,11 @@ export const groups = [
         file: "docs/learned-skills.md",
         summary: "Show an arm what to do, and train a neural network on it. Untested on hardware.",
       },
+      {
+        slug: "share-a-skill",
+        file: "docs/share-a-skill.md",
+        summary: "Put a robot skill online for others, and send in how often one worked. Nobody has done it for real yet.",
+      },
     ],
   },
   {
