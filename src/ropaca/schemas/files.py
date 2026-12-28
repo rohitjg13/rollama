@@ -14,6 +14,7 @@ Location = tuple[int | str, ...]
 
 # A profile or manifest is a page or two. Anything much larger is a mistake or an attack.
 MAX_BYTES = 256 * 1024
+MAX_DEPTH = 30
 
 
 @dataclass(frozen=True)
@@ -75,7 +76,13 @@ def _parse(path: Path) -> tuple[yaml.MappingNode, Any]:
     try:
         text = path.read_text(encoding="utf-8")
         # An alias can make a tiny file expand into an enormous one.
+        deep = 0
         for event in yaml.parse(text, yaml.SafeLoader):
+            # Reading what is in thousands of lists in lists would take hours.
+            deep += isinstance(event, yaml.CollectionStartEvent)
+            deep -= isinstance(event, yaml.CollectionEndEvent)
+            if deep > MAX_DEPTH:
+                raise fail("This file is nested too deeply.", "Make it simpler.")
             if isinstance(event, yaml.AliasEvent):
                 line = event.start_mark.line + 1 if event.start_mark else 1
                 raise fail("YAML aliases (`*name`) aren't allowed.", "Write the value out.", line)

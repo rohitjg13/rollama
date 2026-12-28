@@ -271,6 +271,7 @@ def test_every_problem_is_listed_at_once_in_order(folder: Path) -> None:
         ("", "has no fields"),
         ("- 1\n- 2\n", "has no fields"),
         ("a: &x 1\nb: *x\n", "aliases"),
+        ("a: " + "[" * 100_000, "nested too deeply"),
         ("a: !!python/object/apply:os.system [ls]\n", "isn't valid YAML"),
     ],
 )
