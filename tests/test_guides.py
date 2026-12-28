@@ -1,5 +1,6 @@
 """The examples in the guides are copied out of them and tried."""
 
+import ast
 import re
 from pathlib import Path
 
@@ -119,6 +120,28 @@ def test_the_guide_explains_every_check() -> None:
     assert set(re.findall(r"^\| `(\w+)` \| ", guide, re.M)) == {"check", *names}
     (example,) = re.findall(r"```yaml\n(success:.*?)```", guide, re.S)
     checks.validate_python(yaml.safe_load(example)["success"])
+
+
+def test_the_messages_that_the_guide_explains_exist() -> None:
+    """What stands in quotes at the beginning of a line is what ropaca says, with ... for what
+    differs."""
+    said = []
+    for file in (DOCS.parent / "src/ropaca").rglob("*.py"):
+        for node in ast.walk(ast.parse(file.read_text())):
+            if isinstance(node, ast.JoinedStr):
+                text = ast.unparse(node).replace("{APP_NAME}", "ropaca")
+                said.append(str(ast.literal_eval(text.removeprefix("f"))))
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                said.append(node.value)
+    everything = "\n".join(said)
+    explained = []
+    for line in (DOCS / "troubleshooting.md").read_text().splitlines():
+        beginning = re.match(r'\| ([^|]*"[^|]*) \||- (".*?")', line)
+        explained += re.findall('"(.+?)"', beginning[0]) if beginning else []
+    assert len(explained) > 25
+    for message in explained:
+        for part in filter(None, map(str.strip, message.split("..."))):
+            assert part in everything, message
 
 
 def test_the_commands_for_sharing_exist() -> None:

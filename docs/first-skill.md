@@ -89,13 +89,16 @@ ropaca run ./draw-a-house --sim --arm panda
 ropaca run ./draw-a-house --sim --arm gen3lite
 ```
 
-These arms have six and seven joints, and your file is still the same. That is the point of ropaca.
+These arms have six and seven joints, and your file is still the same. That is the point of ropaca. Not every arm manages it, though: the
+`koch` can't reach that far with a pen, and the `wx250s` leaves out a part of the house. ropaca says so.
 
 One picture is little evidence. This tries it twenty times:
 
 ```bash
 ropaca test ./draw-a-house --sim --trials 20
 ```
+
+Nothing is random in this scene, so the twenty are nearly the same. A robot skill that has to find something gets another table each time.
 
 All of this is a simulation. **It says little about a real arm, and nobody has tried your robot skill on one.** A real
 pen bends, and a real table isn't perfectly flat.
@@ -106,4 +109,5 @@ pen bends, and a real table isn't perfectly flat.
 - Let the arm wave in a pattern instead: `ctx.arm.move_to(Pose(position=(0.2, 0.1, 0.2)))` moves the hand anywhere.
 - Begin with a robot skill that somebody else has made: `ropaca skill new my-pick --from pick-cube`.
 - Read [what else a robot skill can do](write-a-skill.md): find things, pick them up, stack, push and press.
+- If something goes wrong, look at [the usual problems](troubleshooting.md).
 - [Share it](share-a-skill.md), so that others can install it with one command.

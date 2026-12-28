@@ -124,4 +124,5 @@ ropaca test pick-cube --object "red cube" --arm ./my-arm --sim
 | Joints jump when they switch on | Bring the arm closer to its home pose first |
 | All joints jump when the power comes back | Run `ropaca stop --release` before you switch it on again |
 
-For anything else, [tell us](https://github.com/rohitjg13/ropaca/issues).
+[Here are more problems](troubleshooting.md), such as an arm that isn't found or doesn't move. For anything else,
+[tell us](https://github.com/rohitjg13/ropaca/issues).

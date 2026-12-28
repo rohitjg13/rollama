@@ -80,6 +80,16 @@ export const groups = [
       },
     ],
   },
+  {
+    name: "Help",
+    guides: [
+      {
+        slug: "troubleshooting",
+        file: "docs/troubleshooting.md",
+        summary: "What usually helps with installing, the browser, cameras, cables, arms and results.",
+      },
+    ],
+  },
 ];
 
 export const guides = groups.flatMap((group) => group.guides);

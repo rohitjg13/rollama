@@ -184,6 +184,10 @@ The seeds to repeat them are in [results.json](docs/results.json). Every night, 
 - **Replace a power switch.** ropaca limits what an arm does, but it isn't a safety system.
   [Read this first](SAFETY.md).
 
+## If something doesn't work
+
+`ropaca doctor` looks at your computer and your arm. [This page](docs/troubleshooting.md) has the usual problems, and what helps.
+
 ## How it works
 
 A **robot skill** says what it needs. A **profile** says what your arm has. ropaca brings the two together: it
