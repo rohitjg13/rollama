@@ -24,7 +24,7 @@ from ropaca.schemas.skill import FailureCode
 
 # What a manifest's `sdk` range is compared with. A change that breaks skills raises the second
 # number until 1.0, and the first one after that.
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 
 __all__ = [
     "VERSION",
@@ -195,6 +195,11 @@ class Context:
     def wait(self, seconds: float) -> None:
         """Use this and not `time.sleep`, which means nothing to a simulation."""
         self._ask(protocol.Wait(seconds=seconds))
+
+    @property
+    def time(self) -> float:
+        """Seconds since the run began. Like `wait`, this goes by the arm's own time."""
+        return self._ask(protocol.WhatTime())
 
     def fail(self, code: FailureCode, message: str) -> Result:
         return Result(success=False, code=code, message=message)

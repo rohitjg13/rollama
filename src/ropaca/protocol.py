@@ -248,6 +248,12 @@ class Wait(Request[None]):
     seconds: Annotated[float, Field(ge=0, le=60)]
 
 
+class WhatTime(Request[float]):
+    """Seconds since the run began, in the arm's own time, like those of `Wait`."""
+
+    ask: Literal["time"] = "time"
+
+
 class CheckSuccess(Request[Result]):
     ask: Literal["check_success"] = "check_success"
 
@@ -297,6 +303,7 @@ AnyRequest = Annotated[
     | SetGripper
     | IsHolding
     | Wait
+    | WhatTime
     | CheckSuccess
     | Log
     | FindSpot

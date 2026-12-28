@@ -146,6 +146,8 @@ class Session:
                 return self._is_holding()
             case protocol.Wait():
                 return self._controller.wait(request.seconds)
+            case protocol.WhatTime():
+                return self._controller.passed
             case protocol.CheckSuccess():
                 return self.verdict()
             case protocol.Log():

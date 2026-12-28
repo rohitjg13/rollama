@@ -109,6 +109,7 @@ left and +z up. Speeds go from 0 to 1, where 1 is as fast as the arm is allowed 
 | `ctx.gripper.is_holding()` | `True`, `False`, or `None` if this arm can't tell |
 | `ctx.robot` | Facts, such as `reach` and `max_opening` |
 | `ctx.wait(1)`, `ctx.log("...")` | Seconds of the arm's own time, and a line for `ropaca logs` |
+| `ctx.time` | Seconds since the run began, for things that have to happen on a beat. Needs `sdk: ">=0.1.2,<0.2"` |
 
 A `Pose` can also say which way the hand points. `Pose(position=(x, y, z), rotation=(0, 1, 0, 0))` points
 straight down, with the fingers closing from side to side. The four numbers are a quaternion with its

@@ -119,6 +119,11 @@ class Controller:
         """Seconds until the time of the run is up."""
         return max(0.0, self._end - self.state.time)
 
+    @property
+    def passed(self) -> float:
+        """Seconds since the run began."""
+        return self.state.time - self._end + self._limit
+
     def follow(self, motion: Path) -> None:
         """Move, and come back once the arm has arrived and stands still."""
         gripper = self.sent.gripper

@@ -120,6 +120,16 @@ def test_only_the_first_answer_counts(bench: Bench) -> None:
     assert bench.ask(protocol.CheckSuccess()) == first
 
 
+def test_the_time(bench: Bench) -> None:
+    """Without it, a skill can't keep to a beat: it doesn't know how long a movement took."""
+    before = bench.ask(protocol.WhatTime())
+    assert before < 0.1
+    bench.ask(protocol.Wait(seconds=1.5))
+    assert bench.ask(protocol.WhatTime()) - before == pytest.approx(1.5, abs=0.05)
+    bench.pick("red cube")
+    assert bench.ask(protocol.WhatTime()) == pytest.approx(bench.simulation.data.time, abs=0.05)
+
+
 def test_something_that_was_dropped(bench: Bench) -> None:
     bench.pick("red cube")
     bench.ask(protocol.SetGripper(opening=1))
