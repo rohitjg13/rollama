@@ -242,10 +242,10 @@ def test_texts_from_strangers_stay_text(tmp_path: Path) -> None:
     page = Words(site / "skills/mallory/skill-0/index.html")
     assert "1.1.0. Withdrawn by its author: It tears." in page.text
     assert "No recorded test in simulation yet." in page.text
-    said = (
+    others_say = (
         "Reported by 2 people, and not checked by us: 8 of 20 (40%, likely 22-61%) in simulation."
     )
-    assert said in " ".join(page.text.split())
+    assert others_say in " ".join(page.text.split())
     assert (
         f"Revoked, because it does harm: {HOSTILE[2]}"
         in Words(site / "skills/zoe/harm/index.html").text
