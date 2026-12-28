@@ -1,0 +1,68 @@
+# Checks what people send to the list of shared robot skills. It gets programs by strangers, so it has
+# no secrets and may only read. Nothing here merges anything.
+name: Registry
+
+on:
+  pull_request: # never pull_request_target, which would run with write access
+    paths: ["registry/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Shared robot skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Where the user below can read it.
+      UV_PROJECT_ENVIRONMENT: /opt/check/ropaca
+      UV_PYTHON_INSTALL_DIR: /opt/check/python
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: change
+      - name: The rules come from the main branch, and not from the pull request
+        run: git -C change worktree add "$PWD/main" HEAD^1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+          working-directory: main
+      - name: Install ropaca and what simulated cameras draw with
+        working-directory: main
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends libegl1 libgl1-mesa-dri
+          sudo install -d -o "$USER" /opt/check
+          uv sync --locked --no-dev --no-editable
+      - name: The rules
+        env:
+          LOGIN: ${{ github.event.pull_request.user.login }}
+          ID: ${{ github.event.pull_request.user.id }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          echo "::stop-commands::$(uuidgen)" # GitHub obeys lines that begin with two colons
+          /opt/check/ropaca/bin/python main/scripts/check_registry.py change \
+            --login "$LOGIN" --id "$ID" --association "$ASSOCIATION" --out /opt/check/skills
+      # Also if only a maintainer can decide, because this helps with that.
+      - name: New versions run in simulation, without a network and without write access
+        if: ${{ !cancelled() }}
+        run: |
+          echo "::stop-commands::$(uuidgen)"
+          shopt -s nullglob
+          for folder in /opt/check/skills/*; do
+            sudo systemd-run --pipe --wait --collect --quiet \
+              -p DynamicUser=yes -p PrivateNetwork=yes -p ProtectSystem=strict -p ProtectHome=yes \
+              -p PrivateTmp=yes -p NoNewPrivileges=yes -p CapabilityBoundingSet= \
+              -p MemoryMax=6G -p TasksMax=256 -p RuntimeMaxSec=600 \
+              --setenv=HOME=/tmp --setenv=ROPACA_HOME=/tmp/ropaca --setenv=LP_NUM_THREADS=1 \
+              --setenv=PYTHONDONTWRITEBYTECODE=1 \
+              /opt/check/ropaca/bin/ropaca skill validate "$folder"
+          done

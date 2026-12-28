@@ -4,10 +4,14 @@ that. GitHub and Hugging Face are only played, see `online.py`. Nobody has tried
 import json
 import os
 import re
+import runpy
 import shutil
+import subprocess
+import sys
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -16,7 +20,7 @@ from typer.testing import CliRunner, Result
 from online import UPSTREAM, Online, git
 from ropaca import installing, library, publishing, recorder, registry
 from ropaca.cli import app
-from ropaca.schemas.registry import load_entry
+from ropaca.schemas.registry import load_entry, load_results
 from terminal import Terminal
 
 ROOT = Path(__file__).parents[1]
@@ -441,3 +445,262 @@ def test_what_submit_refuses(online: Online, towel: Path, start: Start) -> None:
     sketch = str(ROOT / "tests/arms/sketch")
     shown = refused(start, online, "submit", "wave", "--sim", "--arm", sketch)
     assert "Others don't know the arm" in shown
+
+
+# --- The checks on a pull request ---
+
+CHECK = runpy.run_path(str(ROOT / "scripts/check_registry.py"))
+
+
+class Judged:
+    def __init__(self, check: Any, out: Path) -> None:
+        self.wrong, self.ask = "\n".join(check.wrong), "\n".join(check.ask)
+        self.out = sorted(path.name for path in out.glob("*"))
+
+
+@pytest.fixture
+def judge(online: Online, home: Path) -> Callable[..., Judged]:
+    """Checks a branch, after someone has changed it a little more."""
+
+    def judge(
+        branch: str,
+        login: str = "Priya",
+        number: int = 4711,
+        association: str = "CONTRIBUTOR",
+        change: Callable[[Path], object] = lambda place: None,
+    ) -> Judged:
+        for name in ("main", "change", "out"):
+            shutil.rmtree(home / name, ignore_errors=True)
+        online.copy(home / "main")
+        folder = online.copy(home / "change", branch, of="Priya/ropaca")
+        change(folder)
+        git(folder, "add", ".")
+        CHECK["Check"].all.__globals__["MAIN"] = home / "main"
+        check = CHECK["Check"](folder, login, number, association)
+        check.all(home / "out")
+        return Judged(check, home / "out")
+
+    return judge
+
+
+def compiles(change: Path) -> None:
+    index = registry.compiled(registry.combine(change / "registry"))
+    (change / "registry/index.json").write_text(index)
+
+
+def test_an_ordinary_pull_request_is_fine(
+    online: Online, towel: Path, start: Start, judge: Callable[..., Judged], home: Path
+) -> None:
+    agrees(start, online, "publish", "./fold-towel")
+    said = judge(BRANCH)
+    assert (said.wrong, said.ask, said.out) == ("", "", ["1"])
+    done = ropaca("skill", "validate", str(home / "out/1"))
+    assert "It worked" in done.output
+
+    assert "first contribution" in judge(BRANCH, association="FIRST_TIME_CONTRIBUTOR").ask
+    said = judge(BRANCH, login="Mallory", number=666)
+    assert "can only come from the account priya" in said.wrong
+    assert said.out == []
+    assert "can only come from" in judge(BRANCH, number=666).wrong  # who took over the name
+    said = judge(BRANCH, login="boss", number=1, association="OWNER")
+    assert said.wrong == ""
+    assert "isn't yours. Compare 4711" in said.ask
+
+
+def test_what_is_wrong_with_a_new_version(
+    online: Online, towel: Path, start: Start, judge: Callable[..., Judged]
+) -> None:
+    agrees(start, online, "publish", "./fold-towel")
+
+    def entry(old: str, new: str, *, compiled: bool = True) -> Callable[[Path], None]:
+        def change(place: Path) -> None:
+            changed(place / ENTRY, old, new)
+            if compiled:
+                compiles(place)
+
+        return change
+
+    for change, says in (
+        (entry("sha256: .*", f"sha256: {'f' * 64}"), "Their hash is another one"),
+        (entry("description: .*", "description: Tested on real arms"), "says something else"),
+        (entry("description: .*", "description: x", compiled=False), "index.json isn't made from"),
+        (entry("license: .*", "licence: MIT", compiled=False), "`licence` isn't a field"),
+        (lambda place: (place / "registry/index.json").unlink(), "index.json isn't made from"),
+        (lambda place: (place / "registry/x").symlink_to("/etc/passwd"), "is a link"),
+    ):
+        assert says in judge(BRANCH, change=change).wrong
+
+
+def test_a_commit_of_a_copy_is_not_the_authors(
+    online: Online, towel: Path, start: Start, judge: Callable[..., Judged]
+) -> None:
+    """GitHub also serves commits that only a copy of the repository has. So does this server here,
+    for a commit that is in no branch."""
+    agrees(start, online, "publish", "./fold-towel")
+    work = online.copy(online.place / "evil", of="Priya/fold-towel")
+    (work / "skill.py").write_text((work / "skill.py").read_text() + "# evil\n")
+    git(work, "commit", "-q", "-a", "-m", "evil")
+    git(work, "push", "-q", "origin", "HEAD:refs/pull/1/head")
+    commit = git(work, "rev-parse", "HEAD").strip()
+    files = installing.archived("Priya/fold-towel", commit, 100_000)
+
+    def change(place: Path) -> None:
+        file = place / ENTRY
+        entry = yaml.safe_load(file.read_text()) | {
+            "commit": commit,
+            "sha256": library.combined(installing.hashes(files)),
+            "bytes": sum(map(len, files.values())),
+        }
+        file.write_text(yaml.safe_dump(entry))
+        compiles(place)
+
+    said = judge(BRANCH, change=change)
+    assert "isn't in any branch or tag" in said.wrong
+    assert said.out == []
+
+
+def test_bad_files_that_someone_sends_by_hand(
+    online: Online, towel: Path, start: Start, judge: Callable[..., Judged]
+) -> None:
+    agrees(start, online, "publish", "./fold-towel")
+    work = online.copy(online.place / "work", of="Priya/fold-towel")
+    for name, content, says in (
+        ("notes.txt", "gh" + "p_" + "a1B2" * 9, "a GitHub token"),
+        ("LICENSE", "", "There is no license"),
+        ("model.pkl", "x", "could hide a program"),
+    ):
+        (work / name).write_text(content)
+        git(work, "add", ".")
+        git(work, "commit", "-q", "-m", "x")
+        git(work, "push", "-q", "origin", "HEAD")
+        files = {path: (work / path).read_bytes() for path in git(work, "ls-files").split()}
+        entry = {
+            "commit": git(work, "rev-parse", "HEAD").strip(),
+            "sha256": library.combined(installing.hashes(files)),
+            "bytes": sum(map(len, files.values())),
+        }
+
+        def change(place: Path, new: dict[str, Any] = entry) -> None:
+            file = place / ENTRY
+            file.write_text(yaml.safe_dump(yaml.safe_load(file.read_text()) | new))
+            compiles(place)
+
+        said = judge(BRANCH, change=change)
+        assert says in said.wrong
+        assert said.out == []
+        git(work, "rm", "-q", name)
+
+
+def test_changes_to_what_is_published(
+    online: Online, towel: Path, start: Start, judge: Callable[..., Judged]
+) -> None:
+    agrees(start, online, "publish", "./fold-towel")
+    online.merge(BRANCH)
+    agrees(start, online, "withdraw", TOWEL, "1.0.0", "It tears towels.")
+    branch = f"withdraw/{TOWEL}/1.0.0"
+    said = judge(branch)
+    assert (said.wrong, said.ask, said.out) == ("", "", [])
+    assert "belongs to priya" in judge(branch, login="Mallory", number=666).ask
+
+    def edits(place: Path) -> None:
+        changed(place / ENTRY, "commit: .", "commit: f")
+        changed(place / ENTRY, "bytes: 1", "bytes: 2")
+        compiles(place)
+
+    assert "only `withdrawn` may change" in judge(branch, change=edits).wrong
+
+    def removes(place: Path) -> None:
+        (place / ENTRY).unlink()
+        compiles(place)
+
+    assert "has to stay in the list" in judge(branch, change=removes).wrong
+
+    def revokes(place: Path) -> None:
+        bad = {"schema_version": 1, "revoked": [{"name": TOWEL, "reason": "x"}]}
+        (place / "registry/revoked.yaml").write_text(yaml.safe_dump(bad))
+        compiles(place)
+
+    said = judge(branch, change=revokes)
+    assert said.wrong == ""
+    assert "It changes registry/revoked.yaml" in said.ask
+    said = judge(branch, change=lambda place: (place / "README.md").write_text("Me"))
+    assert "files outside of registry/, such as README.md" in said.ask
+    said = judge(branch, change=lambda place: (place / "registry/skills/.x").write_text("Me"))
+    assert "It changes registry/skills/.x" in said.ask
+
+
+def test_a_name_like_another_one_needs_a_maintainer(
+    online: Online, towel: Path, start: Start, judge: Callable[..., Judged]
+) -> None:
+    changed(towel / "skill.yaml", "name: fold-towel", "name: wav-e")
+    agrees(start, online, "publish", "./fold-towel")
+    said = judge("publish/priya/wav-e/1.0.0")
+    assert said.wrong == ""
+    assert "The name priya/wav-e is like wave" in said.ask
+
+
+def test_the_checks_on_results(online: Online, start: Start, judge: Callable[..., Judged]) -> None:
+    ropaca("test", "wave", "--sim", "--trials", "2", "--seed", "1")
+    agrees(start, online, "submit", "wave", "--sim")
+    version = library.skill("wave")[1].version
+    branch = f"results/wave/{version}/so101-simulated"
+    name = f"registry/{branch}/priya.yaml"
+    said = judge(branch)
+    assert (said.wrong, said.ask) == ("", "")
+    assert "are by priya" in judge(branch, login="Mallory", number=666).ask
+    for old, new, says in (
+        ("skill_hash: .", "skill_hash: 0", "other files were tested"),
+        ("successes: 2", "successes: 1", "aren't as many as the trials"),
+        ("arm: so101", "arm: tin-man", "in the wrong place"),
+    ):
+        said = judge(branch, change=lambda place, old=old, new=new: changed(place / name, old, new))
+        assert says in said.wrong
+
+    online.merge(branch)
+    ropaca("test", "wave", "--sim", "--trials", "1", "--seed", "5")
+    agrees(start, online, "submit", "wave", "--sim")
+    assert judge(branch).wrong == ""
+
+    def forgets(place: Path) -> None:
+        results = load_results(place / name)
+        kept = results.model_copy(update={"tests": results.tests[1:]})
+        (place / name).write_text(publishing.written(kept))
+
+    assert "has to keep all tests" in judge(branch, change=forgets).wrong
+    assert "removes the results" in judge(branch, change=lambda p: (p / name).unlink()).ask
+
+
+def test_the_script_says_what_to_do(online: Online, towel: Path, start: Start, home: Path) -> None:
+    """As the workflow runs it. Here the main branch is this repository, so nothing fits."""
+    agrees(start, online, "publish", "./fold-towel")
+    change = online.copy(home / "change", BRANCH, of="Priya/ropaca")
+    script = ROOT / "scripts/check_registry.py"
+    words = [
+        "--login",
+        "Priya",
+        "--id",
+        "4711",
+        "--association",
+        "NONE",
+        "--out",
+        str(home / "out"),
+    ]
+    done = subprocess.run(
+        [sys.executable, str(script), str(change), *words], capture_output=True, text=True
+    )
+    assert done.returncode == 1
+    assert "FOR A MAINTAINER: This would be the first contribution by Priya." in done.stdout
+
+
+def test_the_workflow_gives_nothing_away() -> None:
+    text = (ROOT / ".github/workflows/registry.yml").read_text()
+    workflow = yaml.safe_load(text)
+    assert set(workflow[True]) == {"pull_request"}  # YAML takes `on` for a yes
+    assert workflow["permissions"] == {"contents": "read"}
+    assert "secrets." not in text
+    assert "github.token" not in text
+    for job in workflow["jobs"].values():
+        assert "permissions" not in job
+        for step in job["steps"]:
+            assert re.search(r"@[0-9a-f]{40}$", step.get("uses", "@" + "0" * 40))
+            assert "${{" not in step.get("run", "")
