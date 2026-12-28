@@ -1,8 +1,12 @@
 """Webcams, with a stand-in for OpenCV's. Untested on hardware."""
 
+import socket
+import struct
 import subprocess
 import sys
 import threading
+import urllib.error
+import urllib.request
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -14,6 +18,7 @@ import pytest
 
 from ropaca import cameras
 from ropaca.cameras import Webcam
+from ropaca.cli.page import Page
 from ropaca.own import CameraPlace
 from ropaca.types import Camera, now
 
@@ -160,3 +165,21 @@ def test_without_opencv_it_says_how_to_get_it(monkeypatch: pytest.MonkeyPatch) -
 def test_opencv_is_only_loaded_when_it_is_needed() -> None:
     code = "import sys, ropaca.cameras, ropaca.calibration.camera\nassert 'cv2' not in sys.modules"
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_the_page_answers_nobody_without_the_key(capfd: pytest.CaptureFixture[str]) -> None:
+    with Page(lambda address: None, open_browser=False) as page:
+        port = int(page.address.split("/")[2].partition(":")[2])
+        for path, method in (("", "GET"), ("film", "GET"), ("guessed/film", "GET"), ("", "POST")):
+            request = urllib.request.Request(f"http://127.0.0.1:{port}/{path}", method=method)
+            with pytest.raises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(request, timeout=5)  # noqa: S310
+            error.value.close()
+        for _ in range(3):  # someone who hangs up in the middle
+            stranger = socket.create_connection(("127.0.0.1", port))
+            stranger.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            stranger.sendall(b"GE")
+            stranger.close()
+        with urllib.request.urlopen(page.address, timeout=5) as answer:  # noqa: S310
+            assert b"film" in answer.read()
+    assert capfd.readouterr() == ("", "")  # whoever watches the arm reads this terminal

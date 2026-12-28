@@ -59,7 +59,11 @@ class Page:
             def log_message(self, format: str, *args: object) -> None:
                 """The terminal is for the user."""
 
-        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        class Server(http.server.ThreadingHTTPServer):
+            def handle_error(self, *_: object) -> None:
+                """Someone has hung up."""
+
+        self._server = Server(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
         self.address = f"http://127.0.0.1:{self._server.server_address[1]}/{key}/"
         threading.Thread(target=self._server.serve_forever, args=(0.05,), daemon=True).start()
