@@ -19,12 +19,13 @@ import tempfile
 import threading
 from collections import defaultdict
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import stand
-from measure import moments
+from measure import Eye, moments
 
 from ropaca import frames, library, protocol, recorder
 from ropaca.kinematics import Kinematics
@@ -149,17 +150,22 @@ def attempt(
 
 def answers(model: policy.Policy, seed: int) -> Iterator[dict[str, Any]]:
     """Where the network sends the hand within the next second, with pictures of the same moment
-    from several cameras: how far from its answer to a real picture from the training's place."""
+    from several cameras: how far from its answer to a real picture from the training's place.
+
+    To see what a difference comes from, two more pictures are put together from the real and the
+    corrected one: the corrected one with the real arm, and the real one with the corrected arm.
+    """
     robot, (folder, skill) = library.arm(stand.ARM), library.skill("pick-cube")
     params = {"object": "red cube", "speed": 0.5}
     run = simulate(stand.ARM, robot, folder, skill, params, Options(seed=seed))
     targets, kinematics = recorder.targets(run), Kinematics(robot)
     first, _, low, _ = moments(targets, run.seconds)
+    red = next(thing.name for thing in run.objects if thing.colour == "red")
     found: list[dict[str, Any]] = []
 
     @contextlib.contextmanager
     def watch(simulation: Simulation) -> Iterator[None]:
-        eye, tick = simulation.cameras["front"], 0
+        eye, shapes, tick = simulation.cameras["front"], Eye(simulation, red), 0
 
         def look() -> None:
             nonlocal tick
@@ -174,7 +180,8 @@ def answers(model: policy.Policy, seed: int) -> Iterator[dict[str, Any]]:
                 return grip(kinematics.tool(np.radians(last[:-1])))
 
             stand.put(simulation)
-            before = answer(eye.take())
+            real, arm = eye.take(), shapes.look()[..., 1:2] > 0
+            before = answer(real)
 
             def note(far: float, turned: float, how: str, view: View) -> None:
                 off = 1000 * math.dist(answer(view)[:2], before[:2])
@@ -185,10 +192,21 @@ def answers(model: policy.Policy, seed: int) -> Iterator[dict[str, Any]]:
                 elsewhere(simulation, seed, far, turned)
                 view = eye.take()
                 note(far, turned, "as it is", view)
-                note(far, turned, "corrected", stand.corrected(view))
+                new = stand.corrected(view)
+                note(far, turned, "corrected", new)
+                moved = stand.corrected(replace(view, image=shapes.look())).image[..., 1:2] > 0
+                for how, ours, others in (
+                    ("corrected, with the real arm", real, new),
+                    ("real, with the corrected arm", new, real),
+                ):
+                    image = np.where(arm | moved, ours.image, others.image)
+                    note(far, turned, how, replace(new, image=image))
 
         simulation.after_tick = look
-        yield
+        try:
+            yield
+        finally:
+            shapes.close()
 
     replay(run, robot, targets[: low + 1], show=watch)
     yield from found
