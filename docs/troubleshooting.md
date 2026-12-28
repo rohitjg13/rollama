@@ -15,7 +15,7 @@ is untested on hardware.
 | `command not found: ropaca` | Run `uv tool update-shell`, and open a new terminal |
 | `No matching distribution found for ropaca`, from `pip` | Your Python is older than 3.12. Use uv, which gets a newer one by itself |
 | `Failed to fetch: https://pypi.org/simple/ropaca/` | uv can't get to the internet. If you need a proxy, uv and ropaca take it from the variable `HTTPS_PROXY` |
-| `No such command`, or "isn't available yet" | Yours is older than this page: `uv tool upgrade ropaca`. With `uvx`, write `uvx ropaca@latest demo`. [The README](../README.md#run-a-robot-skill) says what isn't released yet, and how to get it now |
+| `No such command`, or that a command isn't available yet | Yours is older than this page: `uv tool upgrade ropaca`. With `uvx`, write `uvx ropaca@latest demo`. [The README](../README.md#run-a-robot-skill) says what isn't released yet, and how to get it now |
 | `esptool` or OpenCV `isn't installed`, although it was | uv only keeps what you name the last time, so name both: `uv tool install "ropaca[camera,flash]"` |
 
 `uv tool uninstall ropaca` removes it. Your runs, your settings and what LeRobot needs are in a folder of their own. `ropaca doctor --config`
