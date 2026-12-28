@@ -1,0 +1,19 @@
+name: A shared robot skill does harm
+description: It reads your files, for example, or moves an arm in a dangerous way
+body:
+  - type: markdown
+    attributes:
+      value: "Stop using it first: `ropaca rm author/skill`. Everyone can read this form, so leave out passwords and private files."
+  - type: input
+    id: skill
+    attributes:
+      label: Which robot skill, and which version?
+      placeholder: priya/fold-towel 1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: harm
+    attributes:
+      label: What does it do, and how did you notice?
+    validations:
+      required: true

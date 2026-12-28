@@ -1,0 +1,23 @@
+name: I tried it on a real arm
+description: It worked, or it didn't. Both help
+body:
+  - type: input
+    id: arm
+    attributes:
+      label: Which arm is it?
+      placeholder: SO-101, or homemade with six MG996R servos
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How far did you get in the checklist, and what happened?
+      description: Say at which step it stopped, if it did. A link to a video helps.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: What does `ropaca doctor` say?
+      description: Look through it first, and take out what others shouldn't see.
+      render: text

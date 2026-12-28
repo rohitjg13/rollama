@@ -1,0 +1,19 @@
+name: An idea for a robot skill
+description: Something that an arm on a table could do
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What should the arm do?
+    validations:
+      required: true
+  - type: input
+    id: check
+    attributes:
+      label: How would we know that it worked?
+      placeholder: The red cube lies on the blue one
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: Not for weapons, not on people or animals, and nothing where a mistake could hurt someone.

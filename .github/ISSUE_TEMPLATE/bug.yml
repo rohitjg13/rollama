@@ -1,0 +1,24 @@
+name: Something goes wrong
+description: An error, a strange movement, or a sentence that nobody understands
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: Copy the command and all that ropaca said.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: What does `ropaca doctor` say?
+      description: Look through it first, and take out what others shouldn't see.
+      render: text
+  - type: dropdown
+    id: arm
+    attributes:
+      label: Was it a real arm?
+      options: ["No, a simulated one", "Yes, a real one", "No arm was involved"]
+    validations:
+      required: true

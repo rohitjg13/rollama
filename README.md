@@ -187,6 +187,7 @@ can move a ropaca arm. It is untested on hardware.
 - [Write a robot skill](docs/first-skill.md) and try it in simulation.
 - [Add your arm](docs/add-your-arm.md), and share its description with others who have built the same one.
 - Tell us what goes wrong, or what you miss, in an [issue](https://github.com/rohitjg13/ropaca/issues).
+- [Help with ropaca itself](CONTRIBUTING.md). A test on a real arm helps most.
 
 Apache-2.0. The models of the arms come from The Robot Studio, Trossen Robotics, Franka Robotics, Kinova,
 Alexander Koch and MuJoCo Menagerie, under their own licences ([details](THIRD_PARTY.md)).
