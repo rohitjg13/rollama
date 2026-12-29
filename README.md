@@ -44,6 +44,9 @@ Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 | `gen3lite` | Kinova Gen3 lite | 6 | Two fingers swing, with two joints each |
 | `rx200` | ReactorX-200 | 5 | Two fingers slide |
 | `koch` | Koch low-cost arm | 5 | One finger swings towards the other |
+| `xarm7` | UFACTORY xArm 7 | 7 | Two fingers swing, and stay parallel |
+| `vx300s` | ViperX 300 S | 6 | Two fingers slide |
+| `arx-l5` | ARX L5 | 6 | Two fingers slide |
 
 **This page is a little ahead of the released version, 0.5.0.** [The changelog](CHANGELOG.md) says what isn't released yet.
 
@@ -129,7 +132,7 @@ def pick_cube(ctx: Context, object: str, speed: float) -> Result:
 ```
 
 That is all its code. It has no pins, no motors and no joint angles, so nothing ties it to one arm. In
-simulation, this same file works on five arms with five, six and seven joints. We kept two arms for the end,
+simulation, this same file works on eight arms with five, six and seven joints. We kept two of them for the end,
 without a change to ropaca. One worked at the first attempt, and the other
 [showed a fault in our simulation](docs/decisions.md).
 
@@ -215,4 +218,4 @@ can move a ropaca arm. It is untested on hardware.
 - [Help with ropaca itself](CONTRIBUTING.md). A test on a real arm helps most.
 
 Apache-2.0. The models of the arms come from The Robot Studio, Trossen Robotics, Franka Robotics, Kinova,
-Alexander Koch and MuJoCo Menagerie, under their own licences ([details](THIRD_PARTY.md)).
+Alexander Koch, UFACTORY, ARX and MuJoCo Menagerie, under their own licences ([details](THIRD_PARTY.md)).

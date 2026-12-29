@@ -1,0 +1,33 @@
+schema_version: 1
+model: arx-l5
+profile_version: 1.0.0
+display_name: "ARX L5"
+author: ropaca
+license: BSD-3-Clause
+controller: {backend: sim}
+geometry:
+  file: arx_l5.xml
+  tool_link: link6
+  tool_offset: {xyz_mm: [156.5, 0, 0], rpy_deg: [0, 90, 0]}
+joints:  # limits are the model's, and speeds are a guess
+  - {name: joint1, limits_deg: [-179, 179], max_speed_dps: 120}
+  - {name: joint2, limits_deg: [0, 179], home_deg: 80, max_speed_dps: 120}
+  - {name: joint3, limits_deg: [0, 179], home_deg: 80, max_speed_dps: 120}
+  - {name: joint4, limits_deg: [-97, 97], home_deg: -90, max_speed_dps: 120}
+  - {name: joint5, limits_deg: [-97, 97], max_speed_dps: 120}
+  - {name: joint6, limits_deg: [-179, 179], max_speed_dps: 120}
+gripper:
+  type: parallel
+  joint: joint7
+  open_mm: 44
+  closed_mm: 0
+  max_opening_mm: 88
+  feedback: position_and_load
+cameras:
+  - {role: front, mount: fixed}
+limits:
+  payload_g: 500  # a guess, because we found no data sheet by its maker
+  payload_source: estimated
+  max_tool_speed_mps: 0.25  # a guess too, and the same as for any arm whose maker gives no number
+  workspace_mm: {min: [60, -500, 0], max: [600, 500, 600]}
+stop_mode: hold

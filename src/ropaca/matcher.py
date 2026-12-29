@@ -231,13 +231,14 @@ def _can_work(region: Region, planner: Planner) -> Callable[[float, float], bool
     """Tells for a distance and an angle whether the arm can move there as a skill would."""
     low, high = (max(height, planner.lowest) for height in region.height)
     down = region.approach == "down"
+    furthest = planner.kinematics.furthest()  # takes a while, so only once
 
     def works(distance: float, angle: float) -> bool:
         # Fingers can close towards the arm or across. A skill may take either.
         turns = (angle, angle + math.pi / 2) if down else (None,)
         # Rounded, because many skills ask for the same places, and each takes a while.
         distance = round(float(distance), 6)
-        if distance > planner.kinematics.furthest() + STEP or high > CEILING:
+        if distance > furthest + STEP or high > CEILING:
             return False
         return any(_fits(planner, distance, float(angle), low, high, turn) for turn in turns)
 

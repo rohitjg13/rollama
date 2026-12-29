@@ -119,6 +119,18 @@ would decide, and that its first 100 runs would count:
 So the idea holds in simulation, but a new arm can still show something we got wrong. All of this is
 untested on hardware.
 
+**Whose arms are built in.** The files of a built-in arm are part of ropaca, so its licence has to name whoever made the arm.
+Of six well-known arms in MuJoCo Menagerie we took three: the UFACTORY xArm 7, the ViperX 300 S and the ARX L5. The others wait:
+
+- **AgileX Piper:** its licence names a person, and we haven't confirmed that this person speaks for AgileX. If so, it would be
+  the next one.
+- **Universal Robots UR5e with a Robotiq gripper:** neither licence names the maker, the two models would have to be joined, and
+  we don't plan factory arms.
+- **Unitree Z1:** its licence is clear. But its one moving finger turns in the middle of the hand, so the tip comes down as it closes.
+  It pressed cubes onto the table instead of gripping them, and lifted 4 of 8 in simulation. With the finger that can't
+  move 4 mm beside the cube instead of 12, it lifted 7 of 8. That distance is the same for all arms with such a hand, so changing it
+  means testing the SO-101 again.
+
 **The control loop asks for real-time treatment.** macOS wakes ordinary threads up to 10 ms late,
 which is half a tick, and more than half of all ticks came late when we measured it. With the
 system's real-time policy every tick was on time, even while Python was busy. If the system refuses,

@@ -142,9 +142,9 @@ and put your work into the order of things, and into looking again and trying ag
 4. Change one thing in `skill.py`. Repeat the test with the same scenes (`--seed`, with the number it printed) to see whether it
    helped. Then test it in new ones, without `--seed`.
 
-Once it works, try 20 scenes on every other arm with `--arm`: `so101`, `wx250s`, `rx200`, `panda`, `gen3lite`. Some are larger
-and slower, so mistakes show up that the first arm forgives. If there are options, try each choice on each arm: one arm drew a
-house and a heart, and never got a star right. Repair what helps all of them. Never write
+Once it works, try 20 scenes on every other arm with `--arm`: `so101`, `wx250s`, `rx200`, `panda`, `gen3lite`,
+`xarm7`, `vx300s`, `arx-l5`. Some are larger and slower, so mistakes show up that the first arm forgives. If there are options,
+try each choice on each arm: one arm drew a house and a heart, and never got a star right. Repair what helps all of them. Never write
 `if` this arm, `then` that. If an arm isn't compatible, or if it can't do the task, that is a result too.
 
 **Stop** when 50 new scenes give what the plan calls good enough. Also stop after 10 rounds, or after 3 in a row

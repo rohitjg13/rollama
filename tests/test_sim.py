@@ -146,6 +146,20 @@ def test_an_arm_turns_on_a_base_that_it_overlaps(
     assert simulation.read().joints == pytest.approx(joints, abs=0.005)
 
 
+def test_an_arm_with_paint_of_its_own_can_hold_a_pen(tmp_path: Path) -> None:
+    """The model of the xArm 7 says of all its parts at once which material they have."""
+    style = '<default class="white"><geom material="white"/></default>'
+    changes = (
+        ("<default>", '<asset><material name="white"/></asset><default>'),
+        ("</default>\n  </default>", f"</default>{style}</default>"),
+        ('<body name="hand"', '<body name="hand" childclass="white"'),
+    )
+    robot = Robot.load(copy(tmp_path, *changes, file="arm.xml"))
+    size = (0.01, 0.01, 0.04)
+    pen = SceneObject(name="red pen 1", colour="red", shape="pen", position=(0, 0, 0), size=size)
+    assert Simulation(robot, [pen]).model.site("pen")
+
+
 def test_a_hand_whose_own_motor_pulls_on_both_fingers(tmp_path: Path) -> None:
     """It is told a number from 0 to 255, and is stronger than the motor that we would add."""
     hand = """

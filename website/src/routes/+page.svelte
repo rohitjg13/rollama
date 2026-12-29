@@ -64,9 +64,9 @@ whether its hand can get there, and says why when it can’t.</p>
 <h2>What it can do today</h2>
 <ul class="today">
   <li>
-    <h3><a href="/arms/">Six arms are built in</a></h3>
-    <p>You can use them in simulation: SO-101, WidowX 250 S, Franka Panda, Kinova Gen3 lite, ReactorX-200 and
-    the Koch low-cost arm.</p>
+    <h3><a href="/arms/">Nine arms are built in</a></h3>
+    <p>You can use them in simulation: SO-101, WidowX 250 S, Franka Panda, Kinova Gen3 lite, ReactorX-200,
+    Koch low-cost arm, UFACTORY xArm 7, ViperX 300 S and ARX L5.</p>
     <p>The simulated SO-101 picked up a red cube in 100 of 100 trials.
     <a href="https://github.com/rohitjg13/ropaca#does-it-work">See all results, including the bad ones</a>.</p>
   </li>

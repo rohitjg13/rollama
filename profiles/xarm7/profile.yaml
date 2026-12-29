@@ -1,0 +1,35 @@
+schema_version: 1
+model: xarm7
+profile_version: 1.0.0
+display_name: "UFACTORY xArm 7"
+author: ropaca
+license: BSD-3-Clause
+controller: {backend: sim}
+geometry:
+  file: xarm7.xml
+  tool_link: link_tcp
+  base_offset: {xyz_mm: [0, 0, -120]}  # in the model it stands on something
+  tool_offset: {xyz_mm: [0, 0, 2.5]}
+joints:  # limits and speeds are its maker's
+  - {name: joint1, limits_deg: [-360, 360], max_speed_dps: 180}
+  - {name: joint2, limits_deg: [-117, 116], home_deg: -45, max_speed_dps: 180}
+  - {name: joint3, limits_deg: [-360, 360], max_speed_dps: 180}
+  - {name: joint4, limits_deg: [-6, 225], home_deg: 60, max_speed_dps: 180}
+  - {name: joint5, limits_deg: [-360, 360], max_speed_dps: 180}
+  - {name: joint6, limits_deg: [-97, 180], home_deg: 105, max_speed_dps: 180}
+  - {name: joint7, limits_deg: [-360, 360], max_speed_dps: 180}
+gripper:
+  type: parallel
+  joint: left_driver_joint
+  open_deg: 3.3  # at 0 the model opens 89 mm, but its maker says 84 mm
+  closed_deg: 48.7
+  max_opening_mm: 84
+  feedback: position_and_load
+cameras:
+  - {role: front, mount: fixed}
+limits:
+  payload_g: 2600  # its maker says 3.5 kg, and the gripper itself weighs 0.82 kg
+  payload_source: estimated
+  max_tool_speed_mps: 0.5
+  workspace_mm: {min: [60, -500, 0], max: [650, 500, 800]}
+stop_mode: hold

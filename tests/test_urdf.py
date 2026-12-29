@@ -10,7 +10,7 @@ from ropaca import frames, library, urdf
 from ropaca.robot import PREFIX, TOOL, Robot
 from ropaca.template import Measured, Sizes, draw
 
-ARMS = ["so101", "wx250s", "panda", "gen3lite", "rx200", "koch"]
+ARMS = ["so101", "wx250s", "panda", "gen3lite", "rx200", "koch", "xarm7", "vx300s", "arx-l5"]
 
 
 @pytest.fixture

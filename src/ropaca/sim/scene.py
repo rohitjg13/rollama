@@ -210,6 +210,7 @@ def _add_pen(scene: mujoco.MjSpec, robot: Robot, pen: SceneObject) -> None:
     tip = np.array(tool.pos) + (robot.fingertips + pen.size[2]) * forward
     looks = {"contype": 0, "conaffinity": 0, "mass": 0}
     tool.parent.add_geom(
+        scene.default,  # not the arm's own style, which may name a material
         type=mujoco.mjtGeom.mjGEOM_CAPSULE,
         fromto=[*(tip - 0.12 * forward), *(tip - pen.size[0] / 2 * forward)],
         size=(pen.size[0] / 2, 0, 0),

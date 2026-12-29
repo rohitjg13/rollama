@@ -92,6 +92,47 @@ None of these projects endorses ropaca.
   propeller on the gripper's motor doesn't turn, the arm is plain grey, and settings that only ROS reads are
   left out. Links, limits, masses and the other joints are the same.
 
+## UFACTORY xArm 7
+
+- **Files:** [`profiles/xarm7`](profiles/xarm7), except `profile.yaml`, which was made for ropaca
+- **Source:** MuJoCo Menagerie, folder
+  [`ufactory_xarm7`](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/ufactory_xarm7)
+- **Revision:** `0b8773ab17a2472e819ac366cd9f73d4df352435`
+- **Original design:** UFACTORY, [xarm_ros](https://github.com/xArm-Developer/xarm_ros)
+- **Credit:** UFACTORY and the MuJoCo Menagerie contributors
+- **Licence:** BSD-3-Clause, copyright 2018 UFACTORY Inc. Its text is in
+  [`profiles/xarm7/LICENSE`](profiles/xarm7/LICENSE).
+- **Our changes:** In `xarm7.xml`, all parts of the two fingers follow one joint, one to one. The original closes
+  their linkages in another way, which ropaca can't follow, and which comes to the same movement. Meshes, masses,
+  limits and collision shapes are the same.
+
+## ViperX 300 S
+
+- **Files:** [`profiles/vx300s`](profiles/vx300s), except `profile.yaml`, which was made for ropaca
+- **Source:** MuJoCo Menagerie, folder
+  [`trossen_vx300s`](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/trossen_vx300s)
+- **Revision:** `0b8773ab17a2472e819ac366cd9f73d4df352435`
+- **Original design:** Trossen Robotics,
+  [interbotix_ros_manipulators](https://github.com/Interbotix/interbotix_ros_manipulators)
+- **Credit:** Trossen Robotics and the MuJoCo Menagerie contributors
+- **Licence:** BSD-3-Clause, copyright 2023 Trossen Robotics. Its text is in
+  [`profiles/vx300s/LICENSE`](profiles/vx300s/LICENSE).
+- **Our changes:** None
+
+## ARX L5
+
+- **Files:** [`profiles/arx-l5`](profiles/arx-l5), except `profile.yaml`, which was made for ropaca
+- **Source:** MuJoCo Menagerie, folder
+  [`arx_l5`](https://github.com/google-deepmind/mujoco_menagerie/tree/0b8773ab17a2472e819ac366cd9f73d4df352435/arx_l5)
+- **Revision:** `0b8773ab17a2472e819ac366cd9f73d4df352435`
+- **Original design:** ARX, [ARX_Model](https://github.com/ARXroboticsX/ARX_Model)
+- **Credit:** ARXrobotics, Jonathan Zamora and the MuJoCo Menagerie contributors
+- **Licence:** BSD-3-Clause, copyright 2023-2025 ARXrobotics. Its text is in
+  [`profiles/arx-l5/LICENSE`](profiles/arx-l5/LICENSE).
+- **Our changes:** The meshes are STL files instead of OBJ files, with the same triangles, because that takes a third
+  of the space. The camera on the hand is left out, because we couldn't confirm who owns its mesh. Masses, joints and
+  all other collision shapes are the same.
+
 ## Parts of the firmware
 
 - **Files:** [`src/ropaca/firmware/esp32.bin`](src/ropaca/firmware/esp32.bin), the program that `ropaca flash` puts on

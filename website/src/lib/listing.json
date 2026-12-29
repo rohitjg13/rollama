@@ -35,6 +35,21 @@
    ],
    "fits": [
     {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "gen3lite",
      "level": "untested",
      "rank": 2,
@@ -110,6 +125,21 @@
      "results": []
     },
     {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "wx250s",
      "level": "untested",
      "rank": 2,
@@ -118,6 +148,21 @@
        "name": "joints",
        "ok": true,
        "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 3)"
       }
      ],
      "simulation": null,
@@ -163,6 +208,31 @@
     }
    ],
    "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 88 mm (needs 15 mm)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 18 to 28 cm"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
     {
      "arm": "gen3lite",
      "level": "untested",
@@ -317,6 +387,31 @@
      ]
     },
     {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 87 mm (needs 15 mm)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 18 to 28 cm"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "wx250s",
      "level": "untested",
      "rank": 2,
@@ -347,6 +442,31 @@
        "date": "2026-12-28"
       }
      ]
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 84 mm (needs 15 mm)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 18 to 28 cm"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
     }
    ]
   },
@@ -389,6 +509,41 @@
     }
    ],
    "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 88 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
     {
      "arm": "gen3lite",
      "level": "untested",
@@ -605,6 +760,41 @@
      ]
     },
     {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 87 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 300 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "wx250s",
      "level": "untested",
      "rank": 2.963,
@@ -645,6 +835,41 @@
        "date": "2026-12-27"
       }
      ]
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 84 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2600 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
     }
    ]
   },
@@ -684,6 +909,31 @@
     }
    ],
    "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
     {
      "arm": "gen3lite",
      "level": "untested",
@@ -838,6 +1088,31 @@
      ]
     },
     {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "wx250s",
      "level": "untested",
      "rank": 2.9124,
@@ -868,6 +1143,31 @@
        "date": "2026-12-28"
       }
      ]
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
     }
    ]
   },
@@ -917,6 +1217,41 @@
     }
    ],
    "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 88 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
     {
      "arm": "gen3lite",
      "level": "untested",
@@ -1121,6 +1456,41 @@
      ]
     },
     {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 87 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 300 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "wx250s",
      "level": "untested",
      "rank": 2.9124,
@@ -1161,6 +1531,41 @@
        "date": "2026-12-28"
       }
      ]
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 84 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2600 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
     }
    ]
   },
@@ -1210,6 +1615,41 @@
     }
    ],
    "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 88 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
     {
      "arm": "gen3lite",
      "level": "untested",
@@ -1414,6 +1854,41 @@
      ]
     },
     {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 87 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 300 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "wx250s",
      "level": "untested",
      "rank": 2.835,
@@ -1454,6 +1929,41 @@
        "date": "2026-12-28"
       }
      ]
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 84 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2600 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
     }
    ]
   },
@@ -1504,6 +2014,41 @@
     }
    ],
    "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 88 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
     {
      "arm": "gen3lite",
      "level": "untested",
@@ -1708,6 +2253,41 @@
      ]
     },
     {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 87 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 300 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "wx250s",
      "level": "untested",
      "rank": 2.5457,
@@ -1748,6 +2328,41 @@
        "date": "2026-12-28"
       }
      ]
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 84 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2600 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
     }
    ]
   },
@@ -1785,6 +2400,21 @@
     }
    ],
    "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
     {
      "arm": "gen3lite",
      "level": "untested",
@@ -1861,6 +2491,21 @@
      "results": []
     },
     {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
      "arm": "wx250s",
      "level": "untested",
      "rank": 2,
@@ -1874,6 +2519,21 @@
      "simulation": null,
      "real": null,
      "results": []
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 3)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
     }
    ]
   }
@@ -1881,6 +2541,27 @@
  "shared": {},
  "reported": {},
  "arms": [
+  {
+   "name": "arx-l5",
+   "title": "ARX L5",
+   "joints": 6,
+   "gripper": "A gripper with two fingers that both move",
+   "opens_mm": 88,
+   "lifts_g": 500,
+   "lifts_source": "estimated",
+   "reach_cm": [
+    9,
+    58
+   ],
+   "real": false,
+   "picture": true,
+   "origin": {
+    "kind": "Original design",
+    "by": "ARX",
+    "name": "ARX_Model",
+    "link": "https://github.com/ARXroboticsX/ARX_Model"
+   }
+  },
   {
    "name": "gen3lite",
    "title": "Kinova Gen3 lite",
@@ -1987,6 +2668,27 @@
    }
   },
   {
+   "name": "vx300s",
+   "title": "ViperX 300 S",
+   "joints": 6,
+   "gripper": "A gripper with two fingers that both move",
+   "opens_mm": 87,
+   "lifts_g": 300,
+   "lifts_source": "estimated",
+   "reach_cm": [
+    13,
+    65
+   ],
+   "real": false,
+   "picture": true,
+   "origin": {
+    "kind": "Original design",
+    "by": "Trossen Robotics",
+    "name": "interbotix_ros_manipulators",
+    "link": "https://github.com/Interbotix/interbotix_ros_manipulators"
+   }
+  },
+  {
    "name": "wx250s",
    "title": "WidowX 250 S",
    "joints": 6,
@@ -2005,6 +2707,27 @@
     "by": "Trossen Robotics",
     "name": "interbotix_ros_manipulators",
     "link": "https://github.com/Interbotix/interbotix_ros_manipulators"
+   }
+  },
+  {
+   "name": "xarm7",
+   "title": "UFACTORY xArm 7",
+   "joints": 7,
+   "gripper": "A gripper with two fingers that both move",
+   "opens_mm": 84,
+   "lifts_g": 2600,
+   "lifts_source": "estimated",
+   "reach_cm": [
+    12,
+    65
+   ],
+   "real": false,
+   "picture": true,
+   "origin": {
+    "kind": "Original design",
+    "by": "UFACTORY",
+    "name": "xarm_ros",
+    "link": "https://github.com/xArm-Developer/xarm_ros"
    }
   }
  ]

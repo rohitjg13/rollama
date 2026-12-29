@@ -5,7 +5,7 @@ starts. The [README](README.md) says what works today.
 
 1. **Done: a simulated arm that picks up a cube** and finds it in camera images, with its success rate
    published.
-2. **Done: very different arms, in simulation.** The robot skill that picks up a cube works on five of them
+2. **Done: very different arms, in simulation.** The robot skill that picks up a cube works on eight of them
    without a single change. This decided whether the main idea holds.
 3. **The SO-101 as a real arm.** Setup, calibration, manual control and a way to stop it from anywhere are
    written, and **untested on hardware**. What is missing is someone who goes through the

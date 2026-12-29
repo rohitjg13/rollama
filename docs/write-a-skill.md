@@ -197,7 +197,7 @@ requires:
 `world.place` puts things only where this region is, or anywhere within the arm's reach if there is none. That can be
 80 cm away for a large arm. So a robot skill for many arms should name one.
 
-In simulation, all five arms that can point their hand straight down manage this:
+In simulation, the five arms that we have measured this on (SO-101, WidowX, ReactorX, Panda and Gen3 lite) manage this:
 
 | | Forward | To each side |
 |---|---|---|
@@ -370,7 +370,7 @@ def sort_two(ctx: Context) -> Result:
     return ctx.check_success()
 ```
 
-In 100 simulated scenes on each arm, it worked 99 times on a Franka Panda and every time on the four others. Nobody has
+In 100 simulated scenes on each of five arms, it worked 99 times on a Franka Panda and every time on the four others. Nobody has
 tried it on a real arm.
 
 ## Good to know

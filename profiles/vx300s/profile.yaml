@@ -1,0 +1,33 @@
+schema_version: 1
+model: vx300s
+profile_version: 1.0.0
+display_name: "ViperX 300 S"
+author: ropaca
+license: BSD-3-Clause
+controller: {backend: sim}
+geometry:
+  file: vx300s.xml
+  tool_link: gripper_link
+  tool_offset: {xyz_mm: [136, 0, 0], rpy_deg: [0, 90, 0]}
+joints:  # limits are the narrower of its maker's and the model's, and speeds are a guess
+  - {name: waist, limits_deg: [-180, 180], max_speed_dps: 120}
+  - {name: shoulder, limits_deg: [-101, 72], home_deg: -55, max_speed_dps: 120}
+  - {name: elbow, limits_deg: [-101, 92], home_deg: 66.5, max_speed_dps: 120}
+  - {name: forearm_roll, limits_deg: [-180, 180], max_speed_dps: 120}
+  - {name: wrist_angle, limits_deg: [-107, 128], home_deg: 45, max_speed_dps: 120}
+  - {name: wrist_rotate, limits_deg: [-180, 180], max_speed_dps: 180}
+gripper:
+  type: parallel
+  joint: left_finger
+  open_mm: 57
+  closed_mm: 21
+  max_opening_mm: 87
+  feedback: position_and_load
+cameras:
+  - {role: front, mount: fixed}
+limits:
+  payload_g: 300  # its maker says 750 g, but only up to half of its reach
+  payload_source: estimated
+  max_tool_speed_mps: 0.5
+  workspace_mm: {min: [60, -500, 0], max: [700, 500, 700]}
+stop_mode: hold
