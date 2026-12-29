@@ -34,11 +34,12 @@ jobs:
       - run: shellcheck deploy/*.sh website/*.sh
 
   test:
-    name: Tests (Linux, Python ${{ matrix.python }})
+    name: Tests (Linux, Python ${{ matrix.python }}, half ${{ matrix.half }})
     strategy:
       fail-fast: false
       matrix:
         python: ["3.12", "3.14"] # mac.yml has the ones on macOS
+        half: [1, 2] # of the test files, every second one, from the largest on
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -56,7 +57,7 @@ jobs:
           LP_NUM_THREADS: 1 # so that each drawing keeps to one core
         run: |
           mkdir logs
-          ls -S tests/test_*.py | xargs -P 3 -I{} sh -c '
+          ls -S tests/test_*.py | awk 'NR % 2 == ${{ matrix.half }} % 2' | xargs -P 3 -I{} sh -c '
             log=logs/$(basename {}).txt
             uv run pytest -ra -o faulthandler_timeout=240 -o faulthandler_exit_on_timeout=true {} > $log 2>&1 || { cat $log; exit 1; }'
           tail -qn 1 logs/*.txt
