@@ -28,8 +28,8 @@ go. ropaca checks that itself.
 - **You can't play against it.** You would have to reach under the arm while it is switched on, and
   [nobody should do that](https://github.com/rohitjg13/ropaca/blob/main/SAFETY.md).
 - ropaca checks the end of the game, and not whether both sides kept to the rules. `ropaca logs` shows every move.
-- If two cubes of one colour stand closely behind each other as seen from the camera, they look like one. Then it says so, and
-  doesn't begin.
+- If the camera can't tell two cubes of one colour apart, because one of them hides too much of the other, it says how many it sees,
+  and doesn't begin.
 
 ## Tested
 
@@ -48,6 +48,10 @@ We then tested the other arms again, 40 times each. [The table of all results](.
 
 In 27 of the 35 failures, two cubes looked like one from the beginning, and the arm moved nothing. In 5, the three cubes weren't
 in a straight line in the end. In 3, all with the Panda, the arm couldn't get at a cube.
+
+Since then, ropaca can tell such cubes apart. In 140 more new scenes, once with the old camera code and once with the new one, the
+player won 116 times before and 130 times after: 32 and 38 of 40 on the SO-101, 36 and 40 of 40 on the WidowX, 32 and 33 of 40 on the Gen3 lite,
+and 16 and 19 of 20 on the Panda. In all 10 games that were still lost, the three cubes weren't in a straight line in the end.
 
 In 8 of the 45 games that the two largest arms, the Panda and the Gen3 lite, won, a cube lay more than 15 mm from the middle of
 its square in the end, or somewhere else.

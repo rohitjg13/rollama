@@ -18,6 +18,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - Three more simulated arms: the UFACTORY xArm 7 (`xarm7`), the ViperX 300 S (`vx300s`) and the ARX L5 (`arx-l5`). All built-in robot skills
   suit them. In simulation, each picked up the red cube in 20 of 20 trials. The ViperX and the L5 hang down a little while they move, so both failed
   to draw the star in 10 of 10 trials. The xArm 7 drew it in 10 of 10. This is **untested on hardware**.
+- ropaca tells two things of the same colour apart if one stands behind the other and they touch in the picture. Before, it found neither, and
+  most lost games of `tic-tac-toe` were lost because of that. If too much of one is hidden, it still finds neither.
 - In simulation, an arm whose model gives its parts a material can hold a pen. Before, `draw-shape` never started on such an arm.
 
 ## 0.5.0, 29 December 2026

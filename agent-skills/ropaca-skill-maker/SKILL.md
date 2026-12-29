@@ -199,7 +199,7 @@ hardware too. Then help them one step at a time, and wait after each:
   choice. So before you pick up or put down one cube, call `ctx.vision.find_all(...)` for everything else that may stand
   close by, too. - `skill.py` uses metres, and the areas and drawings in `skill.yaml` are in millimetres. - `skill.py`
   can't read `skill.yaml` or `scene.py`, so a place that both need is written in both. - Two things of the same colour that touch look like one strange thing, and neither is found. The camera looks down at
-  an angle, so that also happens to two with a gap, if one stands behind the other. Leave gaps of 2 cm from side to
+  an angle, so that also happens to two with a small gap, if one stands behind the other. Leave gaps of 2 cm from side to
   side, and 3.5 cm from front to back. - **A thing that isn't found may only be hidden,** behind a taller one or one in front of it. So remember where the arm
   has put things, and don't take "I can't see the lower cube" to mean that the upper one stands on it. It may have
   fallen down in front of it. - If something may lie where something else should go, either keep that place free in

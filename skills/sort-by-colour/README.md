@@ -23,7 +23,7 @@ colours isn't there at all.
 
 - It was tested with up to two cubes of each colour. An area has room for about four.
 - A cube of a third colour may be moved to the middle if it is in the way. ropaca doesn't check what happens to it.
-- Two cubes of the same colour that touch, or of which one stands closely behind the other, look like one strange thing. It
+- Two cubes of the same colour that touch look like one strange thing, and so do two of which one hides much of the other. It
   leaves them where they are.
 
 ## Tested

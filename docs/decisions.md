@@ -142,6 +142,17 @@ eight small functions of it, which are now 150 lines of NumPy. In 80 rendered sc
 same share of objects within one in 200, with the same accuracy, in 10 ms instead of 4. The tests
 still compare the two. Real cameras may bring OpenCV back, as an extra.
 
+**Two cubes that look like one patch are cut apart at the waist, and only if everything fits.** The camera looks down at
+an angle. So a cube behind another one of the same colour often touches it in the picture, although there are two centimetres
+of table between them. In the first pictures of 180 games of tic-tac-toe, such a patch was 2.6 to 3.4 times as large as the square of a
+cube's side, and a single cube 1.1 to 1.8 times. The size alone would say that there are two, but not where they are. So ropaca takes the rim off a patch, pixel by pixel, until
+more than one core is left. Without a dent, that never happens. Each part then has to be clearly a cube, block, ball or button, by the
+piece of its outline that has table beside it. Together they have to be the whole patch, and there has to be table between them.
+Otherwise ropaca finds none of them, as before, because a cube that isn't there is worse than one that is missing. Each of these
+conditions is there because of wrong finds without it: parts of an arm in the same colour looked like blocks, half of a block
+behind a cable looked like a cube, and a long bar with a notch looked like two blocks. Light and dark sides would show more, but
+depend on the lamp.
+
 **Our own messages for smart servos.** The SO-101's servos have a simple protocol, and LeRobot already
 speaks it. But LeRobot 0.7.1 can't be installed without PyTorch, which is many times larger than ropaca.
 What it uses underneath, the package `feetech-servo-sdk` 1.0.0, takes any answer that has the right servo's

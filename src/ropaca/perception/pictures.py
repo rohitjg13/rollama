@@ -140,6 +140,47 @@ def patches(mask: Mask, smallest: int) -> Iterator[tuple[int, int, Mask]]:
         yield left, top, patch
 
 
+def pieces(patch: Mask) -> Iterator[tuple[int, int, Mask]]:
+    """The same for the parts of one patch, if it has a waist. Without a waist there are none.
+
+    It loses its rim again and again. If that leaves more than one core, each of them grows until
+    they meet. Something without dents never falls apart like this.
+    """
+    core = patch
+    while (thinner := _without_rim(core)).any():
+        # The last bits of something round may not touch. So a core has to have a core itself.
+        cores = [each for each in patches(core, smallest=5) if _without_rim(each[2]).any()]
+        if len(cores) > 1:
+            parts = np.zeros((len(cores), *patch.shape), dtype=bool)
+            for part, (left, top, each) in zip(parts, cores, strict=True):
+                height, width = each.shape
+                part[top : top + height, left : left + width] = each
+            rest = patch & ~parts.any(axis=0)
+            while (with_rim(parts.any(axis=0)) & rest).any():
+                for part in parts:
+                    part |= with_rim(part) & rest
+                    rest &= ~part
+            for part in parts:
+                for left, top, each in patches(part, smallest=1):
+                    for right, down, piece in list(pieces(each)) or [(0, 0, each)]:
+                        yield left + right, top + down, piece
+            return
+        core = thinner
+
+
+def with_rim(patch: Mask) -> Mask:
+    """One pixel more on every side."""
+    wide = np.pad(patch, 1)
+    outer: Mask = patch | wide[:-2, 1:-1] | wide[2:, 1:-1] | wide[1:-1, :-2] | wide[1:-1, 2:]
+    return outer
+
+
+def _without_rim(patch: Mask) -> Mask:
+    wide = np.pad(patch, 1)
+    inner: Mask = patch & wide[:-2, 1:-1] & wide[2:, 1:-1] & wide[1:-1, :-2] & wide[1:-1, 2:]
+    return inner
+
+
 def _ends(patch: Mask) -> tuple[NDArray[np.intp], NDArray[np.intp]]:
     """The first and the last pixel in every row."""
     return patch.argmax(axis=1), patch.shape[1] - 1 - patch[:, ::-1].argmax(axis=1)

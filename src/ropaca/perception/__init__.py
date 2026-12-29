@@ -9,8 +9,9 @@ Something in the air looks exactly like something larger that stands further bac
 tell where an object is that the gripper holds.
 """
 
+import itertools
 import math
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -44,6 +45,12 @@ PALEST: dict[Colour, float] = {
 CLOSE = 0.3
 # The outline of every other shape has to be worse than this by so much, or it could be either.
 CLEARLY = 0.6
+# Pixels: how far one of the patch may be from everything that was recognised in it.
+LEFT_OVER = 1.5
+# Metres: how much table there has to be between two things that look like one patch.
+BETWEEN = 0.006
+# How much of the outline has to be seen where something of the same colour hides or touches it.
+SHOWN = 0.6
 # Metres. The expected sizes are 15 to 60 mm, and a measured size is never quite right.
 SMALLEST, LARGEST = 0.012, 0.07
 
@@ -86,27 +93,76 @@ STRIDE = np.array([0.05, 0.05, 0.3, 0.02])
 
 def find(view: View, thing: Thing) -> list[Target]:
     """Everything that matches, nearest the arm first. Whatever isn't clear is left out."""
-    found = []
-    for rays in _outlines(view, thing.colour):
-        fits = {shape: _fit(view, rays, shape) for shape in SHAPES}
-        error, (x, y, turn, size) = fits.pop(thing.shape)
-        clear = error < CLOSE and all(error < CLEARLY * other for other, _ in fits.values())
-        if clear and SMALLEST < size < LARGEST:
-            again = SAME_AGAIN[thing.shape]
-            found.append(
-                Target(
-                    colour=thing.colour,
-                    shape=thing.shape,
-                    position=(x, y, SIDES[thing.shape][2] * size / 2),
-                    size=sized(thing.shape, size),
-                    turn=0 if thing.shape in ROUND else turn - again * round(turn / again),
-                )
-            )
+    found: list[Target] = []
+    for patch, ways in _outlines(view, thing.colour):
+        for outlines in ways:
+            things = [_recognise(view, rays, thing.colour) for rays in outlines]
+            clear = [each for each in things if each]
+            if things and len(clear) == len(things) and _is_that_all(view, patch, clear):
+                found += [each for each in clear if each.shape == thing.shape]
+                break
     return sorted(found, key=lambda target: math.hypot(*target.position[:2]))
 
 
-def _outlines(view: View, colour: Colour) -> Iterator[Array]:
-    """The outline of every patch of this colour, as directions from the camera.
+def _recognise(view: View, rays: Array, colour: Colour) -> Target | None:
+    """What has this outline, if it is clear."""
+    fits = {shape: _fit(view, rays, shape) for shape in SHAPES}
+    shape = min(fits, key=lambda shape: fits[shape][0])
+    error, (x, y, turn, size) = fits.pop(shape)
+    clear = error < CLOSE and all(error < CLEARLY * other for other, _ in fits.values())
+    if not (clear and SMALLEST < size < LARGEST):
+        return None
+    again = SAME_AGAIN[shape]
+    return Target(
+        colour=colour,
+        shape=shape,
+        position=(x, y, SIDES[shape][2] * size / 2),
+        size=sized(shape, size),
+        turn=0 if shape in ROUND else turn - again * round(turn / again),
+    )
+
+
+def _is_that_all(view: View, patch: Array, things: Sequence[Target]) -> bool:
+    """Whether these things are the whole patch, with some table between them.
+
+    A single one with a notch or with a cable in front of it can also fall into parts that look like
+    things. But then these would touch, or some of the patch would belong to none of them. Nor would
+    there be any table between two if one stands on the other.
+    """
+    if len(things) == 1:
+        return True
+    outside = [
+        _miss(view, patch, each.shape, np.array([*each.position[:2], each.turn, each.size[1]]))
+        for each in things
+    ]
+    return bool(np.min(outside, axis=0).max() < LEFT_OVER) and all(
+        _gap(a, b) > BETWEEN for a, b in itertools.combinations(things, 2)
+    )
+
+
+def _gap(a: Target, b: Target) -> float:
+    """At least so many metres are between two things on the table. If they touch, it is 0."""
+
+    def half(thing: Target, angle: float) -> float:
+        """How far it goes from its middle in this direction."""
+        length, width, _ = thing.size
+        if thing.shape in ROUND:
+            return width / 2
+        away = angle - thing.turn
+        return (length * abs(math.cos(away)) + width * abs(math.sin(away))) / 2
+
+    x, y = b.position[0] - a.position[0], b.position[1] - a.position[1]
+    angles = [math.atan2(y, x), a.turn, a.turn + math.pi / 2, b.turn, b.turn + math.pi / 2]
+    return max(
+        abs(x * math.cos(angle) + y * math.sin(angle)) - half(a, angle) - half(b, angle)
+        for angle in angles
+    )
+
+
+def _outlines(view: View, colour: Colour) -> Iterator[tuple[Array, Iterator[list[Array]]]]:
+    """Every patch of this colour, and its outline. All of it as directions from the camera.
+
+    If it has a waist, there is a second way to see it: as several things that touch in the picture.
 
     The limits in here were chosen with a thousand rendered pictures, and none from a real camera.
     """
@@ -126,27 +182,45 @@ def _outlines(view: View, colour: Colour) -> Iterator[Array]:
     named = coloured & (away <= most)
     # Noise moves the hue a little. Whether the name is right is settled below, for the whole patch.
     mask = coloured & (away < most + 6)
-    for left, top, patch in pictures.patches(mask, smallest=20):
-        height, width = patch.shape
-        if (
-            min(left, top) < 2
-            or left + width > mask.shape[1] - 2
-            or top + height > mask.shape[0] - 2
-        ):
-            continue  # it goes on beyond the edge of the picture
+
+    def outline(left: int, top: int, patch: pictures.Mask) -> Array | None:
         area, hull = pictures.area(patch), pictures.hull(patch)
         if area < 20 or area < 0.85 * pictures.hull_area(hull):
-            continue  # a speck, or something with a dent: partly hidden, or two things at once
+            return None  # a speck, or something with a dent: partly hidden, or two things at once
         inside = pictures.within(hull, patch.shape)
+        height, width = patch.shape
         here = slice(top, top + height), slice(left, left + width)
         # Where one colour fades into another, there is a rim of a third. So the rim isn't enough.
         if (
-            named[here][inside].mean() > 0.5
-            and np.percentile(saturation[here][inside], 75) >= PALEST[colour]
+            named[here][inside].mean() <= 0.5
+            or np.percentile(saturation[here][inside], 75) < PALEST[colour]
         ):
-            rays = _rays(view, _edge(image, table, hull + np.array([left, top])))
-            if (rays[:, 2] < 0).all():
-                yield rays
+            return None
+        beside = mask.copy()
+        beside[here] &= ~patch
+        rays = _rays(view, _edge(image, table, hull + np.array([left, top]), beside))
+        return rays if len(rays) > SHOWN * POINTS and (rays[:, 2] < 0).all() else None
+
+    def outlines(
+        left: int, top: int, parts: Iterable[tuple[int, int, pictures.Mask]]
+    ) -> list[Array]:
+        """Of all these parts, or of none if one of them isn't clear."""
+        found = [outline(left + x, top + y, each) for x, y, each in parts if each.sum() >= 20]
+        clear = [rays for rays in found if rays is not None]
+        return clear if len(clear) == len(found) else []
+
+    # What is only a pixel or two apart also belongs together. It may be one thing with a cable in
+    # front of it, or two things that are so close that one of them blurs the outline of the other.
+    for left, top, patch in pictures.patches(pictures.with_rim(mask), smallest=20):
+        height, width = patch.shape
+        if 0 in (left, top) or left + width == mask.shape[1] or top + height == mask.shape[0]:
+            continue  # it goes on beyond the edge of the picture
+        left, top = left + 1, top + 1
+        patch = mask[top : top + height - 2, left : left + width - 2] & patch[1:-1, 1:-1]
+        rows, columns = np.nonzero(patch)
+        everything = _rays(view, np.column_stack([columns + left, rows + top]).astype(float))
+        whole = [(0, 0, patch)]
+        yield everything, (outlines(left, top, way) for way in (whole, pictures.pieces(patch)))
 
 
 def _table(view: View) -> NDArray[np.float32]:
@@ -171,15 +245,25 @@ def _rays(view: View, pixels: Array) -> Array:
     return directions
 
 
-def _edge(image: NDArray[np.float32], table: NDArray[np.float32], hull: Array) -> Array:
-    """The outline to a fraction of a pixel: where the colour is halfway from inside to outside."""
+def _edge(
+    image: NDArray[np.float32], table: NDArray[np.float32], hull: Array, beside: pictures.Mask
+) -> Array:
+    """The outline to a fraction of a pixel: where the colour is halfway from inside to outside.
+
+    Where something of the same colour is beside it, nobody knows where the one ends and the other
+    begins. So the outline has a gap there.
+    """
     hull = np.vstack([hull, hull[:1]])
     way = np.append(0, np.linalg.norm(np.diff(hull, axis=0), axis=1).cumsum())
     even = np.linspace(0, way[-1], POINTS, endpoint=False)
     points = np.column_stack([np.interp(even, way, hull[:, i]) for i in (0, 1)])
     along = np.roll(points, -2, axis=0) - np.roll(points, 2, axis=0)
     out = np.column_stack([along[:, 1], -along[:, 0]]) / np.linalg.norm(along, axis=1)[:, None]
-    colours = pictures.sample(image, points[:, None] + LOOKS[:, None] * out[:, None])
+    places = points[:, None] + LOOKS[:, None] * out[:, None]
+    x, y = np.moveaxis(places[:, OUTSIDE].round().astype(int), -1, 0)
+    height, width = beside.shape
+    alone = ~beside[np.clip(y, 0, height - 1), np.clip(x, 0, width - 1)].any(axis=1)
+    colours = pictures.sample(image, places)
     # A shadow has the table's colour, only darker. So differences in that direction count for less.
     shade = (table + 5) / np.linalg.norm(table + 5)
     colours = colours - 0.7 * (colours @ shade)[..., None] * shade
@@ -189,7 +273,7 @@ def _edge(image: NDArray[np.float32], table: NDArray[np.float32], hull: Array) -
     first = np.maximum((share < 0.5).argmax(axis=1), 1)
     before, after = share[np.arange(POINTS), first - 1], share[np.arange(POINTS), first]
     back = np.clip((0.5 - after) / (before - after + 1e-6), 0, 1)
-    edge: Array = points + (LOOKS[first] - STEP * back)[:, None] * out
+    edge: Array = (points + (LOOKS[first] - STEP * back)[:, None] * out)[alone]
     return edge
 
 

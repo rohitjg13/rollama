@@ -99,7 +99,8 @@ def draw(view: View, things: Sequence[Target], table: str = "white", light: floa
     height, width = view.image.shape[:2]
     canvas = np.empty((height * fine, width * fine, 3), np.uint8)
     canvas[:] = np.array(TABLES[table]) * 255
-    for item in things:
+    # What is nearer hides what is behind it.
+    for item in sorted(things, key=lambda item: -math.dist(item.position, view.position)):
         paint = np.array(colorsys.hsv_to_rgb(sum(HUES[item.colour]) / 720 % 1, 0.85, 0.85)) * 255
         points = surface(item)
         sides = [(points, 1.0)]
@@ -267,6 +268,100 @@ def test_what_the_camera_sees_only_partly_is_left_out(shape: Shape) -> None:
             replace(view, image=view.image[:, column:], lens=lens),
         ):
             assert not any(find(part, Thing("blue", other)) for other in SHAPES)
+
+
+# --- Things of one colour that look like one patch -----------------------------------------------
+
+
+def reds(view: View) -> list[Target]:
+    return [found for shape in SHAPES for found in find(view, Thing("red", shape))]
+
+
+def are(found: Sequence[Target], things: Sequence[Target]) -> bool:
+    """Whether each of the first is one of the second, and none is there twice."""
+    left = list(things)
+    for one in found:
+        real = [
+            item
+            for item in left
+            if item.shape == one.shape and math.dist(item.position, one.position) < 0.003
+        ]
+        if not real:
+            return False
+        left.remove(real[0])
+    return True
+
+
+def red_pair(shape: Shape, apart: float, way: float, turn: float) -> list[Target]:
+    """Something, and a cube that is this far away from it and further from the camera."""
+    x, y = apart * math.cos(math.radians(way)), apart * math.sin(math.radians(way))
+    size = 0.03 if shape == "button" else 0.024
+    return [
+        thing("red", shape, 0.22, 0, size, turn),
+        thing("red", "cube", 0.22 - x, y, 0.024, 1 - turn),
+    ]
+
+
+@pytest.mark.parametrize("light", [0.5, 1, 1.3])
+@pytest.mark.parametrize("camera", [(0.6, 50), (0.9, 65), (1.2, 50)])
+def test_cubes_behind_each_other_are_told_apart(camera: tuple[float, float], light: float) -> None:
+    for apart, way, turn in ((0.046, -30, 0.7), (0.046, 0, 0.3), (0.055, 30, 0.7)):
+        cubes, view = red_pair("cube", apart, way, turn), look(*camera)
+        found = reds(draw(view, cubes, light=light))
+        assert len(found) == 2
+        assert are(found, cubes)
+        for cube in cubes:
+            found = reds(draw(view, [cube], light=light))
+            assert len(found) == 1
+            assert are(found, [cube])
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_what_is_too_close_together_is_left_out_and_not_guessed(shape: Shape) -> None:
+    for apart, way, angle in itertools.product((0.036, 0.042, 0.05), (-20, 20), (35, 50, 65)):
+        things = red_pair(shape, apart, way, 0.5)
+        assert are(reds(draw(look(0.8, angle), things)), things)
+
+
+def test_a_block_with_a_thin_cable_in_front_of_it_is_never_a_cube() -> None:
+    """Half of a block looks exactly like a cube. That still happens if the cable is more than two
+    pixels wide, because then nothing shows that both halves belong together."""
+    for turn, distance in ((1.5, 0.6), (1.5, 0.9), (0.6, 0.6)):
+        block, view = thing("red", "block", 0.2, 0, 0.03, turn), look(distance)
+        picture = draw(view, [block])
+        x, y = pixels(view, surface(block)).mean(axis=0).astype(int).tolist()
+        for aside, end in itertools.product(range(-6, 7, 2), (0, 60)):
+            image, there = picture.image.copy(), x + aside
+            cv2.line(image, (there, y - 60), (there, y + end), (60, 60, 60), 2)
+            assert are(reds(replace(view, image=image)), [block])
+
+
+def test_a_cube_on_top_of_another_is_not_taken_for_one_behind_it() -> None:
+    """From the front, it looks like a slightly larger one that stands further back."""
+    for turn, aside, angle in itertools.product((0, 0.4, 0.8), (-0.004, 0.004), (35, 50, 65)):
+        lower = thing("red", "cube", 0.2, 0, 0.024, 0.2)
+        upper = thing("red", "cube", 0.2 + aside, aside, 0.022, turn)
+        upper = upper.model_copy(update={"position": (*upper.position[:2], 0.035)})
+        assert are(reds(draw(look(0.6, angle), [lower, upper])), [lower])
+
+
+def test_only_a_patch_with_a_waist_has_parts() -> None:
+    chance = np.random.default_rng(2)
+    for _ in range(200):
+        corners = 40 + chance.uniform(8, 30) * chance.normal(size=(12, 2)).clip(-1, 1)
+        hull = cv2.convexHull((16 * corners).round().astype(np.int32))
+        patch = cv2.fillConvexPoly(np.zeros((80, 80), np.uint8), hull, 1, shift=4) > 0
+        assert list(pictures.pieces(patch)) == []
+    three = np.zeros((40, 100), np.uint8)
+    for x in (20, 50, 80):
+        cv2.circle(three, (x, 20), 16, 1, -1)
+    parts = list(pictures.pieces(three > 0))
+    assert len(parts) == 3
+    again = np.zeros_like(three)
+    for left, top, part in parts:
+        height, width = part.shape
+        again[top : top + height, left : left + width] += part
+    assert (again == three).all()  # nothing is lost, and nothing is in two of them
 
 
 # --- The same as OpenCV does ---------------------------------------------------------------------

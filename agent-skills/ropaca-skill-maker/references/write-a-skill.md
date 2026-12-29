@@ -119,9 +119,9 @@ What you `print` isn't shown anywhere, so use `ctx.log`.
 
 ropaca can recognise a red, orange, yellow, green, blue or purple `cube`, `block`, `ball` or `button`. It tells things
 apart by their colour, so two of the same colour that touch each other look like one strange thing, and it finds
-neither. That also happens if one stands closely behind the other, because the camera looks down at an angle: with cubes
-of 24 mm on a grid, it missed some in 17 of 40 pictures with 5 cm from one middle to the next, and in none with 6 cm. In
-simulation, what it sees is typically 3 to 6 mm off, and sometimes a centimetre. So leave 1 or 2 cm of room wherever
+neither. That also happens if one hides too much of the other, because the camera looks down at an angle: with nine cubes
+of 24 mm in a square, it missed some in 39 of 40 pictures with 4 cm from one middle to the next, in 12 with 4.5 cm, and in
+none with 5 cm. In simulation, what it sees is typically 3 to 6 mm off, and sometimes a centimetre. So leave 1 or 2 cm of room wherever
 something has to fit.
 
 ### What you get back

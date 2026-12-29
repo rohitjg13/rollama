@@ -176,7 +176,8 @@ we haven't measured it. All arms run the same file, unchanged.
 
 - `pick-cube` isn't made for balls: they roll away as the gripper closes.
 - The simulated WidowX sinks a little under its own weight while it draws, and follows late. So a piece of the star is always missing.
-- `tic-tac-toe` mostly fails because two cubes stand behind each other and look like one. Then the arm moves nothing.
+- `tic-tac-toe` mostly failed because two cubes stood behind each other and looked like one. ropaca tells most of them apart now, but
+  these numbers are from before.
 
 The seeds to repeat them are in [results.json](docs/results.json). Every night, the same trials run again. To repeat them yourself:
 `uv run scripts/measure.py`.
