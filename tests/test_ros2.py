@@ -2,6 +2,7 @@
 
 import itertools
 import json
+import sys
 import threading
 from collections.abc import Iterator
 from pathlib import Path
@@ -182,6 +183,7 @@ def real(home: Path, sketch: Robot) -> Iterator[tuple[ArmInRos, Server]]:
         server.shutdown()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="real arms are refused there")
 def test_over_a_real_connection(
     real: tuple[ArmInRos, Server], home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

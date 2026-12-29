@@ -36,8 +36,9 @@ We then tested the other arms again, 20 times each. [The table of all results](.
 | Kinova Gen3 lite | 30 of 30 |
 
 **On the WidowX, the star and the circle fail** at the normal speed: every time, a piece of a line is missing. With `--speed 0.1`, the
-star worked in 30 of 30, and the circle still in 0 of 3. The simulated WidowX has soft motors and sinks under its own weight. ropaca only corrects that
-while an arm stands still, so the tip of the pen is up to 2.6 mm above the paper on the way.
+star worked in 30 of 30, and the circle still in 0 of 3. The simulated WidowX has soft motors. It sinks under its own weight, and follows about a tenth
+of a second late. ropaca only corrects the first, and only while an arm stands still, so the tip of the pen is up to 2.6 mm above the paper on the way.
+[Why it doesn't correct more](../../docs/decisions.md).
 
 The six other shapes worked in 3 of 3 on each of these arms, and so did the circle on all but the WidowX.
 

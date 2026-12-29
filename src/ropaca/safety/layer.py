@@ -18,7 +18,7 @@ from numpy.typing import NDArray
 from ropaca import APP_NAME
 from ropaca.robot import Robot
 from ropaca.safety.obstacles import Obstacles
-from ropaca.safety.steps import Steps
+from ropaca.safety.steps import NOTICEABLE, Steps
 from ropaca.schemas.skill import FailureCode
 from ropaca.types import (
     TICK,
@@ -42,9 +42,10 @@ JUMP = 0.2
 HANGS, FOLLOWS = math.radians(9), 0.15
 HALF_A_SECOND = round(0.5 / TICK)
 
-# The checks are about where the arm is, not about what its motors were told. So while it stands
-# still, the motors are told to go as much further as it hangs down, in about this many seconds, and
-# at most by `HANGS`. A faster correction would start to swing on an arm that `FOLLOWS`.
+# An arm hangs a little below what its motors are told, so they are told to go that much further, at
+# most by `HANGS`. It learns how far while the arm stands still, in about this many seconds. Faster
+# would start to swing on an arm that `FOLLOWS`. While the arm moves, nothing is learned, because it
+# is also late then, and nobody could tell the two apart.
 CORRECTS = 0.4
 
 # The limits count one tick for each command, so a loop that hurries, say to catch up after a pause,
@@ -163,7 +164,8 @@ class SafetyLayer:
         # Those who call `obstacle` get one of their own, so that they can't hold up a command.
         self._obstacles, self._obstacles_for_others = Obstacles(robot), Obstacles(robot)
         self._asking = threading.Lock()
-        self._steps = Steps(self._obstacles, speed)
+        self._steps = Steps(self._obstacles, speed)  # what the arm should do
+        self._motors = Steps(self._obstacles, speed)  # what its motors are told, in the same limits
 
         self._state = State.disconnected
         self._linked = False
@@ -252,16 +254,12 @@ class SafetyLayer:
             self._begin()
         self._check_jump(joints)
         held_back = self._steps.take(joints, gripper)
+        command = JointTargets(_frozen(self._steps.joints.copy()), self._steps.gripper)
+        told = self._correct(command)
         if stopped():
             return None
-        command = JointTargets(_frozen(self._steps.joints.copy()), self._steps.gripper)
-        # What the motors are told, now and until the arm has come to rest.
-        motors, stopping = (
-            _frozen(np.clip(joints + self._sag, *self._robot.limits.T))
-            for joints in (command.joints, self._steps.stopping)
-        )
         self._latest, self._unstopped = None, True
-        self._ask(self.__backend.write, JointTargets(motors, command.gripper, stopping))
+        self._ask(self.__backend.write, told)
         self._sent, self._state = command, State.running
         self._ticks += 1
         if held_back:
@@ -355,19 +353,46 @@ class SafetyLayer:
                 "collision_risk", f"It can't move from where it is, because {why}. {BY_HAND}"
             )
         self._steps.start(start.joints, start.gripper)
+        # The motors hold the arm where it is, so they go on from there and not with a jump.
+        there = start if self._obstacles(state.joints, start.gripper) else state
+        self._motors.start(there.joints, start.gripper)
         self._asked = self._steps.joints
         self._behind: NDArray[np.int_] = np.zeros(len(self._robot.joints), dtype=int)
         self._time, self._early = state.time, 0.0
+
+    def _correct(self, command: JointTargets) -> JointTargets:
+        """What the motors are told, so that the arm does this. It keeps all limits as well, or an
+        arm that doesn't hang down after all would go past them."""
+        goal = command.joints
+        for share in (1, 0.75, 0.5, 0.25):  # at the edge of its space there is less room for it
+            further = np.clip(command.joints + share * self._sag, *self._robot.limits.T)
+            if not self._obstacles(further, command.gripper):
+                goal = further
+                break
+        self._motors.take(goal, command.gripper, command.joints)
+        self._corrected = bool(abs(self._motors.joints - goal).max() < NOTICEABLE)
+        return JointTargets(
+            _frozen(self._motors.joints.copy()),
+            self._motors.gripper,
+            _frozen(np.clip(self._motors.stopping, *self._robot.limits.T)),
+        )
+
+    def _learn(self, more: Array) -> None:
+        """The arm stands still, and hangs this much further down than its motors were told for."""
+        here = self._steps.joints
+        there = here + np.clip(self._motors.joints - here + more, -HANGS, HANGS)
+        there = np.clip(there, *self._robot.limits.T)
+        if not self._obstacles(there, self._steps.gripper):  # or it would only pile up unused
+            self._sag = there - here
 
     def _check_progress(self, state: RobotState) -> None:
         """Whether the arm follows, and whether the commands come at the right pace."""
         if not state.estimated:
             allowed = HANGS + FOLLOWS * abs(self._steps.step) / TICK
             missing = self._steps.joints - state.joints
-            if not self._steps.step.any():  # or else it is only late
+            if self._corrected and not self._steps.step.any():  # or else it is only late
                 brakes = self._robot.max_accel * TICK**2
-                more = np.clip(missing * TICK / CORRECTS, -brakes, brakes)
-                self._sag = np.clip(self._sag + more, -HANGS, HANGS)
+                self._learn(np.clip(missing * TICK / CORRECTS, -brakes, brakes))
             away = abs(missing)
             self._behind = np.where(away > allowed, self._behind + 1, 0)
             worst = int(np.argmax(self._behind))

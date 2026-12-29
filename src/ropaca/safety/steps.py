@@ -1,5 +1,6 @@
 """Turns what is asked for into steps that the arm can take, and after which it can always stop."""
 
+import itertools
 import math
 from collections.abc import Iterator
 
@@ -60,15 +61,16 @@ class Steps:
         one."""
         return self._way_out if len(self._way_out) else self.joints[None]
 
-    def take(self, joints: Array, gripper: float) -> str | None:
-        """Take the next step towards a posture, or as much of it as is safe.
+    def take(self, joints: Array, gripper: float, *instead: Array) -> str | None:
+        """Take the next step towards a posture, or as much of it as is safe. If all of it isn't, a
+        whole one towards the posture `instead` goes first.
 
         The result is in `joints` and `gripper`. Returns a sentence about what held the arm back.
         """
         self._refused = None
         self._move_gripper(gripper)
         following = self._refused is None and 0 <= gripper <= 1
-        self._move_arm(np.clip(joints, self._low, self._high))
+        self._move_arm([np.clip(goal, self._low, self._high) for goal in (joints, *instead)])
         if following and np.max(abs(joints - self.joints)) < NOTICEABLE:
             return None
         for posture in ((joints, gripper), self._refused):
@@ -76,15 +78,19 @@ class Steps:
                 return f"The arm holds back, because {why}."
         return "The arm goes slower than it was asked to, to stay inside its limits."
 
-    def _move_arm(self, joints: Array) -> None:
-        wish = self._wish(joints)
+    def _move_arm(self, goals: list[Array]) -> None:
+        wishes = [self._wish(goal) for goal in goals]
         stop = self.stopping
         gentlest = stop[0] - self.joints
         # A smaller share keeps the arm from going back and forth between full speed and braking.
-        for share in (1, 0.5, 0.25):
+        for share, (goal, wish) in itertools.product(
+            (1, 0.5, 0.25), zip(goals, wishes, strict=True)
+        ):
             for path in self._ways_to_stop(gentlest + share * (wish - gentlest)):
                 if self._allowed(path, self.gripper):
+                    self._asked = goal
                     return self._go(path)
+        self._asked = goals[0]
         self._go(stop)
 
     def _go(self, path: Array) -> None:
@@ -106,7 +112,6 @@ class Steps:
         # difference would swing past a target that stands still, again and again.
         behind = self._asked - self.joints
         wish = joints - self._asked + np.copysign(self._stoppable(abs(behind)), behind)
-        self._asked = joints
         step, brakes = self.step, self._brakes
         down, up = (
             self._stoppable(self.joints - self._low),

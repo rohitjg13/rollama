@@ -172,7 +172,7 @@ Each number is a count of new, random scenes. Few of them say little: 38 of 40 m
 we haven't measured it. All arms run the same file, unchanged.
 
 - `pick-cube` isn't made for balls: they roll away as the gripper closes.
-- The simulated WidowX sinks a little under its own weight while it draws, so a piece of the star is always missing.
+- The simulated WidowX sinks a little under its own weight while it draws, and follows late. So a piece of the star is always missing.
 - `tic-tac-toe` mostly fails because two cubes stand behind each other and look like one. Then the arm moves nothing.
 
 The seeds to repeat them are in [results.json](docs/results.json). Every night, the same trials run again. To repeat them yourself:

@@ -292,6 +292,77 @@ class FakeArm:
         return sum(call == name for call, _, _ in self.log)
 
 
+class SoftArm(FakeArm):
+    """Closer to a real one. It hangs down under its weight, follows late, and says late and only
+    roughly where it is. Something can hold its joints, and what it says can freeze."""
+
+    def __init__(
+        self, robot: Robot, soft: float = 6, slow: float = 0.8, late: int = 2, noise: float = 0.1
+    ) -> None:
+        """At home, the joint that carries most hangs down by `soft` degrees. In every tick, a joint
+        stays `slow` of the way behind. `late` is in ticks, and `noise` in degrees."""
+        super().__init__()
+        self.robot, self.slow, self.late, self.noise = robot, slow, late, np.radians(noise)
+        self.scales = mujoco.MjData(robot.model)
+        self.soft = np.radians(soft) / abs(self.weight(HOME)).max()
+        self.chance = np.random.default_rng(0)
+        self.held = np.zeros(5, dtype=bool)  # the joints that something holds
+        self.frozen = False
+        self.places = [HOME.copy()]
+        self.orders: list[Array] = []  # everything that its motors were told, since a stop
+        self.all_orders = [self.orders]
+        self.openings: list[list[float]] = [[]]
+
+    def weight(self, joints: Array) -> Array:
+        """How hard its own weight pulls at each joint."""
+        model, data, pull = self.robot.model, self.scales, np.zeros(self.robot.model.nv)
+        data.qpos[:] = self.robot.qpos(joints, 0)
+        mujoco.mj_kinematics(model, data)
+        mujoco.mj_comPos(model, data)
+        mujoco.mj_rne(model, data, 0, pull)
+        return pull[:5]
+
+    def note(self, name: str) -> None:
+        if name not in ("read", "write"):
+            self.places = [self.joints.copy()]
+            self.orders = []
+            self.all_orders.append(self.orders)
+            self.openings.append([])
+        super().note(name)
+
+    def read(self) -> RobotState:
+        place = self.places[max(0, len(self.places) - 1 - self.late)]
+        self.lies["joints"] = place + self.chance.normal(0, 1, 5) * self.noise
+        return super().read()
+
+    def write(self, targets: JointTargets) -> None:
+        self.told, self.gripper = targets.joints.copy(), targets.gripper
+        self.stopping = targets.stopping
+        self.orders.append(self.told)
+        self.openings[-1].append(self.gripper)
+        goes = (1 - self.slow) * (self.told - self.soft * self.weight(self.joints) - self.joints)
+        self.joints = self.joints + np.where(self.held, 0, goes)
+        if not self.frozen:
+            self.places.append(self.joints.copy())
+        self.time += self.tick
+        self.note("write")
+
+    def broken_rules(self, speed: float = 1) -> dict[str, int]:
+        """The same rules for what its motors were told, wherever the arm really was."""
+        told = FakeArm()
+        told.push(HOME)
+        for orders, openings in zip(self.all_orders, self.openings, strict=True):
+            if orders:
+                # The first one is a step already, from where the motors held the arm.
+                most = HARDEST * TICK**2
+                told.push(
+                    orders[0] - np.clip(orders[min(1, len(orders) - 1)] - orders[0], -most, most)
+                )
+                for joints, gripper in zip(orders, openings, strict=True):
+                    told.write(JointTargets(joints, gripper))
+        return broken_rules(told, speed)
+
+
 @pytest.fixture
 def arm() -> FakeArm:
     return FakeArm()
@@ -573,7 +644,7 @@ class AnyCalls(RuleBasedStateMachine):
     def __init__(self, robot: Robot, postures: list[Array], arms: list[FakeArm]) -> None:
         """The arm may be in the first hundred postures, and not in the other hundred."""
         super().__init__()
-        self.robot, self.postures, self.arm = robot, postures, FakeArm()
+        self.robot, self.postures, self.arm, self.arms = robot, postures, FakeArm(), arms
         arms.append(self.arm)
 
     @initialize(
@@ -596,11 +667,12 @@ class AnyCalls(RuleBasedStateMachine):
             if self.layer.state is state:
                 call()
         if self.layer.state is not State.running:
-            self.asked = self.arm.joints
+            self.asked = self.here = self.arm.joints
 
     def send(self, joints: Array, gripper: float) -> None:
         self.asked = joints
-        self.layer.send(JointTargets(joints, gripper))  # nothing here is a reason to stop the arm
+        # Nothing here is a reason to stop the arm.
+        self.here = self.layer.send(JointTargets(joints, gripper)).joints
 
     @rule(
         goal=st.integers(0, 199),
@@ -624,7 +696,7 @@ class AnyCalls(RuleBasedStateMachine):
             if tick % hold == 0:
                 jump = chance.uniform(-1, 1, 5).round() * 0.99 * JUMP
                 gripper = float(chance.integers(2))
-            self.send(self.arm.joints + jump, gripper)
+            self.send(self.here + jump, gripper)
 
     @rule(which=st.sampled_from(range(len(GARBAGE))))
     def send_garbage(self, which: int) -> None:
@@ -656,6 +728,72 @@ def test_nothing_unsafe_gets_through(sketch: Robot) -> None:
     postures, arms = some_postures(100) + bad_postures(100), list[FakeArm]()
     run_state_machine_as_test(
         cast(Any, lambda: AnyCalls(sketch, postures, arms)),
+        settings=settings(max_examples=40, stateful_step_count=10, deadline=None),
+    )
+    assert sum(arm.count("write") for arm in arms) >= 40 * 60
+
+
+class AnyCallsToASoftArm(AnyCalls):
+    """The same with an arm that hangs down and says late and roughly where it is. Now and then
+    something holds one of its joints, or what it says freezes."""
+
+    @initialize(
+        speed=st.sampled_from([1, 0.5, 0.1]),
+        place=st.integers(0, 99),
+        seed=st.integers(0, 2**32 - 1),
+        soft=st.floats(0, 12),
+        slow=st.floats(0, 0.9),
+        late=st.integers(0, 5),
+        noise=st.sampled_from([0, 0.1, 1]),
+    )
+    def begin(
+        self, speed: float, place: int, seed: int, soft: float, slow: float, late: int, noise: float
+    ) -> None:
+        self.arm = self.soft_arm = SoftArm(self.robot, soft, slow, late, noise)
+        self.arms.append(self.arm)
+        super().begin(speed, place, seed)
+
+    def get_going(self) -> None:
+        self.asked = self.here = self.arm.joints
+        with contextlib.suppress(SafetyStop):  # it may have been stopped where it can't start
+            super().get_going()
+
+    def send(self, joints: Array, gripper: float) -> None:
+        self.asked = joints
+        with contextlib.suppress(SafetyStop, WrongState):
+            self.here = self.layer.send(JointTargets(joints, gripper)).joints
+
+    @rule(ticks=st.integers(20, 120))
+    def stand_still(self, ticks: int) -> None:
+        self.get_going()
+        for _ in range(ticks):
+            self.send(self.here, 0)
+
+    @rule(joint=st.integers(0, 4), held=st.booleans())
+    def hold(self, joint: int, held: bool) -> None:
+        self.soft_arm.held[joint] = held
+
+    @rule(frozen=st.booleans())
+    def freeze(self, frozen: bool) -> None:
+        self.soft_arm.frozen = frozen
+
+    @rule(which=st.sampled_from(range(len(GARBAGE))))
+    def send_garbage(self, which: int) -> None:
+        self.get_going()
+        before = self.arm.count("write")
+        with pytest.raises((SafetyStop, WrongState)):
+            self.layer.send(GARBAGE[which])
+        assert self.arm.count("write") == before
+
+    def teardown(self) -> None:
+        assert self.soft_arm.broken_rules(self.speed) == {}
+
+
+def test_nothing_unsafe_gets_through_to_an_arm_that_hangs_down(sketch: Robot) -> None:
+    """All limits hold for what the motors are told, whatever the arm makes ropaca believe."""
+    postures, arms = some_postures(100) + bad_postures(100), list[FakeArm]()
+    run_state_machine_as_test(
+        cast(Any, lambda: AnyCallsToASoftArm(sketch, postures, arms)),
         settings=settings(max_examples=40, stateful_step_count=10, deadline=None),
     )
     assert sum(arm.count("write") for arm in arms) >= 40 * 60
@@ -984,6 +1122,13 @@ def test_a_stop_and_going_on_does_not_let_the_arm_sink(layer: SafetyLayer, arm: 
     assert layer.send(JointTargets(HOME, 0)).joints == pytest.approx(HOME, abs=1e-12)
 
 
+def switched_on(arm: FakeArm, robot: Robot) -> SafetyLayer:
+    layer = SafetyLayer(arm, robot)
+    layer.connect()
+    layer.enable()
+    return layer
+
+
 def test_an_arm_that_hangs_down_still_gets_there(layer: SafetyLayer, arm: FakeArm) -> None:
     arm.sag = np.radians([0, 6, -4, 1, 0])
     there = np.radians([20, 40, 0, 90, 0])
@@ -996,8 +1141,134 @@ def test_an_arm_that_hangs_down_still_gets_there(layer: SafetyLayer, arm: FakeAr
     assert np.degrees(arm.joints) == pytest.approx(np.degrees(there), abs=0.05)
     assert sent[-1] == pytest.approx(there)  # nobody else has to know
     layer.stop()
-    layer.send(JointTargets(there, 0))
+    for _ in range(20):  # it goes back there without a jump
+        layer.send(JointTargets(there, 0))
     assert np.degrees(arm.joints) == pytest.approx(np.degrees(there), abs=0.05)
+
+
+def test_the_edge_of_its_space_is_no_dead_end_for_an_arm_that_hangs_down(sketch: Robot) -> None:
+    """The arm passes right below the top. There is no room there for telling its motors more."""
+    start = np.radians([-65, 33.85, -74, -50.1, -38.75])
+    goal = np.radians([-23.1, -27.35, 27.15, 24.45, 50.66])
+    arm = SoftArm(sketch, soft=4)
+    arm.push(start)
+    layer = switched_on(arm, sketch)
+    for joints in [start] * 60 + list(smoothly(partial(line, start, goal))) + [goal] * 60:
+        layer.send(JointTargets(joints, 0))
+    assert np.degrees(arm.joints) == pytest.approx(np.degrees(goal), abs=0.5)
+    assert arm.broken_rules() == {}
+
+
+def test_an_arm_that_is_only_late_is_not_pushed(sketch: Robot) -> None:
+    """On the way it is degrees behind. If that counted as hanging down, it would go too far."""
+    arm = SoftArm(sketch, soft=0, slow=0.9, late=5, noise=0)
+    layer, there = switched_on(arm, sketch), np.radians([60, 40, 0, 90, 0])
+    behind, further = [], []
+    for joints in smoothly(partial(line, HOME, there)):
+        layer.send(JointTargets(joints, 0))
+        behind.append(np.degrees(abs(arm.joints - joints)).max())
+        further.append(np.degrees(abs(arm.told - joints)).max())
+    assert max(behind) > 5
+    assert max(further) < 0.1
+
+
+def test_what_was_wrong_is_also_unlearned_at_the_edge_of_its_space(sketch: Robot) -> None:
+    """Something held the shoulder back. Then it is gone, and the arm stands right below the top."""
+    arm = SoftArm(sketch, soft=0, slow=0, late=0, noise=0)
+    top = np.radians([0, 0, -44, 0, 0])  # the tool is 1 cm below the top of its workspace
+    layer = switched_on(arm, sketch)
+    away = np.radians([0, 0, 5, 0, 0])
+    arm.push(HOME + away)
+    arm.held[2] = True
+    keep_still(layer, 200)
+    assert np.degrees(abs(arm.told - HOME)).max() > 2
+    arm.held[2] = False
+    for joints in smoothly(partial(line, HOME, top)):
+        layer.send(JointTargets(joints, 0))
+    for _ in range(300):
+        layer.send(JointTargets(top, 0))
+    assert np.degrees(arm.joints) == pytest.approx(np.degrees(top), abs=0.1)
+    assert arm.broken_rules() == {}
+
+
+@pytest.mark.parametrize("joint", [1, 2, 3])
+def test_a_joint_that_is_held_is_not_pushed_harder_and_harder(sketch: Robot, joint: int) -> None:
+    arm = SoftArm(sketch, soft=3)
+    layer = switched_on(arm, sketch)
+    keep_still(layer)
+    arm.held[joint] = True
+    ahead = HOME + np.radians(5) * (np.arange(5) == joint)
+    pushed = []
+    for joints in [*np.linspace(HOME, ahead, 50), *[ahead] * 500]:
+        layer.send(JointTargets(joints, 0))
+        pushed.append(np.degrees(abs(arm.told - joints)).max())
+    assert max(pushed) <= 9 + 1e-9
+    assert arm.broken_rules() == {}
+    # Everything else goes on without that joint, and then the arm is stopped.
+    further, before = ahead + np.radians(60) * (np.arange(5) == joint) * (-1) ** joint, arm.time
+
+    def go_on() -> None:
+        for joints in np.linspace(ahead, further, 150):
+            sent = layer.send(JointTargets(joints, 0))
+            assert np.degrees(abs(arm.told - sent.joints)).max() <= 9 + 1e-9
+
+    with pytest.raises(SafetyStop, match="degrees away from where"):
+        go_on()
+    assert arm.time - before < 2
+    assert arm.modes == ["hold"]
+    assert arm.broken_rules() == {}
+
+
+def test_a_reading_that_freezes_on_the_way(sketch: Robot) -> None:
+    arm = SoftArm(sketch, soft=3)
+    layer = switched_on(arm, sketch)
+    keep_still(layer)
+    arm.frozen = True
+    with pytest.raises(SafetyStop, match="degrees away from where"):
+        rush(layer, arm, HOME + np.radians([60, 0, 0, 0, 0]), pace=0.3)
+    assert arm.broken_rules() == {}
+
+
+@pytest.mark.parametrize("degrees", [-5, 5])
+def test_a_wrong_reading_does_not_push_the_hand_into_the_table(
+    sketch: Robot, arm: FakeArm, degrees: float
+) -> None:
+    arm.joints = LEANING.copy()
+    layer = switched_on(arm, sketch)
+    layer.send(JointTargets(LEANING, 0))
+    arm.lies = {"joints": LEANING + np.radians([0, degrees, 0, 0, 0])}
+    for _ in range(300):
+        layer.send(JointTargets(LEANING, 0))
+    assert broken_rules(arm) == {}
+    # It is off by as much as the correction may be, or as there is room.
+    assert 0 < np.degrees(abs(arm.joints - LEANING)).max() <= 9 + 1e-9
+
+
+@pytest.mark.parametrize(("slow", "late", "noise"), [(0.8, 2, 0.1), (0.9, 5, 0.3), (0, 5, 0.3)])
+def test_late_and_rough_readings_do_not_make_it_swing(
+    sketch: Robot, slow: float, late: int, noise: float
+) -> None:
+    arm = SoftArm(sketch, 3, slow, late, noise)
+    layer, there = switched_on(arm, sketch), np.radians([20, 40, 0, 90, 0])
+    keep_still(layer)
+    for joints in smoothly(partial(line, HOME, there)):
+        layer.send(JointTargets(joints, 0))
+    places = []
+    for _ in range(400):
+        layer.send(JointTargets(there, 0))
+        places.append(np.degrees(arm.joints - there))
+    assert abs(np.array(places[200:])).max() < 0.5
+    assert arm.broken_rules() == {}
+
+
+def test_after_a_stop_the_motors_go_on_from_where_the_arm_is(sketch: Robot) -> None:
+    arm = SoftArm(sketch, soft=6)
+    layer = switched_on(arm, sketch)
+    keep_still(layer)
+    layer.stop()
+    here = arm.joints.copy()
+    layer.send(JointTargets(HOME, 0))
+    assert np.degrees(arm.told) == pytest.approx(np.degrees(here), abs=0.8)
 
 
 def test_it_only_pushes_so_far(layer: SafetyLayer, arm: FakeArm) -> None:
@@ -1034,6 +1305,16 @@ def test_a_guess_corrects_nothing(layer: SafetyLayer, arm: FakeArm) -> None:
     arm.lies = {"joints": HOME + np.radians([0, 5, 0, 0, 0]), "estimated": True}
     keep_still(layer)
     assert arm.told == pytest.approx(HOME)
+
+
+def test_servos_that_say_nothing_are_told_what_the_arm_should_do(sketch: Robot) -> None:
+    """Nobody knows how far such an arm hangs down, so nothing is added, still or on the way."""
+    arm = SoftArm(sketch, soft=6)
+    arm.lies = {"estimated": True}
+    layer, there = switched_on(arm, sketch), np.radians([20, 40, 0, 90, 0])
+    for joints in [HOME] * 100 + list(smoothly(partial(line, HOME, there))) + [there] * 100:
+        sent = layer.send(JointTargets(joints, 0))
+        assert arm.told == pytest.approx(sent.joints, abs=1e-12)
 
 
 # --- Faults ---------------------------------------------------------------------------------------

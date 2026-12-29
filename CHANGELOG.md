@@ -10,6 +10,11 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - ropaca can simulate on Windows. After every change, an automatic test tries that on one of GitHub's computers. **No person has used it there
   yet**, so tell us what you see. Real arms and neural networks are refused on Windows, with the reason. See
   [what else is different](docs/troubleshooting.md#on-windows).
+- What the motors are told now keeps all limits, also with the correction for an arm that hangs down under its own weight: the speeds, the space,
+  the table and the arm itself. Before, only the range of each joint was checked. So a wrong reading could send the hand into the table, and after a
+  stop the motors got a jump of some degrees. We found this in tests with fake arms. **Untested on hardware.**
+- The other side of that: at the very edge of its space, an arm that hangs down may stay one or two degrees further from its place than before, because its
+  motors may not be told to go further.
 
 ## 0.5.0, 29 December 2026
 

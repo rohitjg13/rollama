@@ -347,3 +347,26 @@ top. From 32 of the 240 new places, the sheet couldn't be read well enough, most
 9 times it stopped. In 300 looks at a camera that nobody had touched, it never took it for a moved one, and it asked about all of 180 moved sheets.
 Real paper isn't as flat, so all of this is untested on hardware. Things shouldn't lie on the sheet: `find` missed 42 of 175 cubes that lay on it or
 touched it, and 4 of 185 that were further away. To repeat it: `uv run python tests/test_calibration.py 60 1000`.
+
+**What the motors are told keeps all limits too, and not only what the arm should do.** An arm that hangs down is told to go a little further,
+by up to 9 degrees. We used to check only the range of each joint for that, because the arm itself never gets that far. But it does if it
+says something wrong about where it is. In a test with a fake arm whose reading was off by 5 degrees, the motors were told a posture with the hand in
+the table. Now the target of the motors goes through the same checks as every command: speeds, space, table, the arm itself and a safe way to
+stop. At the edge of its space there may be no room for all of the correction. Then the arm gets less of it, and in 525 movements of a fake arm it ended
+up to 3.3 degrees from its place, where it was 2.3 before.
+
+**On the way, the correction stays as it is.** The simulated WidowX draws lines with gaps, so we measured where its joints are while it draws a star.
+Two things add up there. The weight pulls its shoulder and its elbow down, mostly by 1.4 degrees and by up to 1.8, depending on the posture. And
+every joint follows 0.08 to 0.12 seconds late, which makes up to 7 degrees in a fast movement. The three others that we
+measured hang down less in the simulation: the SO-101 by less than 0.1 degrees, and the ReactorX-200 and the Kinova Gen3 lite not at all, because
+their simulated motors take the weight off. These two follow up to 0.04 and 0.08 seconds late. We tried to correct both, and kept neither:
+
+- **The weight.** How hard it pulls in each posture follows from the arm's model. With that, less than 0.2 degrees of it were left. At the normal
+  speed, the circle then worked in 20 of 20 trials and not in 0 of 20, but five other shapes in 0 of 3 and not in 3 of 3. The two errors had
+  partly cancelled each other out, and now the delay was left alone. With `--speed 0.1`, all eight shapes worked, one more than before.
+- **The delay.** The motors would have to be told where the arm should be a tenth of a second later. If ropaca knows the delay of each joint exactly,
+  the pen is at most 1 mm too high or too low, and the star works. But the joints differ by 0.03 seconds, and if ropaca is wrong by that much, the pen is 3 to 5 mm
+  off, which is worse than without. We let ropaca learn the delay in three ways, and none was exact enough, although a simulated arm says
+  perfectly where it is. A real one says it late and roughly.
+
+What helps is to draw slowly. All of this is untested on hardware.
