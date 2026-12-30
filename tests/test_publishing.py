@@ -330,6 +330,7 @@ def test_another_repository_of_ones_own_is_left_alone(
     mine.mkdir()
     (mine / "diary.txt").write_text("Nobody may read this.")
     git(mine, "init", "-q")
+    git(mine, "config", "maintenance.auto", "false")  # Git would tidy up in the background
     git(mine, "add", ".")
     git(mine, "commit", "-q", "-m", "mine")
     before = {path: path.read_bytes() for path in (mine / ".git").rglob("*") if path.is_file()}
@@ -339,7 +340,8 @@ def test_another_repository_of_ones_own_is_left_alone(
     terminal.type("y\n")
     code = terminal.ends(60)
     after = {path: path.read_bytes() for path in (mine / ".git").rglob("*") if path.is_file()}
-    assert after == before
+    files = before.keys() | after.keys()
+    assert [path for path in files if before.get(path) != after.get(path)] == []
     assert code == 0, terminal.shown
     assert "diary.txt" not in terminal.shown
 
