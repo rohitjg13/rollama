@@ -154,6 +154,7 @@ jobs:
           ROPACA_LEARNED: "1"
         run: uv run pytest -ra -s tests/test_learned_live.py
       - name: The plugin lets LeRobot move a simulated arm, and a fake one on a serial port
+        if: matrix.python == '3.12' # for 3.14 and Linux, a part of LeRobot is missing
         env:
           HF_HUB_OFFLINE: "1"
           PYTHONPATH: tests

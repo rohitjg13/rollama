@@ -3,6 +3,7 @@
 import contextlib
 import math
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -22,7 +23,7 @@ from conftest import changed_skill
 from policies import learned_skill, pretend
 from ropaca import learned, library, matcher, own, protocol
 from ropaca.adapter import Adapter
-from ropaca.cli import app, keys, page, real, trials
+from ropaca.cli import app, fetching, keys, page, real, trials
 from ropaca.matcher import Check, Level
 from ropaca.perception import pictures
 from ropaca.recorder import Run
@@ -517,3 +518,27 @@ def test_lerobot_starts_with_a_new_python(home: Path) -> None:
     for first, works in (("", False), ("import ropaca_mended; ", True)):
         done = subprocess.run([sys.executable, "-c", first + use], cwd=packages, check=False)
         assert (done.returncode == 0) is works
+
+
+@pytest.mark.parametrize(
+    ("system", "made_with", "ours", "says"),
+    [
+        ("linux", "3.14", (3, 14), "uv tool install --python 3.13"),
+        ("linux", "3.14", (3, 13), "400 MB for LeRobot"),  # an older ropaca was there: once more
+        ("linux", "3.13", (3, 14), "about 120 MB"),
+        ("darwin", "3.14", (3, 14), "about 120 MB"),
+    ],
+)
+def test_recording_with_a_new_python_on_linux(
+    home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    system: str, made_with: str, ours: tuple[int, int], says: str,
+) -> None:  # fmt: skip
+    (home / f"learned/lib/python{made_with}").mkdir(parents=True)
+    shutil.copy(learned._wanted(), learned._receipt())
+    monkeypatch.setattr(learned, "MORE", "120 MB")
+    monkeypatch.setattr(learned, "size", lambda: "400 MB")
+    monkeypatch.setattr(sys, "platform", system)
+    monkeypatch.setattr(sys, "version_info", ours)
+    with pytest.raises(typer.Exit):  # nobody has agreed to anything
+        fetching.for_training(yes=False)
+    assert says in " ".join(capsys.readouterr().err.split())

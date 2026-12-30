@@ -135,6 +135,8 @@ Untested on hardware.
 |---|---|
 | "LeRobot couldn't be installed" | The lines above it say why. Without a connection, run the same command again later |
 | It downloads a lot | That happens once. ropaca says how much before, and asks |
+| "The model can't be loaded", because something is not callable | ropaca 0.6.0 and older can't run networks with Python 3.14. A newer ropaca can |
+| "LeRobot can't record or train with Python 3.14 yet" | Only on Linux. Install ropaca with an older one: `uv tool install --python 3.13 ropaca` |
 | "There are no examples in ..." | `--data` wants the folder that `ropaca record` got as `--out` |
 | "The examples ... weren't recorded with ropaca or its plugin" | Record new ones. Other programs count the angles of the joints from another zero point |
 | "learned on ... only" | It can't run on this arm. [Record examples](learned-skills.md) with yours |

@@ -17,6 +17,7 @@ It comes with ropaca as [`pick-red-cube`](../skills/pick-red-cube/README.md), bu
   `ropaca[camera]`.
 - An SO-101 leader arm, or patience: the keyboard moves one joint at a time. Gamepads don't work yet.
 - LeRobot and PyTorch. ropaca puts them into a folder of their own, says how large the download is, and asks first.
+  On Linux, that needs Python 3.12 or 3.13: `uv tool install --python 3.13 ropaca`.
 - For the training, a computer with a good GPU, or a lot of time.
 
 ## 1. Record

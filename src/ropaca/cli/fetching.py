@@ -45,7 +45,15 @@ def for_training(*, yes: bool) -> None:
     """All that LeRobot needs to record and to train, unless it is here already."""
     if learned.installed(training=True):
         return
-    first = "" if learned.installed() else f"{learned.size()} for LeRobot and PyTorch, and "
+    again = learned.too_new()
+    if again and sys.version_info >= (3, 14):
+        raise words.stop(
+            "On Linux, LeRobot can't record or train with Python 3.14 yet. With an older Python it "
+            f"can:\n\n  uv tool install --python 3.13 {APP_NAME}",
+            words.NOT_COMPATIBLE,
+        )
+    missing = again or not learned.installed()
+    first = f"{learned.size()} for LeRobot and PyTorch, and " if missing else ""
     try:
         _ask(
             "\nLeRobot records and trains. It needs more for that, once, in a folder of its own. "
@@ -53,7 +61,7 @@ def for_training(*, yes: bool) -> None:
             "takes several times as much space on the disk.",
             yes,
         )
-        if not learned.installed():
+        if missing:
             learned.install()
         learned.install_training()
     except OSError as error:

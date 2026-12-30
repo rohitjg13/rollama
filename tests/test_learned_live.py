@@ -34,7 +34,7 @@ assert (shrunk(picture, 240, 320) == means).all()
 def installed() -> None:
     if not learned.installed():
         learned.install()
-    if not learned.installed(training=True):
+    if not (learned.installed(training=True) or learned.too_new()):
         learned.install_training()
 
 
@@ -85,6 +85,7 @@ def test_a_random_model_that_only_knows_the_hand_moves_three_arms(tmp_path: Path
 
 
 @pytest.mark.rendering
+@pytest.mark.skipif("learned.too_new()", reason="LeRobot can't record with this Python here")
 def test_recording_and_training(tmp_path: Path, start: Callable[..., Terminal]) -> None:
     """With the keyboard, and then for two steps, which is enough to run and nothing more."""
     program = start(

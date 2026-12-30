@@ -100,6 +100,13 @@ def install() -> None:
     _install(_wanted(), _receipt(), "--extra-index-url", SMALLER)
 
 
+def too_new() -> bool:
+    """Whether networks run here, but LeRobot can't record or train. For Linux, one of its parts
+    (rustypot) isn't made for Python 3.14 yet."""
+    made = (_folder() / "lib/python3.14").is_dir() if installed() else sys.version_info >= (3, 14)
+    return sys.platform == "linux" and made
+
+
 def install_training() -> None:
     """On top of `install`. Raises OSError if it doesn't work."""
     _install(TRAINING, _receipt("training"), "--no-deps")

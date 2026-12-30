@@ -2,10 +2,11 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## 0.6.1, 30 December 2026
+## 0.6.1, 31 December 2026
 
-- **With Python 3.14, neural networks can be loaded, recorded for and trained again.** LeRobot didn't start there, and `uv` takes that Python by itself. ropaca also repairs what an older
-  version has installed. With 0.6.0, `uv tool install --python 3.13 ropaca` helps.
+- **Neural networks run with Python 3.14.** Before, LeRobot didn't start there, and `uv` takes that Python by itself. ropaca also repairs what an older version has installed.
+- Recording and training work with Python 3.14 on a Mac. On Linux, a part of LeRobot isn't made for it yet. There, ropaca says so before it downloads anything, and names the command that helps:
+  `uv tool install --python 3.13 ropaca`.
 
 ## 0.6.0, 30 December 2026
 
