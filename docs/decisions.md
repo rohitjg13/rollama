@@ -457,3 +457,55 @@ that, although it can't tell where they are. `tic-tac-toe` now looks at the row 
 That isn't enough if the camera is very far off: it was 14 mm in the one new game that was still lost. We also tried to aim as far to the other side as the last
 try was off. It lost a game that was won without it, because the hand had turned in between. ropaca could learn how far the camera is off, each time that
 it has put something down. That would help all robot skills, and nobody has built it yet.
+
+**A learned robot skill can know the hand instead of the joints, and then several arms can run the same file.** All of it is simulated and
+untested on hardware. How well such a network does is in [the experiment](../experiments/any-picture/README.md).
+
+*What it hears and says.* One picture and six numbers: where the middle between the fingers is (`x`, `y`, `z`, in metres in the base frame), the cosine
+and sine of four times the hand's turn, and how far it is open. In the manifest, `quarter_turn`, `area` and `tested_on` are new:
+
+```yaml
+action: {space: ee, mode: absolute, frame: base, rotation: quarter_turn, rate_hz: 10, seconds: 20}
+model: # without joint_units
+  inputs:
+    images: {front: observation.images.front}
+    state: [x, y, z, turn_cos, turn_sin, gripper]
+  outputs:
+    action: [x, y, z, turn_cos, turn_sin, gripper]
+trained_on:
+  arms: [so101, rx200, wx250s, panda]
+  episodes: 600
+  simulated: true
+  area: {x_mm: [60, 440], y_mm: [-320, 320]}
+tested_on:
+  another-arm: {trials: 100, successes: 62} # made up
+```
+
+- `quarter_turn` stands for a turn that looks the same again after 90 degrees. A number for that would have been a field that only 90 fits.
+- `area` is the part of the table that the network knows. The place and the lens of the camera whose pictures it gets follow from that, by the rule by
+  which ropaca places every simulated camera. So one line replaces a dozen numbers, and the simulated table has the right size too. A test guards the rule.
+- `tested_on` only counts simulated trials. Results of real arms come from recorded runs and never from a manifest.
+
+*What the matcher answers.* Learned on this kind of arm: it may run, as before. Never learned there, but in `tested_on`: it may run, and the number stands beside
+it with "its author" and "only in simulation". Neither: not compatible, however well the hand fits. No simulated number ever makes a skill more than "untested".
+
+*Where the picture is made.* In the runtime, by `perception/standard.py`: it hides the arm, turns the picture into the one from the standard place, and draws the same hand
+for every arm. The worker gets a picture and numbers as before, and never hears which arm there is. `adapter.ByHand` turns the answers into joint angles with ropaca's own
+kinematics. From there on they take the way of all others, through the same limits and the safety layer.
+
+- A place that the arm can't reach: the hand goes as near as it can, and in the end ropaca says how often that happened.
+- A jump: the arm moves as fast as it may, which gets counted too. The network looks again after its next actions.
+- An arm that may only move its hand half as fast as those in the examples: it gets twice the time for the same way, and all time limits of the run grow along with that. Else it never
+  gets to where the network believes it to be.
+- An arm that hangs down: after every look, ropaca adds half of what the arm is still missing, up to the 9 degrees that the safety layer allows an arm to hang. The network goes on from where the
+  hand is, so without this it gets further away with every look. The safety layer does the same, but only while an arm stands still, and one that a network moves hardly ever does.
+- The end of the wrist: the hand takes another quarter turn before it gets there.
+- A joint to spare: the arm drifts towards its home posture, or it would fold up.
+
+*In simulation*, the table and the camera are those of the training, and not those that suit the arm. Else the result would say nothing about the number in `tested_on`.
+
+*On a real arm*, nothing is new for people: "untested on hardware", the slow first run and `go`. Before that, ropaca says how far their camera is from the place that the
+network knows. A camera that sees less than half of that picture is refused. The arm is hidden where it was when the picture was taken, because a picture is always a little old.
+Making the network's picture took 0.14 to 0.25 seconds on a busy Mac. The arm stands still for that long as well, and ropaca doesn't count it yet when it warns about a slow model.
+
+*What it can't do.* `ropaca finetune` refuses such a skill, and `ropaca record` only writes joint angles. The examples come from the experiment's scripts, which use the same code.

@@ -258,6 +258,42 @@ def test_learned_skill_mistakes_are_explained(
     assert expected in problems(folder, LEARNED.replace(before, after, 1))
 
 
+HAND = (
+    LEARNED.replace("space: joint,", "space: ee, frame: base, rotation: quarter_turn,")
+    .replace("  joint_units: degrees\n", "")
+    .replace("[shoulder_pan, shoulder_lift, gripper]", "[x, y, z, turn_cos, turn_sin, gripper]")
+    .replace(
+        "  reference_images: {front: reference_front.jpg}\n",
+        "  area: {x_mm: [60, 440], y_mm: [-320, 320]}\n",
+    )
+    + "tested_on: {gen3lite: {trials: 100, successes: 62}}\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        ("  area: {x_mm: [60, 440], y_mm: [-320, 320]}\n", "", "`area` is missing"),
+        ("[x, y, z, ", "[z, y, x, ", "Write `[x, y, z, turn_cos, turn_sin, gripper]`."),
+        ("  inputs:\n", "  joint_units: degrees\n  inputs:\n", "There are no joints here."),
+        ("{front: obs", "{side: a, front: obs", "only see through one camera"),
+        ("  area:", "  reference_images: {front: a.jpg}\n  area:", "nothing to compare"),
+        ("successes: 62", "successes: 101", "more often than it was tried"),
+        ("trials: 100", "trials: 0", "equal to 1"),
+        ("space: ee, frame: base, rotation: quarter_turn,", "space: joint,", "`joint_units`"),
+    ],
+)
+def test_a_network_that_only_knows_the_hand(
+    folder: Path, before: str, after: str, expected: str
+) -> None:
+    (folder / "hand.yaml").write_text(HAND)
+    skill = load_skill(folder / "hand.yaml")
+    assert isinstance(skill, LearnedSkill)
+    assert skill.trained_on.area
+    assert before in HAND
+    assert expected in problems(folder, HAND.replace(before, after, 1))
+
+
 def test_every_problem_is_listed_at_once_in_order(folder: Path) -> None:
     text = PROFILE.replace("author: priya", "athor: priya").replace("pin: 14", "pin: -1")
     message = problems(folder, text)

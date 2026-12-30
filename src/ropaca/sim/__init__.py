@@ -21,7 +21,6 @@ from ropaca.types import (
     Array,
     Before,
     JointTargets,
-    Lens,
     RobotInfo,
     RobotState,
     StopMode,
@@ -55,11 +54,19 @@ class Simulation:
     commands always give the same run. Always disconnect it, on the thread that took the pictures.
     """
 
-    def __init__(self, robot: Robot, objects: Sequence[SceneObject] = (), *, seed: int = 0) -> None:
+    def __init__(
+        self,
+        robot: Robot,
+        objects: Sequence[SceneObject] = (),
+        *,
+        seed: int = 0,
+        area: Area | None = None,
+    ) -> None:
+        """The table and the cameras are made for this `area`, or else for the arm."""
         self.robot = robot
         self.objects = tuple(thing for thing in objects if thing.shape != scene.PEN)
         self.chance = np.random.default_rng(seed)
-        self.model: mujoco.MjModel = scene.build(robot, objects, self.chance).compile()
+        self.model: mujoco.MjModel = scene.build(robot, objects, self.chance, area).compile()
         self.data = mujoco.MjData(self.model)
         self.cameras = {
             camera.role: SimulatedCamera(self, camera.role, camera.min_width, camera.min_height)
@@ -247,9 +254,7 @@ class SimulatedCamera:
         # On a Mac, clearing up a renderer on another thread than its own hangs the program.
         self._simulation: Simulation = weakref.proxy(simulation)
         self._name = scene.CAMERA + role
-        focal = height / 2 / math.tan(scene.CAMERA_VIEW / 2)
-        # In OpenCV's terms, the middle of the first pixel is 0 and not a half.
-        self.lens = Lens(width, height, focal, focal, (width - 1) / 2, (height - 1) / 2)
+        self.lens = scene.lens(width, height)
         chance = simulation.chance
         self._moved = chance.normal(0, PLACE_ERROR, 3)
         roll, pitch, yaw = chance.normal(0, ANGLE_ERROR, 3)
@@ -265,6 +270,5 @@ class SimulatedCamera:
             time=simulation.data.time,
             lens=lens,
             position=camera.xpos + self._moved,
-            # From MuJoCo's camera frame, which looks along -z with +y up.
-            rotation=self._turned @ camera.xmat.reshape(3, 3) @ np.diag([1, -1, -1]),
+            rotation=self._turned @ camera.xmat.reshape(3, 3) @ scene.TURN,
         )

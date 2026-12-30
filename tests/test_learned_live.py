@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from policies import learned_skill
+from policies import hand_skill, learned_skill
 from ropaca import learned, library
 from ropaca.runtime.run import Options, simulate
 from ropaca.runtime.worker import Worker
@@ -69,6 +69,19 @@ def test_a_random_model_moves_a_simulated_arm(
         config.write_text(right.replace(old, new))
         run = simulate("so101", robot, path, skill, {}, Options(seed=1))
         assert why in run.invalid
+
+
+@pytest.mark.rendering
+def test_a_random_model_that_only_knows_the_hand_moves_three_arms(tmp_path: Path) -> None:
+    folder = hand_skill(tmp_path / "skill", library.arm("so101"))
+    script = Path(__file__).with_name("tiny_policy.py")
+    subprocess.run([learned.python(), str(script), str(folder / "weights"), "hand"], check=True)
+    path, skill = library.skill(str(folder))
+    for arm in ("so101", "panda", "gen3lite"):
+        run = simulate(arm, library.arm(arm), path, skill, {}, Options(seed=1, device="cpu"))
+        assert not run.invalid, run.invalid
+        assert run.result is not None
+        assert run.result.message == "The red cube is still on the table.", run
 
 
 @pytest.mark.rendering

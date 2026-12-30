@@ -1,5 +1,6 @@
 """Makes a small ACT model whose weights are random, so nobody has trained it and it can't do
-anything. Runs in the environment of learned skills: `python tiny_policy.py <folder>`."""
+anything. Runs in the environment of learned skills: `python tiny_policy.py <folder>`. With `hand`
+after that, its numbers are places of the hand."""
 
 import json
 import sys
@@ -14,6 +15,8 @@ from lerobot.policies.factory import make_pre_post_processors
 FRONT = "observation.images.front"
 # In the middle of what an SO-101 does, in degrees, and the gripper from 0 to 100.
 MEAN, SPREAD = [0.0, -40.0, 50.0, 60.0, 0.0, 50.0], [10.0] * 6
+if "hand" in sys.argv:  # in metres, somewhere in front of any arm
+    MEAN, SPREAD = [0.25, 0.0, 0.1, 0.7, 0.0, 0.5], [0.1, 0.1, 0.05, 0.5, 0.5, 0.5]
 
 folder = Path(sys.argv[1])
 torch.manual_seed(1)

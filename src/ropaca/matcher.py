@@ -123,13 +123,18 @@ def _computer(skill: Skill) -> list[Check]:
 
 
 def _model(skill: LearnedSkill, planner: Planner) -> list[Check]:
-    """A policy's numbers fit one kind of arm. On another it would run without any complaint."""
+    """A policy's numbers fit one kind of arm. On another it would run without any complaint. If
+    they are about the hand, they fit others too, and what counts is whether someone has tried."""
     action, model, arms = skill.action, skill.model, skill.trained_on.arms
+    by_hand = (action.space, action.frame, action.rotation) == ("ee", "base", "quarter_turn")
     unknown = [
         what
         for what, known in (
             (f"a {model.policy} policy", model.policy == "act"),
-            (f"actions in the space `{action.space}`", action.space == "joint"),
+            (
+                f"places of the hand as `{action.frame}` and `{action.rotation}`",
+                by_hand or action.space == "joint",
+            ),
             (f"{action.mode} actions", action.mode == "absolute"),
             (f"joints in {model.joint_units}", model.joint_units != "percent"),
         )
@@ -137,8 +142,11 @@ def _model(skill: LearnedSkill, planner: Planner) -> list[Check]:
     ]
     if unknown:
         return [Check("model", False, f"has {' and '.join(unknown)}, and that can't run yet")]
+    arm = planner.robot.profile.model
+    if by_hand:
+        return [_seen_there(skill, arm)]
     # The model of the arm, as two kinds of arm can give their joints the same names.
-    if planner.robot.profile.model not in arms:
+    if arm not in arms:
         text = (
             f"learned on {', '.join(arms)} only. Its numbers are the joint angles of that arm, and "
             "mean nothing on this one"
@@ -150,6 +158,24 @@ def _model(skill: LearnedSkill, planner: Planner) -> list[Check]:
             text = f"is for the joints {', '.join(numbers)}, and this arm has {', '.join(has)}"
             return [Check("model", False, text)]
     return [Check("model", True, f"learned on this kind of arm, from {_examples(skill)}")]
+
+
+def _seen_there(skill: LearnedSkill, arm: str) -> Check:
+    """For a policy that only knows the hand. On an arm that nobody has tried it on, it may do
+    anything, however well the hand fits."""
+    arms, tested = skill.trained_on.arms, skill.tested_on.get(arm)
+    text = "never learned on this kind of arm"
+    if arm in arms:
+        others = f" and {len(arms) - 1} more" if len(arms) > 1 else ""
+        text = f"learned on this kind of arm{others}, from {_examples(skill)}"
+    elif not tested:
+        return Check("model", False, f"{text}, and nobody has tested it there")
+    if tested:
+        text += (
+            ". Its author tested it there, only in simulation, and it worked in "
+            f"{Trials(tested.successes, tested.trials)}"
+        )
+    return Check("model", True, text)
 
 
 def _examples(skill: LearnedSkill) -> str:

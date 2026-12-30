@@ -10,7 +10,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner, Result
 
-from policies import learned_skill
+from policies import hand_skill, learned_skill
 from ropaca import cameras, learned, library, own
 from ropaca.cli import app, commands, teaching
 from ropaca.robot import Robot
@@ -278,6 +278,7 @@ def test_a_skill_goes_on_learning(skill: Path, lerobot: LeRobot, tmp_path: Path)
     assert trained.name == "pick-red-cube-so101"
     assert trained.trained_on.model_dump() == {
         "arms": ["so101"], "episodes": 3, "simulated": True, "reference_images": {},
+        "area": None,
     }  # fmt: skip
     assert trained.success == new(skill).success
     assert not (made / "README.md").exists()  # what it says was measured with the old weights
@@ -376,6 +377,9 @@ def test_the_cloud_is_only_explained(
 def test_what_cannot_be_trained(skill: Path, lerobot: LeRobot, tmp_path: Path) -> None:
     wave = ropaca("finetune", "wave", "--data", "cubes")
     assert (wave.exit_code, "nothing to train" in wave.output) == (2, True)
+    hand_skill(tmp_path / "hand", library.arm("so101"))
+    hand = ropaca("finetune", "./hand", "--data", "cubes")
+    assert (hand.exit_code, "knows no joints" in hand.output) == (3, True)
     koch = finetune(arm="koch")
     assert (koch.exit_code, "Add --arm so101." in koch.output) == (2, True)
     assert "There are no examples in" in finetune("--data", "nowhere").output

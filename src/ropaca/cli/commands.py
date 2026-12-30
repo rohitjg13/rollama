@@ -731,6 +731,12 @@ def finetune(
             f"{skill.name} is a program and not a neural network, so there is nothing to train.",
             words.WRONG_USAGE,
         )
+    if skill.action.space != "joint":
+        raise words.stop(
+            f"{skill.name} knows no joints, but only where the hand is. {APP_NAME} can't train "
+            "such a network yet, because it records and trains with joint angles.",
+            words.NOT_COMPATIBLE,
+        )
     robot = _arm(which(arm))
     plan = teaching.plan(folder, skill, robot, data, out, steps, device, yes=yes)
     _refuse_unless_it_fits(plan.skill, folder, robot, _nothing)

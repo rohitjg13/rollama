@@ -6,7 +6,7 @@
       "description": "What a policy's numbers mean. See docs/conventions.md.",
       "properties": {
         "space": {
-          "description": "`joint`: angles of the joints. `ee`: where the hand goes. So far, only `joint` runs.",
+          "description": "`joint`: angles of the joints. `ee`: where the hand goes, which can mean the same on other arms.",
           "enum": [
             "joint",
             "ee"
@@ -38,7 +38,7 @@
             }
           ],
           "default": null,
-          "description": "Only for `ee`: what the numbers are measured from.",
+          "description": "Only for `ee`: what the numbers are measured from. So far, only `base` runs.",
           "examples": [
             "base"
           ],
@@ -47,7 +47,10 @@
         "rotation": {
           "anyOf": [
             {
-              "const": "rotvec",
+              "enum": [
+                "rotvec",
+                "quarter_turn"
+              ],
               "type": "string"
             },
             {
@@ -55,7 +58,10 @@
             }
           ],
           "default": null,
-          "description": "Only for `ee`: how they say which way.",
+          "description": "Only for `ee`: how they say which way. `quarter_turn`: only how far the hand is turned about the vertical. After 90 degrees it looks the same again, as a cube does, and each arm takes the turn that is easiest for it. So far, only this one runs.",
+          "examples": [
+            "quarter_turn"
+          ],
           "title": "Rotation"
         },
         "rate_hz": {
@@ -686,6 +692,29 @@
           "$ref": "#/$defs/TrainedOn",
           "description": "What it has learned from."
         },
+        "tested_on": {
+          "default": {},
+          "description": "From a kind of arm to how often the skill worked there, only in simulation. With `space: ee`, it also runs on these.",
+          "examples": [
+            {
+              "my-arm": {
+                "successes": 62,
+                "trials": 100
+              }
+            }
+          ],
+          "patternProperties": {
+            "^[a-z0-9]+(-[a-z0-9]+)*$": {
+              "$ref": "#/$defs/TestedOn"
+            }
+          },
+          "propertyNames": {
+            "description": "Lower-case letters, digits and single hyphens.",
+            "maxLength": 64
+          },
+          "title": "Tested On",
+          "type": "object"
+        },
         "finetune": {
           "anyOf": [
             {
@@ -846,7 +875,7 @@
           "type": "object"
         },
         "state": {
-          "description": "The joints and `gripper` in the policy's input, in order.",
+          "description": "The joints and `gripper` in the policy's input, in order. With `rotation: quarter_turn` it is always `[x, y, z, turn_cos, turn_sin, gripper]`.",
           "examples": [
             [
               "base",
@@ -876,7 +905,7 @@
       "additionalProperties": false,
       "properties": {
         "action": {
-          "description": "The joints and `gripper` in the policy's output, in order.",
+          "description": "The same for the policy's output.",
           "examples": [
             [
               "base",
@@ -1282,14 +1311,25 @@
           "type": "string"
         },
         "joint_units": {
-          "description": "`percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far, `percent` doesn't run.",
-          "enum": [
-            "degrees",
-            "radians",
-            "percent"
+          "anyOf": [
+            {
+              "enum": [
+                "degrees",
+                "radians",
+                "percent"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
           ],
-          "title": "Joint Units",
-          "type": "string"
+          "default": null,
+          "description": "Only for `space: joint`, and needed there. `percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far, `percent` doesn't run.",
+          "examples": [
+            "degrees"
+          ],
+          "title": "Joint Units"
         },
         "inputs": {
           "$ref": "#/$defs/ModelInputs",
@@ -1304,7 +1344,6 @@
         "runtime",
         "policy",
         "weights",
-        "joint_units",
         "inputs",
         "outputs"
       ],
@@ -1567,11 +1606,41 @@
       "title": "Simulation",
       "type": "object"
     },
+    "TestedOn": {
+      "additionalProperties": false,
+      "description": "How often it worked there, in simulation. Take the numbers from tests that you have run.",
+      "properties": {
+        "trials": {
+          "description": "How often it was tried.",
+          "examples": [
+            100
+          ],
+          "minimum": 1,
+          "title": "Trials",
+          "type": "integer"
+        },
+        "successes": {
+          "description": "How often it worked.",
+          "examples": [
+            62
+          ],
+          "minimum": 0,
+          "title": "Successes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "trials",
+        "successes"
+      ],
+      "title": "TestedOn",
+      "type": "object"
+    },
     "TrainedOn": {
       "additionalProperties": false,
       "properties": {
         "arms": {
-          "description": "The kinds of arm that made the examples. The skill only runs on these.",
+          "description": "The kinds of arm that made the examples. The skill only runs on these, and with `space: ee` also on those in `tested_on`.",
           "examples": [
             [
               "so101"
@@ -1620,6 +1689,18 @@
           },
           "title": "Reference Images",
           "type": "object"
+        },
+        "area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Area"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only for `space: ee`, and needed there: the part of the table that the network knows. It never gets the camera's own picture, but always one of this part, seen from in front and above, without the arm."
         }
       },
       "required": [

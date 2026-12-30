@@ -60,7 +60,8 @@ these has a default, because guessing wrong moves an arm.
 | | `relative` | An offset from the state **when the prediction was made** |
 | | `delta` | An offset from the **previous action** |
 | Frame | `base`, `tool` | Which frame an `ee` action is written in |
-| Rotation | `rotvec` | How an `ee` action writes its rotation |
+| Rotation | `rotvec` | A rotation vector |
+| | `quarter_turn` | Only the turn about the vertical, as the cosine and sine of four times the angle. So a quarter turn changes nothing |
 
 The difference between `relative` and `delta` matters when a policy predicts several actions at once.
 With `relative`, every action in the chunk is measured from the same starting state. With `delta`, each

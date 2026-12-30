@@ -47,6 +47,30 @@ def learned_skill(folder: Path, robot: Robot) -> Path:
     return folder
 
 
+# What differs if the policy knows no joints, but only the hand. Four kinds of arm made its
+# examples, and someone has tried it on a fifth.
+HAND = "x, y, z, turn_cos, turn_sin, gripper"
+BY_HAND = (
+    ("space: joint,", "space: ee, frame: base, rotation: quarter_turn,"),
+    ("  joint_units: degrees\n", ""),
+    ("simulated: true}", "simulated: true, area: {x_mm: [60, 440], y_mm: [-320, 320]}}"),
+    ("arms: [so101], episodes: 1", "arms: [so101, rx200, wx250s, panda], episodes: 600"),
+)
+TESTED = "tested_on: {gen3lite: {trials: 100, successes: 62}}\n"
+
+
+def hand_skill(folder: Path, robot: Robot) -> Path:
+    """The same skill, but one whose policy only knows the hand."""
+    file = learned_skill(folder, robot) / "skill.yaml"
+    text = file.read_text() + TESTED
+    names = ", ".join([*(joint.name for joint in robot.profile.joints), "gripper"])
+    for old, new in ((names, HAND), *BY_HAND):
+        assert old in text
+        text = text.replace(old, new)
+    file.write_text(text)
+    return folder
+
+
 # What `policy.load` is in a worker with a fake policy. The body says what it does with `state`, a
 # list of numbers, and `images`.
 FAKE = """\

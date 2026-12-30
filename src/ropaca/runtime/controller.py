@@ -2,6 +2,7 @@
 
 import math
 import threading
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 from types import TracebackType
@@ -29,6 +30,9 @@ SAME = 1e-3
 STILL, THERE = np.radians(0.05), np.radians(0.25)
 STILL_GRIPPER = 0.002
 SETTLE = 1.0
+
+# Seconds that it remembers where the arm was. No picture that anyone uses is older.
+LATELY = 0.5
 
 
 class Hangs(SafetyStop):
@@ -97,6 +101,7 @@ class Controller:
         self._stop = stop
         self._on_tick = on_tick
         self.state = safety.read()
+        self._lately = deque([self.state], maxlen=round(LATELY / TICK))
         self.sent = JointTargets(self.state.joints, self.state.gripper)
         self._end = self.state.time + limit
         self._limit = limit
@@ -132,6 +137,10 @@ class Controller:
     def passed(self) -> float:
         """Seconds since the run began."""
         return self.state.time - self._end + self._limit
+
+    def at(self, time: float) -> RobotState:
+        """Where the arm was then, for a picture that was taken a moment ago."""
+        return min(tuple(self._lately), key=lambda state: abs(state.time - time))
 
     def follow(self, motion: Path, pace: Pace = as_asked) -> None:
         """Move, and come back once the arm has arrived and stands still. With a `pace`, that takes
@@ -211,6 +220,7 @@ class Controller:
         wanted = script.at(elapsed)
         sent = self._safety.send(wanted)
         self.state, self.sent = self._safety.read(), sent
+        self._lately.append(self.state)
         self._on_tick(self.state, sent)
         script.elapsed = elapsed
         away = max(np.abs(sent.joints - wanted.joints).max(), abs(sent.gripper - wanted.gripper))

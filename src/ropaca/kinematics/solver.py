@@ -77,15 +77,16 @@ class _Answer(NamedTuple):
 class Kinematics:
     """Not for two threads at once: it has one working copy of the arm, and keeps moving it."""
 
-    def __init__(self, robot: Robot, ahead: float = 0) -> None:
+    def __init__(self, robot: Robot, ahead: float = 0, aside: float = 0) -> None:
         """If the hand holds a pen, its tip can be the tool. That is this far `ahead` of the hand's
-        own tool point."""
+        own tool point. Or the tool is this far `aside`, along the line on which the fingers close.
+        """
         self.robot = robot
         self._model = copy.copy(robot.model)
         self._data = mujoco.MjData(self._model)
         self._site = self._model.site(TOOL).id
-        forward = frames.matrix(tuple(self._model.site_quat[self._site]))[:, 2]
-        self._model.site_pos[self._site] += ahead * forward
+        _, across, forward = frames.matrix(tuple(self._model.site_quat[self._site])).T
+        self._model.site_pos[self._site] += ahead * forward + aside * across
         self._low, self._high = robot.limits.T
         # How far each joint of the model moves with each joint of the arm. The model also has
         # fingers, and some arms have joints that follow another one.
@@ -151,6 +152,14 @@ class Kinematics:
         else:
             why = self._distance_problem(goal, joints)
         raise OutOfReach(why, *miss)
+
+    def near(self, pose: Pose, start: Array, *, tilt: float, turn: float) -> Array:
+        """The posture that gets the tool closest to `pose`, on the way from `start`.
+
+        Unlike `reach`, it always has an answer, takes the first one that it finds, and says nothing
+        about how good it is. The place comes first. The two tolerances only say which angle counts
+        for more."""
+        return self._solve(_goal(pose, tilt, turn), start)
 
     def line(
         self,

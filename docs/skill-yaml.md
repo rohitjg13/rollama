@@ -78,6 +78,7 @@ A skill that runs a trained neural network.
 | **`action`** | What the network's answers mean. | It has [these fields](#action) |  |
 | **`model`** | The network itself. | It has [these fields](#model) |  |
 | **`trained_on`** | What it has learned from. | It has [these fields](#trained_on) |  |
+| `tested_on` | From a kind of arm to how often the skill worked there, only in simulation. With `space: ee`, it also runs on these. | as in the example | `{my-arm: {successes: 62, trials: 100}}` |
 | `finetune` | What to know before training it further. | It has [these fields](#finetune) |  |
 
 ## `requires`
@@ -190,7 +191,7 @@ Everything that is named here lies completely in its area, and the arm has let g
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
-| **`areas`** | Each thing, and the rectangle where it belongs. | By name. Each has [these fields](#areas) |  |
+| **`areas`** | Each thing, and the rectangle where it belongs. | By name. Each has [these fields](#areas-and-area) |  |
 | `some_may_be_missing` | Whether it is fine if some of them, but not all, aren't there when the run begins. `false` if left out. | `true` or `false` | `false` |
 
 ### `check: objects_stacked`
@@ -235,9 +236,9 @@ There is a line on the table wherever one should be, and nowhere else.
 | `drawing` | The name of the right one, or an option of the skill with that name. Only needed if there are several. | text | `'{shape}'` |
 | `within_mm` | How far a line may be from where it should be. At most 5. `5` if left out. | a number above 0, up to 5 | `5` |
 
-### `areas`
+### `areas` and `area`
 
-In `check: object_in_area`. A rectangle on the table. The middle of the arm's base is 0, 0.
+In `check: object_in_area` and `trained_on`. A rectangle on the table. The middle of the arm's base is 0, 0.
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
@@ -250,10 +251,10 @@ In `kind: learned`. What a policy's numbers mean. See [the conventions](conventi
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
-| **`space`** | `joint`: angles of the joints. `ee`: where the hand goes. So far, only `joint` runs. | `joint`, `ee` | `joint` |
+| **`space`** | `joint`: angles of the joints. `ee`: where the hand goes, which can mean the same on other arms. | `joint`, `ee` | `joint` |
 | **`mode`** | `absolute`: where to go. `relative`: how far from where the arm was when the policy looked. `delta`: how far from the action before. So far, only `absolute` runs. | `absolute`, `relative`, `delta` | `absolute` |
-| `frame` | Only for `ee`: what the numbers are measured from. | `base`, `tool` | `base` |
-| `rotation` | Only for `ee`: how they say which way. | `rotvec` | `rotvec` |
+| `frame` | Only for `ee`: what the numbers are measured from. So far, only `base` runs. | `base`, `tool` | `base` |
+| `rotation` | Only for `ee`: how they say which way. `quarter_turn`: only how far the hand is turned about the vertical. After 90 degrees it looks the same again, as a cube does, and each arm takes the turn that is easiest for it. So far, only this one runs. | `rotvec`, `quarter_turn` | `quarter_turn` |
 | **`rate_hz`** | How many actions a second. | a number above 0, up to 50 | `10` |
 | **`seconds`** | How long the policy moves the arm. It can't say itself that it is done. | a number above 0, up to 600 | `15` |
 
@@ -266,7 +267,7 @@ In `kind: learned`.
 | **`runtime`** | What runs the network. So far there is only LeRobot. | `lerobot` | `lerobot` |
 | **`policy`** | The kind of network. | text | `act` |
 | **`weights`** | `owner/repository@` and a full commit hash on Hugging Face, or a folder inside the skill, such as `./weights`. | text | `./weights` |
-| **`joint_units`** | `percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far, `percent` doesn't run. | `degrees`, `radians`, `percent` | `degrees` |
+| `joint_units` | Only for `space: joint`, and needed there. `percent` is -100 to 100 over each joint's range, as in older datasets. The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's own calibration puts it. So far, `percent` doesn't run. | `degrees`, `radians`, `percent` | `degrees` |
 | **`inputs`** | What the network gets. | It has [these fields](#inputs) |  |
 | **`outputs`** | What comes out of it. | It has [these fields](#outputs) |  |
 
@@ -277,7 +278,7 @@ In `model`.
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
 | **`images`** | From a camera's role to the name the policy knows it by. | as in the example | `{front: observation.images.front}` |
-| **`state`** | The joints and `gripper` in the policy's input, in order. | a list of texts | `[base, shoulder, elbow, wrist, gripper]` |
+| **`state`** | The joints and `gripper` in the policy's input, in order. With `rotation: quarter_turn` it is always `[x, y, z, turn_cos, turn_sin, gripper]`. | a list of texts | `[base, shoulder, elbow, wrist, gripper]` |
 
 ### `outputs`
 
@@ -285,7 +286,7 @@ In `model`.
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
-| **`action`** | The joints and `gripper` in the policy's output, in order. | a list of texts | `[base, shoulder, elbow, wrist, gripper]` |
+| **`action`** | The same for the policy's output. | a list of texts | `[base, shoulder, elbow, wrist, gripper]` |
 
 ## `trained_on`
 
@@ -293,10 +294,11 @@ In `kind: learned`.
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
-| **`arms`** | The kinds of arm that made the examples. The skill only runs on these. | a list of texts | `[so101]` |
+| **`arms`** | The kinds of arm that made the examples. The skill only runs on these, and with `space: ee` also on those in `tested_on`. | a list of texts | `[so101]` |
 | **`episodes`** | How many examples. | a whole number, 1 or more | `50` |
 | **`simulated`** | Whether all its pictures came from a simulation. | `true` or `false` | `true` |
 | `reference_images` | From a camera's role to a picture from the training, in the skill's folder. Before a run on a real arm, people see it over what their camera sees. | as in the example | `{front: front.png}` |
+| `area` | Only for `space: ee`, and needed there: the part of the table that the network knows. It never gets the camera's own picture, but always one of this part, seen from in front and above, without the arm. | It has [these fields](#areas-and-area) |  |
 
 ## `finetune`
 

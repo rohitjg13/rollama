@@ -22,13 +22,13 @@ def seen_from(view: View, lens: Lens, position: Array, rotation: Array, height: 
     its place, and the further the camera has moved, the more. If it has only turned, all of it is
     exact. Where the camera didn't look, the colour at the edge of its picture goes on.
     """
-    places = _places(view, lens, position, rotation, height)
-    colours = pictures.sample(view.image.astype(np.float32), places)
+    where = places(view, lens, position, rotation, height)
+    colours = pictures.sample(view.image.astype(np.float32), where)
     image = colours.round().astype(np.uint8).reshape(lens.height, lens.width, 3)
     return View(image, view.time, lens, position, rotation)
 
 
-def _places(view: View, lens: Lens, position: Array, rotation: Array, height: float) -> Array:
+def places(view: View, lens: Lens, position: Array, rotation: Array, height: float) -> Array:
     """Where the picture shows what each pixel of the other camera would show, row by row."""
     rows, columns = np.divmod(np.arange(lens.height * lens.width), lens.width)
     straight = pictures.straighten(np.column_stack([columns, rows]).astype(float), lens)

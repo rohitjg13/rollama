@@ -49,6 +49,11 @@ RESERVED_OPTIONS = frozenset(
 # Seconds that a learned skill's arm gets to come to rest before it is judged.
 AFTERWARDS = 5
 
+# What a network gets and gives if it knows no joints, but only the hand: where the middle between
+# the fingers is, in metres and in the base frame, the cosine and sine of four times its turn about
+# the vertical, and how far it is open, from 0 to 1.
+HAND = ["x", "y", "z", "turn_cos", "turn_sin", "gripper"]
+
 FailureCode = Literal[
     "object_not_found",
     "out_of_reach",
@@ -220,8 +225,8 @@ class Action(Model):
     space: Annotated[
         Literal["joint", "ee"],
         Field(
-            description="`joint`: angles of the joints. `ee`: where the hand goes. So far, only "
-            "`joint` runs."
+            description="`joint`: angles of the joints. `ee`: where the hand goes, which can mean "
+            "the same on other arms."
         ),
     ]
     mode: Annotated[
@@ -234,10 +239,21 @@ class Action(Model):
     ]
     frame: Annotated[
         Literal["base", "tool"] | None,
-        Field(description="Only for `ee`: what the numbers are measured from.", examples=["base"]),
+        Field(
+            description="Only for `ee`: what the numbers are measured from. So far, only `base` "
+            "runs.",
+            examples=["base"],
+        ),
     ] = None
     rotation: Annotated[
-        Literal["rotvec"] | None, Field(description="Only for `ee`: how they say which way.")
+        Literal["rotvec", "quarter_turn"] | None,
+        Field(
+            description="Only for `ee`: how they say which way. `quarter_turn`: only how far the "
+            "hand is turned about the vertical. After 90 degrees it looks the same again, as a "
+            "cube does, and each arm takes the turn that is easiest for it. So far, only this one "
+            "runs.",
+            examples=["quarter_turn"],
+        ),
     ] = None
     rate_hz: Annotated[
         Positive, Field(le=50, description="How many actions a second.", examples=[10])
@@ -256,7 +272,7 @@ class Action(Model):
         if self.space == "ee" and not (self.frame and self.rotation):
             raise mistake(
                 "An `ee` action needs a frame and a rotation.",
-                "Add `frame: base` or `frame: tool`, and `rotation: rotvec`.",
+                "Add `frame: base` and `rotation: quarter_turn`.",
             )
         if self.space == "joint" and (self.frame or self.rotation):
             raise mistake(
@@ -609,7 +625,8 @@ class ModelInputs(Model):
         list[Text],
         Field(
             min_length=1,
-            description="The joints and `gripper` in the policy's input, in order.",
+            description="The joints and `gripper` in the policy's input, in order. With "
+            f"`rotation: quarter_turn` it is always `[{', '.join(HAND)}]`.",
             examples=[["base", "shoulder", "elbow", "wrist", "gripper"]],
         ),
     ]
@@ -620,7 +637,7 @@ class ModelOutputs(Model):
         list[Text],
         Field(
             min_length=1,
-            description="The joints and `gripper` in the policy's output, in order.",
+            description="The same for the policy's output.",
             examples=[["base", "shoulder", "elbow", "wrist", "gripper"]],
         ),
     ]
@@ -644,14 +661,15 @@ class PolicyModel(Model):
     # A checkpoint stores sizes and normalisation, but not the order of its joints or their units.
     # Without these, a policy for one arm would load and run on another without any complaint.
     joint_units: Annotated[
-        Literal["degrees", "radians", "percent"],
+        Literal["degrees", "radians", "percent"] | None,
         Field(
-            description="`percent` is -100 to 100 over each joint's range, as in older datasets. "
-            "The gripper always goes from 0 (closed) to 100 (open). A joint is at 0 where the "
-            "arm's profile says, which isn't where LeRobot's own calibration puts it. So far, "
-            "`percent` doesn't run."
+            description="Only for `space: joint`, and needed there. `percent` is -100 to 100 over "
+            "each joint's range, as in older datasets. The gripper always goes from 0 (closed) to "
+            "100 (open). A joint is at 0 where the arm's profile says, which isn't where LeRobot's "
+            "own calibration puts it. So far, `percent` doesn't run.",
+            examples=["degrees"],
         ),
-    ]
+    ] = None
     inputs: Annotated[ModelInputs, Field(description="What the network gets.")]
     outputs: Annotated[ModelOutputs, Field(description="What comes out of it.")]
 
@@ -661,7 +679,8 @@ class TrainedOn(Model):
         list[Slug],
         Field(
             min_length=1,
-            description="The kinds of arm that made the examples. The skill only runs on these.",
+            description="The kinds of arm that made the examples. The skill only runs on these, "
+            "and with `space: ee` also on those in `tested_on`.",
             examples=[["so101"]],
         ),
     ]
@@ -677,6 +696,27 @@ class TrainedOn(Model):
             examples=[{"front": "front.png"}],
         ),
     ] = {}
+    area: Annotated[
+        Area | None,
+        Field(
+            description="Only for `space: ee`, and needed there: the part of the table that the "
+            "network knows. It never gets the camera's own picture, but always one of this part, "
+            "seen from in front and above, without the arm."
+        ),
+    ] = None
+
+
+class TestedOn(Model):
+    """How often it worked there, in simulation. Take the numbers from tests that you have run."""
+
+    trials: Annotated[int, Field(ge=1, description="How often it was tried.", examples=[100])]
+    successes: Annotated[int, Field(ge=0, description="How often it worked.", examples=[62])]
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.successes > self.trials:
+            raise mistake("It can't have worked more often than it was tried.", "Count again.")
+        return self
 
 
 class Finetune(Model):
@@ -800,6 +840,14 @@ class LearnedSkill(_Skill):
     action: Annotated[Action, Field(description="What the network's answers mean.")]
     model: Annotated[PolicyModel, Field(description="The network itself.")]
     trained_on: Annotated[TrainedOn, Field(description="What it has learned from.")]
+    tested_on: Annotated[
+        dict[Slug, TestedOn],
+        Field(
+            description="From a kind of arm to how often the skill worked there, only in "
+            "simulation. With `space: ee`, it also runs on these.",
+            examples=[{"my-arm": {"trials": 100, "successes": 62}}],
+        ),
+    ] = {}
     finetune: Annotated[
         Finetune | None, Field(description="What to know before training it further.")
     ] = None
@@ -815,6 +863,17 @@ class LearnedSkill(_Skill):
             )
         if self.params:
             raise mistake("The model never hears of any options.", "Leave this out.", "params")
+        if self.action.space == "joint" and self.model.joint_units is None:
+            raise mistake("`joint_units` is missing.", "Add `joint_units: degrees`.", "model")
+        if self.action.space == "joint" and self.trained_on.area:
+            raise mistake(
+                "A network that knows its arm's joints gets the camera's own pictures.",
+                "Leave this out.",
+                "trained_on",
+                "area",
+            )
+        if self.action.rotation == "quarter_turn":
+            self._check_hand()
         needed = {camera.role for camera in self.requires.cameras}
         for role in self.model.inputs.images:
             if role not in needed:
@@ -832,6 +891,35 @@ class LearnedSkill(_Skill):
                     "reference_images",
                 )
         return self
+
+    def _check_hand(self) -> None:
+        """For a network that only knows the hand."""
+        model, trained_on = self.model, self.trained_on
+        for name, numbers in (("inputs", model.inputs.state), ("outputs", model.outputs.action)):
+            if numbers != HAND:
+                raise mistake(
+                    "With `rotation: quarter_turn`, the numbers are always the same.",
+                    f"Write `[{', '.join(HAND)}]`.",
+                    "model",
+                    name,
+                )
+        if model.joint_units:
+            raise mistake("There are no joints here.", "Leave this out.", "model", "joint_units")
+        if len(model.inputs.images) != 1:
+            raise mistake("It can only see through one camera.", "Name one.", "model", "inputs")
+        if trained_on.area is None:
+            raise mistake(
+                "`area` is missing, so nobody knows which part of the table it learned to look at.",
+                "Add it, such as `area: {x_mm: [60, 440], y_mm: [-320, 320]}`.",
+                "trained_on",
+            )
+        if trained_on.reference_images:
+            raise mistake(
+                "It never gets the camera's own picture, so there is nothing to compare.",
+                "Leave this out.",
+                "trained_on",
+                "reference_images",
+            )
 
 
 Skill = CodedSkill | LearnedSkill

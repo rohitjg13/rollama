@@ -5,7 +5,11 @@ watches, and the network learns to do the same. This guide is about those. [LeRo
 does the recording and the training, and ropaca prepares it, starts it and runs what comes out.
 
 **Untested on hardware.** We have recorded with a simulated arm, and trained for a few steps, only to see that every
-part works. No robot skill has learned anything useful this way yet, and none with a neural network comes with ropaca.
+part works. No robot skill with a neural network comes with ropaca yet.
+
+This guide is about networks that know the joints of one kind of arm, and so only run there. There is another way, in which a network
+only knows the hand. In simulation, [one such network](../experiments/any-picture/README.md) picks up a cube with eight kinds of arm, and has learned with only four of them.
+ropaca can run it, but the examples for it come from scripts, and not from `ropaca record`.
 
 ## What you need
 

@@ -145,7 +145,7 @@ def compare(simulation: Simulation, eye: Eye, moment: str, heights: list[float])
             note(how, "arm", (arm & before).sum() / (arm | before).sum())
         for z in heights:
             note(f"{1000 * z:g} mm", "tips", math.dist(through(tips_now, now, z), hand))
-        x, y = viewpoint._places(now, lens, position, rotation, stand.HEIGHT).T
+        x, y = viewpoint.places(now, lens, position, rotation, stand.HEIGHT).T
         outside = (x <= 0) | (x >= lens.width - 1) | (y <= 0) | (y >= lens.height - 1)
         note("as it is", "unseen", outside.mean())
     return found

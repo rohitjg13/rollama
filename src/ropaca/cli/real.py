@@ -25,6 +25,7 @@ from ropaca.firmware import let_go, servos_of
 from ropaca.firmware.link import Link
 from ropaca.firmware.messages import Kind, Status
 from ropaca.matcher import Level, Trials
+from ropaca.perception import standard
 from ropaca.protocol import SceneObject
 from ropaca.recorder import Run
 from ropaca.robot import Robot
@@ -611,11 +612,26 @@ def about_to(
     lines += [
         f"{often}{known(skill, folder, robot)} "
         f"`{APP_NAME} run {skill.name} --sim` shows it in simulation.",
+        *_seen_from_elsewhere(skill, mine),
         f"The arm goes to its home pose, and then the skill begins. {stay(robot, holds=holds)}",
         f"The space bar and Ctrl+C stop it, and so does `{APP_NAME} stop` in another terminal.",
         "",
     ]
     return "\n".join(lines)
+
+
+def _seen_from_elsewhere(skill: Skill, mine: Mine) -> list[str]:
+    """Some networks always get a picture from the same place, wherever the camera stands."""
+    if not (isinstance(skill, LearnedSkill) and skill.trained_on.area):
+        return []
+    [role] = skill.model.inputs.images
+    _, place, _ = standard.camera(skill.trained_on.area)
+    away = math.dist(place, np.array(mine.cameras[role].position_mm) / 1000)
+    return [
+        f"The network knows the table from a place that is {away * 100:.0f} cm from your {role} "
+        f"camera.\n{APP_NAME} turns each picture into one from there. The further that is, the "
+        "less exact it gets."
+    ]
 
 
 @contextlib.contextmanager

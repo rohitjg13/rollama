@@ -9,9 +9,10 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ropaca import checks, frames, objects, perception, protocol
-from ropaca.adapter import Adapter, NotForThisArm
+from ropaca.adapter import Adapter, NotForThisArm, pace
 from ropaca.kinematics import Motion, plan
 from ropaca.objects import Thing
+from ropaca.perception import standard
 from ropaca.protocol import ParamValue, Pose, Refused, Result, Target
 from ropaca.runtime.controller import Controller, Pace, as_asked
 from ropaca.runtime.exact import Exact
@@ -19,9 +20,9 @@ from ropaca.runtime.planner import Held, Planner
 from ropaca.runtime.story import tell
 from ropaca.runtime.worker import WorkerFailed
 from ropaca.schemas import LearnedSkill, Skill
-from ropaca.schemas.skill import Completed, FailureCode, ObjectLifted
+from ropaca.schemas.skill import Area, Completed, FailureCode, ObjectLifted
 from ropaca.sim import Simulation
-from ropaca.types import TICK, Array, Camera, View
+from ropaca.types import TICK, Array, Camera, RobotState, View
 
 # A picture older than this says nothing about where things are now.
 STALE = 0.5
@@ -168,7 +169,9 @@ class Session:
             raise Refused("hardware_fault", "Only a learned skill can say what each joint does.")
         controller, now = self._controller, self._controller.state.time
         if self._until is None:
-            self._until = now + self._skill.action.seconds / self._speed
+            self._until = now + self._skill.action.seconds / self._speed / pace(
+                self._skill, self._robot
+            )
         most = max(1, round((self._until - now) / TICK))
         try:
             self._adapter.steer(controller, act.actions, most=most)
@@ -176,13 +179,26 @@ class Session:
             raise WorkerFailed(str(error)) from None
         if controller.state.time >= self._until - TICK / 2:
             return None
-        views = {role: self._look(role).image for role in self._skill.model.inputs.images}
-        if views:
-            self._share(np.concatenate([image.ravel() for image in views.values()]))
+        views = {role: self._look(role) for role in self._skill.model.inputs.images}
+        images, state = {role: view.image for role, view in views.items()}, controller.state
+        if area := self._skill.trained_on.area:  # it never sees the arm, but only its hand
+            [(role, view)] = views.items()
+            state = controller.at(view.time)  # or the arm would be hidden beside its place
+            images = {role: self._without_arm(view, area, state)}
+        if images:
+            self._share(np.concatenate([image.ravel() for image in images.values()]))
         return protocol.Observation(
-            state=self._adapter.state(controller.state),
-            images={role: _shape(image) for role, image in views.items()},
+            state=self._adapter.state(state),
+            images={role: _shape(image) for role, image in images.items()},
         )
+
+    def _without_arm(self, view: View, area: Area, state: RobotState) -> NDArray[np.uint8]:
+        assert self._adapter  # noqa: S101 - only for a policy
+        hand = self._adapter.state(state)
+        try:
+            return standard.picture(view, area, self._robot, state.joints, hand)
+        except OSError as error:  # a sentence for the user
+            raise Refused("hardware_fault", str(error)) from None
 
     def _rest(self) -> None:
         """A policy leaves the arm in the middle of a movement, and all else begins with one that
@@ -202,9 +218,15 @@ class Session:
 
     def sum_up(self) -> None:
         """What to know about a policy that would otherwise look better than it is."""
-        if self._adapter and (times := self._adapter.too_fast):
-            how_often = "once" if times == 1 else f"{times} times"
-            self._say(f"The model asked for a faster movement than this arm may do, {how_often}.")
+        if not self._adapter:
+            return
+        for times, what in (
+            (self._adapter.too_fast, "a faster movement than this arm may do"),
+            (self._adapter.too_far, "a place that this arm can't reach"),
+        ):
+            if times:
+                how_often = "once" if times == 1 else f"{times} times"
+                self._say(f"The model asked for {what}, {how_often}.")
 
     # --- Seeing ---
 

@@ -1,6 +1,7 @@
 """Between a policy's numbers and an arm's joints.
 
 A policy knows neither names nor units. The skill's manifest has both, and only this file uses them.
+Most policies think in the joints of one kind of arm. `ByHand` is for those that only know the hand.
 """
 
 import itertools
@@ -12,7 +13,10 @@ import numpy as np
 
 from ropaca.robot import Robot
 from ropaca.runtime.controller import Controller
-from ropaca.schemas import LearnedSkill
+from ropaca.runtime.hand import Hand
+from ropaca.safety.layer import HANGS
+from ropaca.schemas import LearnedSkill, Skill
+from ropaca.schemas.skill import HAND
 from ropaca.types import TICK, Array, JointTargets, RobotState
 
 # What the gripper is called in a manifest, whatever the arm calls it.
@@ -20,6 +24,19 @@ GRIPPER = "gripper"
 
 # Rounding alone doesn't make a movement too fast.
 ROUNDING = 1e-6
+
+# Metres. If the hand can't get this close to a place, the arm can't reach it. A policy is hardly
+# ever more exact than this.
+REACHED = 0.01
+
+# Metres a second. The arms in the examples may move their hand this fast. One that may not gets
+# more time for the same way, or it would never get to where the policy believes it to be.
+USUAL = 0.5
+
+# An arm hangs a little below where it is told to go, and a policy that goes on from there gets
+# further away with every look. So after each look, this much of what is missing is added, up to as
+# much as the safety layer allows an arm to hang.
+CORRECTS = 0.5
 
 
 class NotForThisArm(ValueError):
@@ -55,12 +72,15 @@ class Adapter:
         self._due = 0.0  # ticks that rounding has kept back so far, or given too early
         self._fastest: Array = robot.max_speed * speed * TICK
         self.too_fast = 0  # how many actions were further away than the arm gets in time
+        self.too_far = 0  # and how many were for a place where the hand can't get at all
         self.aim: JointTargets | None = None  # where `steer` wants the arm now
 
     @classmethod
     def of(cls, skill: LearnedSkill, robot: Robot, speed: float) -> "Adapter":
         """The skill has to suit this arm. `speed` also stretches the time."""
         policy = skill.model
+        if skill.action.space == "ee":
+            return ByHand(robot, skill.action.rate_hz * speed, speed)
         return cls(
             robot,
             skill.action.rate_hz * speed,
@@ -83,14 +103,7 @@ class Adapter:
         No joint is asked to turn faster than it may. The safety layer would take that for a mistake
         in ropaca. Raises NotForThisArm if the actions can't be.
         """
-        count = len(self._told)
-        for action in actions:
-            if len(action) != count:
-                raise NotForThisArm(
-                    f"The model gave {len(action)} numbers, and this takes {count}."
-                )
-            if not all(map(math.isfinite, action)):
-                raise NotForThisArm("The model answered with something that isn't a number.")
+        _check(actions, len(self._told))
         joints, gripper = start.joints, start.gripper
         for action in actions:
             wanted = np.array(action, dtype=float)[self._told] / self._units
@@ -133,3 +146,59 @@ class Adapter:
 
         controller.steer(step, lambda: waits and bool(way))
         return end
+
+
+class ByHand(Adapter):
+    """For a policy that knows no joints and only says where the hand should go."""
+
+    def __init__(self, robot: Robot, rate_hz: float, speed: float) -> None:
+        super().__init__(robot, rate_hz * _pace(robot), speed, degrees=False)
+        self._hand = Hand(robot)
+        self._hangs: Array = np.zeros(len(robot.joints))
+        self._last: Array | None = None  # the posture for the last action, reached or not
+
+    def state(self, state: RobotState | JointTargets) -> tuple[float, ...]:
+        return self._hand.numbers(state.joints, state.gripper)
+
+    def way(
+        self, actions: Sequence[Sequence[float]], start: JointTargets
+    ) -> Iterator[JointTargets]:
+        _check(actions, len(HAND))
+        near, postures = start.joints if self._last is None else self._last, []
+        for action in actions:
+            near = self._last = self._hand.joints(action, near)
+            self.too_far += self._hand.missing(action, near) > REACHED
+            postures.append([*(near + self._hangs), 100 * action[-1]])
+        yield from super().way(postures, start)
+
+    def steer(
+        self,
+        controller: Controller,
+        actions: Sequence[Sequence[float]],
+        *,
+        most: int | None = None,
+        waits: bool = True,
+    ) -> JointTargets:
+        if self.aim and not controller.state.estimated:
+            missing = self.aim.joints - self._hangs - controller.state.joints
+            self._hangs = np.clip(self._hangs + CORRECTS * missing, -HANGS, HANGS)
+        return super().steer(controller, actions, most=most, waits=waits)
+
+
+def pace(skill: Skill, robot: Robot) -> float:
+    """How much of the usual pace of this skill the arm can keep up with. All its time limits grow
+    along with that."""
+    by_hand = isinstance(skill, LearnedSkill) and skill.action.space == "ee"
+    return _pace(robot) if by_hand else 1.0
+
+
+def _pace(robot: Robot) -> float:
+    return min(1.0, robot.profile.limits.max_tool_speed_mps / USUAL)
+
+
+def _check(actions: Sequence[Sequence[float]], count: int) -> None:
+    for action in actions:
+        if len(action) != count:
+            raise NotForThisArm(f"The model gave {len(action)} numbers, and this takes {count}.")
+        if not all(map(math.isfinite, action)):
+            raise NotForThisArm("The model answered with something that isn't a number.")

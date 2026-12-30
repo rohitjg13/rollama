@@ -69,6 +69,10 @@ translates. The policy never hears of pins, motors, boards, limits or the arm's 
 numbers from a coded robot skill. They only mean something on the kind of arm that the policy was trained on, so
 the matcher refuses all others.
 
+A policy can also know only the hand, with `space: ee` in its manifest. Then it says where the hand should go, and never sees the
+arm in its pictures. Such a robot skill also runs on arms that it has never learned on, if someone has tested it there.
+[The decisions](decisions.md) say how, at the end. Untested on hardware.
+
 LeRobot runs the policy, in an environment of its own that ropaca makes when it is first needed. The worker there
 uses the same files of ropaca as the runtime. It loads the model before the motors are switched on.
 A policy can't say that it is done, so the manifest says how long it runs. Then the arm comes to rest, and ropaca

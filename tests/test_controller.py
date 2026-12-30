@@ -98,6 +98,16 @@ def test_a_movement_is_followed_to_its_end(controller: Controller, layer: FakeLa
     assert (steps >= 0).all()
 
 
+def test_it_knows_where_the_arm_was_a_moment_ago(layer: FakeLayer) -> None:
+    """A camera's picture is older than what the arm says."""
+    with make(layer, live=False) as controller:
+        controller.follow(RAMP)
+        now = controller.state.time
+        assert controller.at(now) is controller.state
+        assert controller.at(now - 0.1).time == pytest.approx(now - 0.1)
+        assert controller.at(0).time == pytest.approx(now - 0.5, abs=TICK)  # it forgets the rest
+
+
 def test_a_movement_ends_when_the_arm_is_there(layer: FakeLayer) -> None:
     with make(layer, live=False) as controller:
         layer.short = 0.03

@@ -17,15 +17,18 @@ from ropaca.objects import Colour
 from ropaca.protocol import SceneObject
 from ropaca.robot import TOOL, Robot
 from ropaca.schemas.skill import Area
-from ropaca.types import Array
+from ropaca.types import Array, Lens
 
 # Seconds. At twice this, things slowly slip out of the fingers.
 STEP = 0.005
 
 # A camera stands straight ahead of the arm and looks back down at the table. From lower down, the
-# hand would hide more of the table. From higher up, the arm itself would.
+# hand would hide more of the table. From higher up, the arm itself would. Learned skills that say
+# which part of the table they know also count on these two numbers and on `_stand`.
 CAMERA_ANGLE = math.radians(50)
 CAMERA_VIEW = math.radians(45)  # from the bottom of the picture to the top
+# From MuJoCo's camera frame, which looks along -z with +y up, to OpenCV's.
+TURN = np.diag([1, -1, -1])
 
 # The view for people: from one side, a little above, and close enough to see what the hand does.
 SHOW_SIDE, SHOW_ANGLE = math.radians(-52), math.radians(18)
@@ -66,9 +69,15 @@ PAINT: dict[Colour, tuple[float, float, float]] = {
 
 
 def build(
-    robot: Robot, objects: Sequence[SceneObject], chance: np.random.Generator
+    robot: Robot,
+    objects: Sequence[SceneObject],
+    chance: np.random.Generator,
+    area: Area | None = None,
 ) -> mujoco.MjSpec:
-    """The arm on its table. `chance` varies the light, the colours and how slippery things are."""
+    """The arm on its table. `chance` varies the light, the colours and how slippery things are.
+
+    The table and the cameras suit what this arm can reach, or an `area` if there is one."""
+    area = area or workspace(robot)
     scene = mujoco.MjSpec()
     # The settings that MuJoCo's documentation recommends for holding things. With its other
     # integrators, a thing creeps out of a hand whose arm has strongly damped motors.
@@ -76,7 +85,7 @@ def build(
     option.timestep, option.cone, option.impratio = STEP, mujoco.mjtCone.mjCONE_ELLIPTIC, 10
     option.integrator = mujoco.mjtIntegrator.mjINT_DISCRETE
 
-    _add_table_and_light(scene, robot, chance)
+    _add_table_and_light(scene, area, chance)
     for thing in objects:
         if thing.shape != PEN:
             _add_object(scene, thing, chance)
@@ -89,8 +98,27 @@ def build(
             _add_pen(scene, robot, thing)
     _let_the_arm_turn_on_its_base(scene)
     _add_motors(scene, robot)
-    _add_cameras(scene, robot)
+    _add_cameras(scene, robot, area)
     return scene
+
+
+def workspace(robot: Robot) -> Area:
+    """The part of the table where this arm may work."""
+    box = robot.profile.limits.workspace_mm
+    return Area(x_mm=(box.min[0], box.max[0]), y_mm=(box.min[1], box.max[1]))
+
+
+def camera(area: Area, width: int, height: int) -> tuple[Lens, Array, Array]:
+    """The lens, position and rotation of a camera that just sees this part of the table, as in
+    `View`."""
+    position, rotation = _stand(_corners(area), 0, CAMERA_ANGLE, CAMERA_VIEW, width / height)
+    return lens(width, height), position, rotation @ TURN
+
+
+def lens(width: int, height: int) -> Lens:
+    focal = height / 2 / math.tan(CAMERA_VIEW / 2)
+    # In OpenCV's terms, the middle of the first pixel is 0 and not a half.
+    return Lens(width, height, focal, focal, (width - 1) / 2, (height - 1) / 2)
 
 
 def paint(picture: mujoco.MjvScene, colour: Colour, area: Area) -> None:
@@ -117,8 +145,13 @@ def trace(picture: mujoco.MjvScene, line: Array) -> None:
         picture.ngeom += 1
 
 
-def _add_table_and_light(scene: mujoco.MjSpec, robot: Robot, chance: np.random.Generator) -> None:
-    low, high = np.array(robot.profile.limits.workspace)
+def _corners(area: Area) -> Array:
+    xs, ys = np.array([area.x_mm, area.y_mm]) / 1000
+    return np.array([(x, y, 0) for x in xs for y in ys])
+
+
+def _add_table_and_light(scene: mujoco.MjSpec, area: Area, chance: np.random.Generator) -> None:
+    low, *_, high = _corners(area)
     start, end = min(low[0], -0.12) - 0.05, high[0] + 0.10
     width = max(-low[1], high[1]) + 0.10
     world = scene.worldbody
@@ -342,9 +375,8 @@ def _at_home(robot: Robot) -> mujoco.MjData:
     return data
 
 
-def _add_cameras(scene: mujoco.MjSpec, robot: Robot) -> None:
-    low, high = np.array(robot.profile.limits.workspace)
-    table = np.array([(x, y, 0) for x in (low[0], high[0]) for y in (low[1], high[1])])
+def _add_cameras(scene: mujoco.MjSpec, robot: Robot, area: Area) -> None:
+    table = _corners(area)
     size = scene.visual.global_
     size.offwidth, size.offheight = MAX_WIDTH, MAX_HEIGHT
     for camera in robot.profile.cameras:
@@ -366,7 +398,17 @@ def _add_camera(
     view: float,
     shape: float,
 ) -> None:
-    """Put a camera in this direction, just far enough away to see all the points."""
+    position, rotation = _stand(points, side, angle, view, shape)
+    scene.worldbody.add_camera(
+        name=name, pos=position, quat=frames.quaternion(rotation), fovy=math.degrees(view)
+    )
+
+
+def _stand(
+    points: Array, side: float, angle: float, view: float, shape: float
+) -> tuple[Array, Array]:
+    """Where a camera in this direction is just far enough away to see all the points. MuJoCo's
+    cameras look along their own -z, with +y up."""
     middle = (points.min(axis=0) + points.max(axis=0)) / 2
     back = np.array(
         [math.cos(angle) * math.cos(side), math.cos(angle) * math.sin(side), math.sin(angle)]
@@ -377,10 +419,4 @@ def _add_camera(
     tall = math.tan(view / 2) * 0.94  # so that nothing touches the edge of the picture
     wide = tall * shape
     distance = np.max(away @ back + np.maximum(abs(away @ right) / wide, abs(away @ up) / tall))
-    # MuJoCo's cameras look along their own -z, with +y up.
-    scene.worldbody.add_camera(
-        name=name,
-        pos=middle + distance * back,
-        quat=frames.quaternion(np.column_stack([right, up, back])),
-        fovy=math.degrees(view),
-    )
+    return middle + distance * back, np.column_stack([right, up, back])

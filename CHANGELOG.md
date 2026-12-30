@@ -2,6 +2,13 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
+## Not released yet
+
+- A robot skill with a neural network can run on several kinds of arm, if its network only knows the hand and not the joints. ropaca hides the arm in the
+  camera's picture, shows it as a camera in the usual place would see it, and turns what the network says into joint angles. In simulation, one network that learned with
+  four arms picks up a cube with eight. `ropaca check` says on which arms such a network has learned, and on which it was only tested. See
+  [the experiment](experiments/any-picture/README.md). The network isn't published yet, and all of this is **untested on hardware**.
+
 ## 0.5.1, 30 December 2026
 
 Three more arms, a camera that may be moved, and fewer mistakes in a crowd. **Everything is still untested on hardware**, and all numbers are from simulations.

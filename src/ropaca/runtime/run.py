@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from ropaca import APP_NAME, __version__, learned, library, protocol
+from ropaca.adapter import pace
 from ropaca.kinematics import Kinematics
 from ropaca.objects import COLOURS
 from ropaca.protocol import (
@@ -138,7 +139,9 @@ def simulate(
             scene.hello()
             ending.objects = _set_the_table(scene, planner, skill, params, options.seed, stop)
             _get_ready(worker, folder, skill, options, tell, stop, waits=True)
-            simulation = Simulation(robot, ending.objects, seed=options.seed)
+            # What a policy knows of the table has to look as it did in its training.
+            area = skill.trained_on.area if isinstance(skill, LearnedSkill) else None
+            simulation = Simulation(robot, ending.objects, seed=options.seed, area=area)
             safety = SafetyLayer(simulation, robot, speed=options.speed, on_event=tell)
             try:
                 safety.connect()
@@ -147,7 +150,7 @@ def simulate(
                     with Controller(
                         safety,
                         live=False,
-                        limit=skill.success.timeout_s / options.speed,
+                        limit=skill.success.timeout_s / options.speed / pace(skill, robot),
                         stop=stop,
                         on_tick=recording.tick,
                     ) as controller:
@@ -240,7 +243,7 @@ def perform(
                 session(controller).go_home(HOMEWARD)
             tell("Went home, to begin from there.")
             # Its author measured the time at full speed.
-            limit = skill.success.timeout_s / options.speed
+            limit = skill.success.timeout_s / options.speed / pace(skill, robot)
             with moving(limit, recording.tick) as controller:
                 facts = _facts(planner, cameras, simulated=options.simulated)
                 job = _job(skill, params, facts)

@@ -62,7 +62,7 @@ yet. So please [tell us](https://github.com/rohitjg13/ropaca/issues/new?template
 | `gripper` | It doesn't open far enough |
 | `payload` | The thing may be too heavy. For a homemade arm, this number is a guess. If you know better, change `payload_g` in its `profile.yaml`. That is in `arms`, where `ropaca doctor --config` says that your files are |
 | `joints` | To pick something up from above, an arm needs 5 joints |
-| `model` | A neural network only runs on the kind of arm that it learned on |
+| `model` | A neural network only runs on the kind of arm that it learned on. A few know only the hand, and they also run where someone has tested them |
 
 You can make a copy that asks for less. `ropaca skill new my-pick --from pick-cube` does that, and in its `skill.yaml`, `radius_mm` says how near
 and how far away the arm has to work. A smaller region suits smaller arms, and then things have to lie there.

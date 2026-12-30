@@ -414,7 +414,7 @@ def test_the_arm_it_was_trained_on(folder: Path, so101: Robot) -> None:
         (
             "space: joint",
             "space: ee, frame: base, rotation: rotvec",
-            "actions in the space `ee`, and that can't run yet",
+            "places of the hand as `base` and `rotvec`, and that can't run yet",
         ),
     ],
 )
