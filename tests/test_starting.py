@@ -65,6 +65,7 @@ def test_names_that_mean_something_else_elsewhere(name: str) -> None:
         ("wave", "wave", "already is a skill"),
         ("taken", "wave", "already is a folder"),
         ("star", "wvae", "Did you mean `wave`?"),
+        ("star", "pick-red-cube", "it has no code to start from"),
     ],
 )
 def test_what_it_refuses(here: Path, name: str, source: str, why: str) -> None:

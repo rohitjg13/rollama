@@ -19,7 +19,9 @@ def test_every_built_in_skill_is_complete() -> None:
         assert (folder / "README.md").is_file()
         assert (folder / "LICENSE").is_file()
         # Or else it would have another hash, and nobody's results would be about the same skill.
-        assert b"\r" not in (folder / "skill.py").read_bytes()
+        files = [file for file in folder.iterdir() if file.suffix in (".py", ".yaml")]
+        assert len(files) >= 2
+        assert not any(b"\r" in file.read_bytes() for file in files)
 
 
 def test_a_folder_is_found_by_its_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

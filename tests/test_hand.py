@@ -10,6 +10,7 @@ import re
 import threading
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
@@ -168,8 +169,8 @@ def test_three_answers(folder: Path) -> None:
         "worked in 62 of 100 (62%, likely 52-71%)"
     )
     nobody = model_check("koch", skill)
-    assert not nobody.ok
-    assert nobody.text == "never learned on this kind of arm, and nobody has tested it there"
+    assert nobody.ok  # in simulation, everybody may try it
+    assert nobody.text.startswith("never learned on this kind of arm, and nobody has tested it")
     # A simulated test never makes it more than untested.
     assert matcher.level([tested], Trials(0, 0)) is Level.UNTESTED
 
@@ -193,10 +194,28 @@ def test_the_commands_say_it_too(folder: Path) -> None:
     assert code == 0
     assert "UNTESTED" in said
     assert "only in simulation, and it worked in 62 of 100" in said
-    code, said = ropaca("run", str(folder), "--arm", "koch", "--sim")
-    assert code == 3
-    assert "nobody has tested it there" in said
-    assert "so101, rx200, wx250s, panda, gen3lite" in ropaca("show", str(folder))[1]
+    code, said = ropaca("check", str(folder), "--arm", "koch")
+    assert code == 0
+    assert "nobody has tested it there. It may work or fail" in said
+    shown = ropaca("show", str(folder))[1]
+    assert "It learned on so101, rx200, wx250s, panda, and was tested on gen3lite" in shown
+
+
+@pytest.mark.parametrize(
+    ("arm", "simulated", "may"),
+    [
+        ("panda", Trials(0, 0), True),  # it learned there
+        ("gen3lite", Trials(0, 0), True),  # its author's numbers are good enough
+        ("koch", Trials(0, 0), False),
+        ("koch", Trials(19, 19), False),
+        ("koch", Trials(9, 20), False),
+        ("koch", Trials(10, 20), True),
+    ],
+)
+def test_what_a_real_arm_needs(folder: Path, arm: str, simulated: Trials, may: bool) -> None:
+    assert matcher.may_move_a_real(arm, loaded(folder), simulated) is may
+    few = loaded(folder, ("trials: 100, successes: 62", "trials: 100, successes: 49"))
+    assert matcher.may_move_a_real(arm, few, simulated) is (may and arm != "gen3lite")
 
 
 # --- Whole runs, in simulation ---
@@ -344,6 +363,29 @@ return [(state[0] + 0.02 * (-1) ** calls[0], *state[1:])] * 5"""
     assert run.seconds > 12  # a quarter of the speed takes four times as long
 
 
+def test_no_real_arm_moves_before_it_worked_in_simulation(
+    folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, arm: ServoArm
+) -> None:
+    loaded(folder, ("arms: [so101, rx200", "arms: [rx200"))
+
+    def ropaca(*command: str) -> tuple[int, str]:
+        done = CliRunner().invoke(app, [*command])
+        return done.exit_code, " ".join(done.output.split())
+
+    before = [servo.place for servo in arm.servos.servos.values()]
+    for command in ("run", "test"):
+        code, said = ropaca(command, str(folder), "--yes")
+        assert code == 3
+        assert "at least half of 20 simulated trials. So far, that is no trials." in said
+    pretend(monkeypatch, tmp_path, "return [state] * 5")
+    path, skill = library.skill(str(folder))
+    options = Options(seed=1, test=datetime.now(UTC))
+    simulate("so101", library.arm("so101"), path, skill, {}, options)
+    code, said = ropaca("run", str(folder), "--yes")
+    assert (code, "So far, that is 0 of 1" in said) == (3, True), said
+    assert [servo.place for servo in arm.servos.servos.values()] == before
+
+
 def test_people_hear_how_far_their_camera_is_from_the_one_that_the_network_knows(
     folder: Path, arm: ServoArm
 ) -> None:
@@ -364,5 +406,6 @@ def test_people_hear_how_far_their_camera_is_from_the_one_that_the_network_knows
 
 
 def test_without_a_test_nothing_is_said_about_one(folder: Path) -> None:
-    check = model_check("gen3lite", loaded(folder, (TESTED, "")))
-    assert not check.ok
+    skill = loaded(folder, (TESTED, ""))
+    assert "worked in" not in model_check("gen3lite", skill).text
+    assert not matcher.may_move_a_real("gen3lite", skill, Trials(0, 0))

@@ -4,13 +4,19 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 ## Not released yet
 
-- A robot skill with a neural network can run on several kinds of arm, if its network only knows the hand and not the joints. ropaca hides the arm in the
+One neural network for any arm that fits, tested on eight so far. **Everything is still untested on hardware**, and all numbers are from simulations.
+
+- **New: `ropaca run pick-red-cube`**, the first built-in robot skill with a neural network. In simulation, it picked up the cube in 56 to 98 of 100 new scenes, depending on the arm.
+  The first time, ropaca asks before it downloads [the network](https://huggingface.co/rohitjg/ropaca-pick-red-cube) and what it needs. It doesn't run on Windows yet.
+- A robot skill with a neural network can run on any kind of arm that fits, if its network only knows the hand and not the joints. ropaca hides the arm in the
   camera's picture, shows it as a camera in the usual place would see it, and turns what the network says into joint angles. In simulation, one network that learned with
   four arms picks up a cube with eight. `ropaca check` says on which arms such a network has learned, and on which it was only tested. See
-  [the experiment](experiments/any-picture/README.md). The network isn't published yet, and all of this is **untested on hardware**.
-
+  [the experiment](experiments/any-picture/README.md).
+- Everybody can try such a network in simulation, also on an arm where nobody has tested it. It only moves a real arm if it learned on that kind of arm, or if it worked in at
+  least half of 20 or more simulated trials there.
 - `ropaca ros`: if ROS cancels a movement and asks for the next one at once, the arm brakes first and then moves. Before, it sometimes stopped again and
   said that it would have moved faster than it may.
+- `ropaca skill new --from` says so if a robot skill is a neural network and has no code to start from.
 
 ## 0.5.1, 30 December 2026
 

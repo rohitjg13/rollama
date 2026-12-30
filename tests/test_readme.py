@@ -9,8 +9,10 @@ import pytest
 from typer.testing import CliRunner
 
 import ropaca
+from ropaca import library
 from ropaca.cli import app
 from ropaca.matcher import Trials
+from ropaca.schemas import LearnedSkill
 
 ROOT = Path(__file__).parents[1]
 README = (ROOT / "README.md").read_text()
@@ -39,6 +41,8 @@ def test_its_commands_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     assert len(tried) >= 3
     for words in tried:
         words = ["2" if word == "20" else word for word in words]  # enough trials for here
+        if "pick-red-cube" in words:  # it would download 600 MB. nightly.yml does that
+            words = ["check", *(word for word in words[1:] if word != "--sim")]
         done = CliRunner().invoke(app, words)
         assert done.exit_code == 0, done.output
 
@@ -97,6 +101,19 @@ def test_its_numbers_are_the_recorded_ones() -> None:
     assert f"likely {example[3]}" in str(Trials(int(example[1]), int(example[2])))
 
 
+def test_the_network_says_what_was_recorded() -> None:
+    """ropaca shows the numbers in its skill.yaml to everybody, so nobody may type in others."""
+    skill = library.skill("pick-red-cube")[1]
+    assert isinstance(skill, LearnedSkill)
+    recorded = {
+        each["arm"]: (each["worked"], each["trials"], each["skill_version"], each["left_out"])
+        for each in json.loads((ROOT / "docs/results.json").read_text())
+        if each["skill"] == skill.name
+    }
+    said = {arm: (it.successes, it.trials, skill.version, 0) for arm, it in skill.tested_on.items()}
+    assert said == recorded
+
+
 def test_it_says_whether_it_is_ahead_of_the_released_version() -> None:
     """Or else people install that one, and miss half of what they read about."""
     ahead = re.findall(r"ahead of the released version, ([\d.]+)\.\*\*", README)
@@ -114,6 +131,8 @@ def test_the_website_is_complete_and_its_number_is_recorded() -> None:
     for file in files:
         if guide := re.fullmatch(r"/docs/(.+)/", file):
             assert f'slug: "{guide[1]}"' in guides, file
+        elif skill := re.fullmatch(r"/skills/(.+)/", file):
+            assert skill[1] in library.built_in_skills(), file
         elif file.endswith("/"):
             assert (ROOT / f"website/src/routes{file}+page.svelte").is_file(), file
         else:
@@ -125,3 +144,6 @@ def test_the_website_is_complete_and_its_number_is_recorded() -> None:
     assert so101["params"]["object"] == "red cube"
     shown = re.findall(r"picked up a red cube in (\d+) of (\d+) trials", page)
     assert shown == [(str(so101["worked"]), str(so101["trials"]))]
+    network = {each["worked"] for each in results if each["skill"] == "pick-red-cube"}
+    for text in (page, README, (ROOT / "CHANGELOG.md").read_text()):
+        assert re.search(rf"in {min(network)} to {max(network)} of 100\s", text)

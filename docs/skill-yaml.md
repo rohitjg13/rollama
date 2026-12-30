@@ -78,7 +78,7 @@ A skill that runs a trained neural network.
 | **`action`** | What the network's answers mean. | It has [these fields](#action) |  |
 | **`model`** | The network itself. | It has [these fields](#model) |  |
 | **`trained_on`** | What it has learned from. | It has [these fields](#trained_on) |  |
-| `tested_on` | From a kind of arm to how often the skill worked there, only in simulation. With `space: ee`, it also runs on these. | as in the example | `{my-arm: {successes: 62, trials: 100}}` |
+| `tested_on` | From a kind of arm to how often the skill worked there, only in simulation. With `space: ee`, it may move a real arm of a kind that it didn't learn on if it worked in at least half of 20 or more trials, here or in the user's own. | as in the example | `{my-arm: {successes: 62, trials: 100}}` |
 | `finetune` | What to know before training it further. | It has [these fields](#finetune) |  |
 
 ## `requires`
@@ -294,7 +294,7 @@ In `kind: learned`.
 
 | Field | What it says | Allowed | Example |
 |---|---|---|---|
-| **`arms`** | The kinds of arm that made the examples. The skill only runs on these, and with `space: ee` also on those in `tested_on`. | a list of texts | `[so101]` |
+| **`arms`** | The kinds of arm that made the examples. The skill only runs on these, but with `space: ee` it can try any arm that fits, in simulation. | a list of texts | `[so101]` |
 | **`episodes`** | How many examples. | a whole number, 1 or more | `50` |
 | **`simulated`** | Whether all its pictures came from a simulation. | `true` or `false` | `true` |
 | `reference_images` | From a camera's role to a picture from the training, in the skill's folder. Before a run on a real arm, people see it over what their camera sees. | as in the example | `{front: front.png}` |

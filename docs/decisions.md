@@ -487,7 +487,11 @@ tested_on:
 - `tested_on` only counts simulated trials. Results of real arms come from recorded runs and never from a manifest.
 
 *What the matcher answers.* Learned on this kind of arm: it may run, as before. Never learned there, but in `tested_on`: it may run, and the number stands beside
-it with "its author" and "only in simulation". Neither: not compatible, however well the hand fits. No simulated number ever makes a skill more than "untested".
+it with "its author" and "only in simulation". Neither: it may run in simulation, and ropaca says that nobody has tested it there. No simulated number ever makes a skill more than "untested".
+
+*What a real arm needs.* It learned on this kind of arm, or it worked in at least half of 20 or more simulated trials there, either its author's or the user's own. At first, ropaca refused every
+other arm altogether, also in simulation. So nobody could have found out how it does on a new one. A real arm stays locked, because nobody can foresee what a network does: on paper, the ARX L5
+fitted perfectly, and at first the network got the cube in 7 of 100 scenes.
 
 *Where the picture is made.* In the runtime, by `perception/standard.py`: it hides the arm, turns the picture into the one from the standard place, and draws the same hand
 for every arm. The worker gets a picture and numbers as before, and never hears which arm there is. `adapter.ByHand` turns the answers into joint angles with ropaca's own

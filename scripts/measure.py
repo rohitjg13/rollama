@@ -7,6 +7,9 @@ The options are those of `ropaca test`. Without a seed the scenes are new, so no
 lucky ones. Repeating uses the recorded seed, and fails if a success rate has dropped by more than
 5 points and below its likely range, because a few trials can differ between computers. After
 writing down a new result, run make_files.py, because the website shows it too.
+
+Neural networks are only repeated where LeRobot is installed, which `ropaca run` does. Every night,
+GitHub's computers repeat all others.
 """
 
 import json
@@ -17,7 +20,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from ropaca import learned, library
 from ropaca.matcher import Trials
+from ropaca.schemas import LearnedSkill
 
 RESULTS = Path(__file__).parents[1] / "docs/results.json"
 DROP = 0.05
@@ -62,6 +67,9 @@ def repeat() -> bool:
     """Whether everything still works as often as it did."""
     fine = True
     for old in read():
+        if isinstance(library.skill(old["skill"])[1], LearnedSkill) and not learned.installed():
+            print(f"left out, because LeRobot isn't installed: {old['command']}")
+            continue
         new = measure(shlex.split(old["command"])[2:])
         before, now = (each["worked"] / each["trials"] for each in (old, new))
         least, _ = Trials(old["worked"], old["trials"]).likely

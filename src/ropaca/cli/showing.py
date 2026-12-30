@@ -79,11 +79,13 @@ def needs(skill: Skill) -> list[str]:
     wants = skill.requires
     found = [f"At least {wants.min_joints} joints"]
     if isinstance(skill, LearnedSkill):
-        arms, how = [*skill.trained_on.arms], "learned on"
-        if skill.action.space == "ee":
-            arms += [arm for arm in skill.tested_on if arm not in arms]
-            how = "learned or was tested on"
-        found.append(f"The kind of arm that it {how}: {', '.join(arms)}")
+        learned = ", ".join(skill.trained_on.arms)
+        if skill.action.space == "joint":
+            found.append(f"The kind of arm that it learned on: {learned}")
+        else:
+            others = [arm for arm in skill.tested_on if arm not in skill.trained_on.arms]
+            tested = f", and was tested on {', '.join(others)}" if others else ""
+            found.append(f"No special kind of arm. It learned on {learned}{tested}")
     if wants.gripper:
         fingers = FINGERS[wants.gripper.type]
         found.append(f"{fingers}, which opens at least {wants.gripper.min_opening_mm:g} mm")

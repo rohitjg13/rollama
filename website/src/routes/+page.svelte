@@ -75,6 +75,11 @@ whether its hand can get there, and says why when it can’t.</p>
     <p>Each has its own page: which arms it fits, what it needs, and how often it worked in simulation.</p>
   </li>
   <li>
+    <h3><a href="/skills/pick-red-cube/">One neural network for any arm that fits</a></h3>
+    <p>Tested on eight so far, all simulated. It learned with four of them, and picks up a red cube with all
+    eight: in 56 to 98 of 100 trials, depending on the arm. It doesn’t run on Windows yet.</p>
+  </li>
+  <li>
     <h3><a href="/docs/add-your-arm/">Homemade arms</a></h3>
     <p>For arms with hobby servos and an ESP32, a small and cheap computer board. You measure the arm with a ruler,
     and ropaca draws a model of it. Not tested on a real arm yet.</p>

@@ -386,13 +386,21 @@ def known(skill: Skill, folder: Path, robot: Robot) -> str:
     return f"Nobody has tested it on a real {name}.{once}{pictures}"
 
 
-def _here(skill: Skill, folder: Path, robot: Robot) -> list[Run]:
-    """Its real runs on this kind of arm that count, the oldest first. Another skill can have the
-    same name and version, so its files have to be the same too."""
+def simulated_trials(skill: Skill, folder: Path, robot: Robot) -> Trials:
+    """The same in the simulated tests of whoever uses this ropaca, seen by the camera."""
+    runs = _here(skill, folder, robot, simulated=True)
+    counted = [run for run in runs if run.test and not run.true_positions]
+    return Trials(sum(bool(run.result and run.result.success) for run in counted), len(counted))
+
+
+def _here(skill: Skill, folder: Path, robot: Robot, *, simulated: bool = False) -> list[Run]:
+    """Its real runs on this kind of arm that count, the oldest first, or its simulated ones.
+    Another skill can have the same name and version, so its files have to be the same too."""
     runs = [
         run
         for run in reversed(list(recorder.newest()))
-        if not (run.simulated or run.invalid)
+        if run.simulated == simulated
+        and not run.invalid
         and (run.skill, run.skill_version) == (skill.name, skill.version)
         and _same_kind(run, robot)
     ]

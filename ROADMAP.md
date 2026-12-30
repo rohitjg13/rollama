@@ -18,7 +18,7 @@ starts. The [README](README.md) says what works today.
    [separate package](ros/README.md), and ropaca itself doesn't need ROS.
 6. **Learned robot skills.** Neural networks trained with [LeRobot](https://github.com/huggingface/lerobot),
    including [recording your own examples and fine-tuning](docs/learned-skills.md). The commands are written, and
-   **untested on hardware**. What is missing is a robot skill that has really learned something.
+   **untested on hardware**. [One network](skills/pick-red-cube/README.md) picks up a cube with eight simulated arms. What is missing is one that has learned from a real arm.
 7. **Sharing.** Finding, installing and publishing robot skills, and sharing how often they worked on your
    arm. [All of it is written](docs/share-a-skill.md), but the list is still empty, and **nobody has published anything with it yet**.
    What is missing is a first robot skill by someone else, and a place that shows the results.

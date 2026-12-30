@@ -694,7 +694,7 @@
         },
         "tested_on": {
           "default": {},
-          "description": "From a kind of arm to how often the skill worked there, only in simulation. With `space: ee`, it also runs on these.",
+          "description": "From a kind of arm to how often the skill worked there, only in simulation. With `space: ee`, it may move a real arm of a kind that it didn't learn on if it worked in at least half of 20 or more trials, here or in the user's own.",
           "examples": [
             {
               "my-arm": {
@@ -1640,7 +1640,7 @@
       "additionalProperties": false,
       "properties": {
         "arms": {
-          "description": "The kinds of arm that made the examples. The skill only runs on these, and with `space: ee` also on those in `tested_on`.",
+          "description": "The kinds of arm that made the examples. The skill only runs on these, but with `space: ee` it can try any arm that fits, in simulation.",
           "examples": [
             [
               "so101"

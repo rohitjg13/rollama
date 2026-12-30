@@ -27,7 +27,7 @@ and 5 degrees. The hand is in the same place everywhere, and so are the cubes.
 | Kinova Gen3 lite | **no** | 56 of 100 |
 | ARX L5 | **no** | 88 of 100 |
 
-- **One network moves eight kinds of arm,** and it has seen examples of only four. That is 668 of 800 scenes. The last two arms only work since [two corrections](#7-why-two-arms-were-weak) in ropaca,
+- **One network moves eight kinds of arm,** and it has seen examples of only four. Nothing in it belongs to these eight, so others that fit can try it too. That is 668 of 800 scenes. The last two arms only work since [two corrections](#7-why-two-arms-were-weak) in ropaca,
   which we found with these very arms. So they were new for the network, but not for us.
 - **By the rules that we had written down before, the answer was only "partly".** In [the final test](#6-the-final-test), before these corrections, the Gen3 lite got 35 of 100, and a yes took 50.
 - **The camera can stand somewhere else.** Moved by 10, 20 and 30 cm, the network got 125, 127 and 117 of 160 with the four arms of the training, and 123 with the usual camera.

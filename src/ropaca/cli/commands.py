@@ -115,7 +115,7 @@ def run(
         mine = real.mine(robot, config)
         # Whoever starts a real arm has to see what happens, whatever the output is for.
         loud = functools.partial(typer.echo, err=say is _nothing)
-        level = _refuse_unless_it_fits(skill, folder, mine.robot, loud)
+        level = _refuse_unless_it_fits(skill, folder, mine.robot, loud, real_arm=True)
         fetching.get(folder, skill, yes=yes)
         with stoppable(real=True) as stop:
             ended = real.run(arm, mine, folder, skill, params, config, level, loud, stop, device)
@@ -123,7 +123,7 @@ def run(
         after = "" if lost else real.how_to_let_go(robot)
     else:
         _refuse_unless_it_can_be_simulated(skill)
-        _refuse_unless_it_fits(skill, folder, robot, say)
+        _refuse_unless_it_fits(skill, folder, robot, say, real_arm=False)
         fetching.get(folder, skill, yes=yes)
         seed = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         missing = robot.profile.display_name if config else "arm"
@@ -203,7 +203,7 @@ def test(
         mine = real.mine(robot, config)
         # Whoever starts a real arm has to see what happens, whatever the output is for.
         loud = functools.partial(typer.echo, err=say is _nothing)
-        level = _refuse_unless_it_fits(skill, folder, mine.robot, loud)
+        level = _refuse_unless_it_fits(skill, folder, mine.robot, loud, real_arm=True)
         fetching.get(folder, skill, yes=yes)
         first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
         with stoppable(real=True) as stop:
@@ -232,7 +232,7 @@ def test(
             raise typer.Exit(words.exit_code(runs[-1].result) if runs else words.HARDWARE)
         raise typer.Exit(words.WORKED)
     _refuse_unless_it_can_be_simulated(skill)
-    _refuse_unless_it_fits(skill, folder, robot, say)
+    _refuse_unless_it_fits(skill, folder, robot, say, real_arm=False)
     fetching.get(folder, skill, yes=yes)
     first = random.randrange(1_000_000) if seed is None else seed  # noqa: S311
     goal = None
@@ -335,7 +335,7 @@ def demo(arm: str | None, *, headless: bool) -> None:
     codes = []
     for name in dict.fromkeys(name for name, _, _ in DEMO):
         folder, skill = library.skill(name)
-        _refuse_unless_it_fits(skill, folder, robot, _nothing)
+        _refuse_unless_it_fits(skill, folder, robot, _nothing, real_arm=False)
     typer.echo("This is a simulation, so nothing real moves.")
     with stoppable() as stop, live(not headless, typer.echo) as show:
         for name, params, seed in DEMO:
@@ -739,7 +739,7 @@ def finetune(
         )
     robot = _arm(which(arm))
     plan = teaching.plan(folder, skill, robot, data, out, steps, device, yes=yes)
-    _refuse_unless_it_fits(plan.skill, folder, robot, _nothing)
+    _refuse_unless_it_fits(plan.skill, folder, robot, _nothing, real_arm=False)
     if cloud:
         typer.echo(teaching.in_the_cloud(plan))
         return
@@ -888,7 +888,7 @@ def _refuse_unless_it_can_be_simulated(skill: Skill) -> None:
 
 
 def _refuse_unless_it_fits(
-    skill: Skill, folder: Path, robot: Robot, say: Callable[[str], None]
+    skill: Skill, folder: Path, robot: Robot, say: Callable[[str], None], *, real_arm: bool
 ) -> Level:
     checks = _compare(robot, skill)
     level = matcher.level(checks, real.trials(skill, folder, robot))
@@ -897,6 +897,15 @@ def _refuse_unless_it_fits(
     if level is Level.NOT_COMPATIBLE:
         raise words.stop(summary, words.NOT_COMPATIBLE)
     say(summary)
+    simulated = real.simulated_trials(skill, folder, robot) if real_arm else Trials(0, 0)
+    if real_arm and not matcher.may_move_a_real(robot.profile.model, skill, simulated):
+        raise words.stop(
+            f"\n{skill.name} never learned on this kind of arm, and nobody can foresee what a "
+            "neural network does there. Before it\nmoves a real one, it has to work in at least "
+            f"half of {matcher.ENOUGH} simulated trials. So far, that is {simulated}.\n\n"
+            f"  {APP_NAME} test {skill.name} --sim",
+            words.NOT_COMPATIBLE,
+        )
     return level
 
 

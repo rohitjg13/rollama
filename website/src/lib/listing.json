@@ -916,6 +916,451 @@
    ]
   },
   {
+   "name": "pick-red-cube",
+   "version": "0.2.0",
+   "kind": "learned",
+   "description": "Pick up the red cube, with a neural network",
+   "tags": [
+    "pick",
+    "learned"
+   ],
+   "license": "Apache-2.0",
+   "about": "Picks up a red cube, with one neural network for any arm that fits. Tested on eight so far, all simulated.",
+   "source": "https://github.com/rohitjg13/ropaca/tree/main/skills/pick-red-cube",
+   "command": "ropaca run pick-red-cube --sim",
+   "clip": true,
+   "setup": "Put a red cube of 2 to 3 cm on the table, 17 to 30 cm in front of the arm.",
+   "warning": "This model has only ever seen simulated pictures. Expect it to fail on a real arm.",
+   "simulated": true,
+   "needs": [
+    "At least 5 joints",
+    "No special kind of arm. It learned on so101, rx200, wx250s, panda, and was tested on vx300s, xarm7, gen3lite, arx-l5",
+    "A gripper with two fingers, which opens at least 35 mm",
+    "Strength to carry 30 g",
+    "Reach: from 17 to 30 cm away with the hand pointing straight down, from 45 degrees to its right to 45 degrees to its left",
+    "A front camera with 640x480 pixels"
+   ],
+   "options": [],
+   "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2.8019,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 88 of 100 (88%, likely 80-93%)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 88 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "88 of 100 (88%, likely 80-93%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "88 of 100 (88%, likely 80-93%)",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2.4623,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 56 of 100 (56%, likely 46-65%)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 97 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, manufacturer (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "56 of 100 (56%, likely 46-65%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "56 of 100 (56%, likely 46-65%)",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "arm": "koch",
+     "level": "not compatible",
+     "rank": 0,
+     "checks": [
+      {
+       "name": "reach",
+       "ok": false,
+       "text": "can't work straight down beyond 23 cm (needs 30 cm)"
+      },
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "never learned on this kind of arm, and nobody has tested it there. It may work or fail, so try it in simulation"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 49 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 50 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2.6357,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 73 of 100 (73%, likely 64-81%)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 80 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2000 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "73 of 100 (73%, likely 64-81%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "73 of 100 (73%, likely 64-81%)",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2.93,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 98 of 100 (98%, likely 93-99%)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 56 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 60 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "98 of 100 (98%, likely 93-99%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "98 of 100 (98%, likely 93-99%)",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2.5424,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 64 of 100 (64%, likely 54-73%)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 71 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 200 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "64 of 100 (64%, likely 54-73%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "64 of 100 (64%, likely 54-73%)",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2.9155,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 97 of 100 (97%, likely 92-99%)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 87 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 300 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "97 of 100 (97%, likely 92-99%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "97 of 100 (97%, likely 92-99%)",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2.93,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 98 of 100 (98%, likely 93-99%)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 54 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 100 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "98 of 100 (98%, likely 93-99%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "98 of 100 (98%, likely 93-99%)",
+       "date": "2026-12-30"
+      }
+     ]
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2.8752,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "model",
+       "ok": true,
+       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 94 of 100 (94%, likely 88-97%)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 84 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2600 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": "94 of 100 (94%, likely 88-97%)",
+     "real": null,
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "94 of 100 (94%, likely 88-97%)",
+       "date": "2026-12-30"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "press-button",
    "version": "0.1.0",
    "kind": "coded",

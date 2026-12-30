@@ -10,7 +10,7 @@ import yaml
 from pydantic import TypeAdapter, ValidationError
 
 from ropaca import APP_NAME, library
-from ropaca.schemas import Skill
+from ropaca.schemas import LearnedSkill, Skill
 from ropaca.schemas.base import Slug
 from ropaca.schemas.skill import Param, named
 
@@ -33,6 +33,11 @@ def new(name: str, source: str) -> tuple[Path, Skill]:
         raise ValueError(f"There already is a skill called `{name}`. Choose another name.")
 
     origin, old = library.skill(source)
+    if isinstance(old, LearnedSkill):
+        raise ValueError(
+            f"{old.name} is a neural network, so it has no code to start from. Choose a program, "
+            "such as `pick-cube`."
+        )
     code = _renamed((origin / "skill.py").read_text(encoding="utf-8"), name)
     manifest = (origin / "skill.yaml").read_text(encoding="utf-8")
     for key, value in (("name", yaml.safe_dump(name).splitlines()[0]), ("version", "0.1.0")):

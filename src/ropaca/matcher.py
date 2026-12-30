@@ -86,6 +86,20 @@ def level(checks: list[Check], real: Trials) -> Level:
     return Level.VERIFIED if real.successes >= GOOD * real.total else Level.UNRELIABLE
 
 
+def may_move_a_real(arm: str, skill: Skill, simulated: Trials) -> bool:
+    """Whether what is known about a skill is enough for a real arm of this kind.
+
+    Nobody can foresee what a policy does on an arm that it has never learned on, even if it only
+    knows the hand and everything fits. So it has to work in simulation first, for its author or
+    for whoever uses it. `simulated` counts the trials of the latter.
+    """
+    if not isinstance(skill, LearnedSkill) or arm in skill.trained_on.arms:
+        return True
+    told = skill.tested_on.get(arm)
+    known = [simulated, Trials(told.successes, told.trials) if told else Trials(0, 0)]
+    return any(each.total >= ENOUGH and each.successes >= each.total / 2 for each in known)
+
+
 def compare(skill: Skill, planner: Planner) -> list[Check]:
     """Everything the skill needs, with what is missing first."""
     checks = [_joints(skill, planner), *_computer(skill)]
@@ -161,15 +175,15 @@ def _model(skill: LearnedSkill, planner: Planner) -> list[Check]:
 
 
 def _seen_there(skill: LearnedSkill, arm: str) -> Check:
-    """For a policy that only knows the hand. On an arm that nobody has tried it on, it may do
-    anything, however well the hand fits."""
+    """For a policy that only knows the hand, which any arm may try in simulation. What a real one
+    needs is in `may_move_a_real`."""
     arms, tested = skill.trained_on.arms, skill.tested_on.get(arm)
     text = "never learned on this kind of arm"
     if arm in arms:
         others = f" and {len(arms) - 1} more" if len(arms) > 1 else ""
         text = f"learned on this kind of arm{others}, from {_examples(skill)}"
     elif not tested:
-        return Check("model", False, f"{text}, and nobody has tested it there")
+        text += ", and nobody has tested it there. It may work or fail, so try it in simulation"
     if tested:
         text += (
             ". Its author tested it there, only in simulation, and it worked in "
