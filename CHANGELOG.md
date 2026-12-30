@@ -2,7 +2,11 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.5.1, 30 December 2026
+
+Three more arms, a camera that may be moved, and fewer mistakes in a crowd. **Everything is still untested on hardware**, and all numbers are from simulations.
+
+**If you use 0.5.0 on Windows, please update.** There, ropaca ended with an error as soon as the live view had closed.
 
 - The camera may be moved after `ropaca calibrate`, if the printed sheet stays on the table. Before each run on a real arm that has to see, and in
   `ropaca doctor`, ropaca looks for the sheet. If the camera was moved, it says by how much, asks, and works out the new place without the arm. It

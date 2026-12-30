@@ -43,7 +43,7 @@ says where, and you can delete it too.
 
 ## On Windows
 
-ropaca only simulates there, in versions after 0.5.0. An automatic test tries that on GitHub's computers, but no person has used it on Windows
+ropaca only simulates there, and it takes version 0.5.1 or newer. An automatic test tries that on GitHub's computers, but no person has used it on Windows
 yet. So please [tell us](https://github.com/rohitjg13/ropaca/issues/new?template=bug.yml) what you see, also if it works.
 
 - "Real arms need Linux or a Mac": that is on purpose. [Why](decisions.md).

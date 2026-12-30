@@ -11,7 +11,7 @@ uvx ropaca demo
 ```
 
 No robot, no GPU, no account. A simulated arm starts moving on your laptop. You need
-[uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon. On Windows, versions after 0.5.0
+[uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon. On Windows, ropaca
 can only simulate. An automatic test tries that on GitHub's computers, but no person has used it there yet.
 
 **So far, "no arm at all" is the only one of the three that has been tried.** What ropaca needs for a real
@@ -47,8 +47,6 @@ Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 | `xarm7` | UFACTORY xArm 7 | 7 | Two fingers swing, and stay parallel |
 | `vx300s` | ViperX 300 S | 6 | Two fingers slide |
 | `arx-l5` | ARX L5 | 6 | Two fingers slide |
-
-**This page is a little ahead of the released version, 0.5.0.** [The changelog](CHANGELOG.md) says what isn't released yet.
 
 These robot skills are built in. `ropaca run NAME --help` shows their options.
 
