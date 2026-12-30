@@ -131,7 +131,13 @@ jobs:
 
   # All other jobs run without PyTorch, and so they show that ropaca doesn't need it.
   learned:
-    name: Learned skills
+    name: Learned skills, Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"] # uv takes the newest one by itself
+    env:
+      UV_PYTHON: ${{ matrix.python }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

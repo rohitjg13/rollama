@@ -48,6 +48,8 @@ Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 | `vx300s` | ViperX 300 S | 6 | Two fingers slide |
 | `arx-l5` | ARX L5 | 6 | Two fingers slide |
 
+**This page is a little ahead of the released version, 0.6.0.** [The changelog](CHANGELOG.md) says what isn't released yet.
+
 These robot skills are built in. `ropaca run NAME --help` shows their options.
 
 | Robot skill | What the arm does |
@@ -82,7 +84,8 @@ cube with all eight.
 - **A real arm has to wait.** If the network didn't learn on that kind of arm, it first has to work in at least half of 20 simulated trials there.
 - **It doesn't always work.** Depending on the arm, it got the cube in 56 to 98 of 100 new scenes. The clip shows a scene that all eight managed.
 - **It is one task, and all of it is simulated.** The program `pick-cube` does the same more often. [How we made the network, and what failed](experiments/any-picture/README.md).
-- **The first time, it asks before it downloads** LeRobot and PyTorch (about 250 MB on a Mac, 400 MB on Linux) and the network (206 MB). It doesn't run on Windows yet.
+- **The first time, it asks before it downloads** LeRobot and PyTorch (about 250 MB on a Mac, 400 MB on Linux) and the network (206 MB). It doesn't run on Windows yet, and
+  with version 0.6.0 it needs Python 3.12 or 3.13: `uv tool install --python 3.13 ropaca`.
 
 ## Can your arm do it?
 

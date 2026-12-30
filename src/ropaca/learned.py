@@ -30,6 +30,24 @@ MORE = "80 MB" if sys.platform == "darwin" else "120 MB"
 
 TRAINING = Path(__file__).with_name("training.txt")
 
+# LeRobot 0.7.1 gives argparse types such as `X | None`, and makes all of them `str` right after
+# that. Python 3.14 refuses them first, so this does it at once. Without it, nothing of LeRobot
+# starts there. It can go once LeRobot runs with 3.14 by itself.
+MENDED = """\
+import argparse
+
+add = argparse._ActionsContainer.add_argument
+
+
+def add_argument(self, *names, **options):
+    if "type" in options and not callable(options["type"]):
+        options["type"] = str
+    return add(self, *names, **options)
+
+
+argparse._ActionsContainer.add_argument = add_argument
+"""
+
 # Runs in the new environment. Only data, never code, and without anyone's login.
 FETCH = """
 import sys
@@ -50,6 +68,7 @@ def python() -> str:
         raise WorkerFailed(
             f"LeRobot isn't installed yet. `{APP_NAME} run` in a terminal does that."
         )
+    _mend()
     return str(_python())
 
 
@@ -102,6 +121,7 @@ def _install(wanted: Path, receipt: Path, *more: str) -> None:
 
 def program(name: str) -> str:
     """One of LeRobot's own programs."""
+    _mend()
     return str(_python().with_name(f"{name}.exe" if os.name == "nt" else name))
 
 
@@ -165,6 +185,15 @@ def _folder() -> Path:
 
 def _python() -> Path:
     return _folder() / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+
+def _mend() -> None:
+    """Also what an older ropaca has installed. Python runs a `.pth` file whenever it starts."""
+    name = f"{APP_NAME}_mended"
+    for packages in _folder().glob("lib/python*/site-packages"):
+        if not (packages / f"{name}.pth").exists():
+            folders.write(packages / f"{name}.py", MENDED)
+            folders.write(packages / f"{name}.pth", f"import {name}\n")
 
 
 def _receipt(what: str = "installed") -> Path:

@@ -505,3 +505,15 @@ def test_a_model_that_saw_no_real_picture_is_no_secret(folder: Path, so101: Robo
     assert says in done.output
     seen = changed(folder, ("simulated: true", "simulated: false"))
     assert "simulated" not in real.known(seen, folder, so101)
+
+
+def test_lerobot_starts_with_a_new_python(home: Path) -> None:
+    """Python 3.14 refuses types that LeRobot gives it, and older ones refuse this one too."""
+    packages = home / "learned/lib/python3.14/site-packages"
+    packages.mkdir(parents=True)
+    learned.program("lerobot-train")
+    assert (packages / "ropaca_mended.pth").read_text() == "import ropaca_mended\n"
+    use = "import argparse; argparse.ArgumentParser().add_argument('--x', type=int | None)"
+    for first, works in (("", False), ("import ropaca_mended; ", True)):
+        done = subprocess.run([sys.executable, "-c", first + use], cwd=packages, check=False)
+        assert (done.returncode == 0) is works
