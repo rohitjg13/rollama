@@ -211,7 +211,7 @@
     {
      "arm": "arx-l5",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8389,
      "checks": [
       {
        "name": "joints",
@@ -229,9 +229,16 @@
        "text": "can work straight down from 18 to 28 cm"
       }
      ],
-     "simulation": null,
+     "simulation": "20 of 20 (100%, likely 84-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "shape star",
+       "text": "20 of 20 (100%, likely 84-100%)",
+       "date": "2026-12-29"
+      }
+     ]
     },
     {
      "arm": "gen3lite",
@@ -261,7 +268,7 @@
        "simulated": true,
        "with": "shape star",
        "text": "20 of 20 (100%, likely 84-100%)",
-       "date": "2026-12-28"
+       "date": "2026-12-29"
       }
      ]
     },
@@ -318,7 +325,7 @@
        "simulated": true,
        "with": "shape star",
        "text": "20 of 20 (100%, likely 84-100%)",
-       "date": "2026-12-28"
+       "date": "2026-12-29"
       }
      ]
     },
@@ -350,14 +357,14 @@
        "simulated": true,
        "with": "shape star",
        "text": "20 of 20 (100%, likely 84-100%)",
-       "date": "2026-12-28"
+       "date": "2026-12-29"
       }
      ]
     },
     {
      "arm": "so101",
      "level": "untested",
-     "rank": 2.963,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -375,14 +382,14 @@
        "text": "can work straight down from 18 to 28 cm"
       }
      ],
-     "simulation": "100 of 100 (100%, likely 96-100%)",
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "shape star",
-       "text": "100 of 100 (100%, likely 96-100%)",
-       "date": "2026-12-28"
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-29"
       }
      ]
     },
@@ -407,14 +414,21 @@
        "text": "can work straight down from 18 to 28 cm"
       }
      ],
-     "simulation": null,
+     "simulation": "0 of 20 (0%, likely 0-16%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "shape star",
+       "text": "0 of 20 (0%, likely 0-16%)",
+       "date": "2026-12-29"
+      }
+     ]
     },
     {
      "arm": "wx250s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8389,
      "checks": [
       {
        "name": "joints",
@@ -432,21 +446,21 @@
        "text": "can work straight down from 18 to 28 cm"
       }
      ],
-     "simulation": "0 of 20 (0%, likely 0-16%)",
+     "simulation": "20 of 20 (100%, likely 84-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "shape star",
-       "text": "0 of 20 (0%, likely 0-16%)",
-       "date": "2026-12-28"
+       "text": "20 of 20 (100%, likely 84-100%)",
+       "date": "2026-12-29"
       }
      ]
     },
     {
      "arm": "xarm7",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8389,
      "checks": [
       {
        "name": "joints",
@@ -464,9 +478,16 @@
        "text": "can work straight down from 18 to 28 cm"
       }
      ],
-     "simulation": null,
+     "simulation": "20 of 20 (100%, likely 84-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "shape star",
+       "text": "20 of 20 (100%, likely 84-100%)",
+       "date": "2026-12-29"
+      }
+     ]
     }
    ]
   },
@@ -512,7 +533,7 @@
     {
      "arm": "arx-l5",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.963,
      "checks": [
       {
        "name": "joints",
@@ -540,9 +561,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "100 of 100 (100%, likely 96-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "object red cube",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-29"
+      }
+     ]
     },
     {
      "arm": "gen3lite",
@@ -762,7 +790,7 @@
     {
      "arm": "vx300s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.963,
      "checks": [
       {
        "name": "joints",
@@ -790,9 +818,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "100 of 100 (100%, likely 96-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "object red cube",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-29"
+      }
+     ]
     },
     {
      "arm": "wx250s",
@@ -839,7 +874,7 @@
     {
      "arm": "xarm7",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.963,
      "checks": [
       {
        "name": "joints",
@@ -867,9 +902,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "100 of 100 (100%, likely 96-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "object red cube",
+       "text": "100 of 100 (100%, likely 96-100%)",
+       "date": "2026-12-29"
+      }
+     ]
     }
    ]
   },
@@ -912,7 +954,7 @@
     {
      "arm": "arx-l5",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -930,9 +972,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "button red button",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-29"
+      }
+     ]
     },
     {
      "arm": "gen3lite",
@@ -1090,7 +1139,7 @@
     {
      "arm": "vx300s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8014,
      "checks": [
       {
        "name": "joints",
@@ -1108,9 +1157,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "37 of 40 (92%, likely 80-97%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "button red button",
+       "text": "37 of 40 (92%, likely 80-97%)",
+       "date": "2026-12-29"
+      }
+     ]
     },
     {
      "arm": "wx250s",
@@ -1147,7 +1203,7 @@
     {
      "arm": "xarm7",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1165,9 +1221,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "button red button",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-29"
+      }
+     ]
     }
    ]
   },
@@ -1220,7 +1283,7 @@
     {
      "arm": "arx-l5",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8712,
      "checks": [
       {
        "name": "joints",
@@ -1248,9 +1311,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "39 of 40 (98%, likely 87-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "39 of 40 (98%, likely 87-100%)",
+       "date": "2026-12-30"
+      }
+     ]
     },
     {
      "arm": "gen3lite",
@@ -1290,7 +1360,7 @@
        "simulated": true,
        "with": "",
        "text": "40 of 40 (100%, likely 91-100%)",
-       "date": "2026-12-28"
+       "date": "2026-12-30"
       }
      ]
     },
@@ -1367,7 +1437,7 @@
        "simulated": true,
        "with": "",
        "text": "40 of 40 (100%, likely 91-100%)",
-       "date": "2026-12-28"
+       "date": "2026-12-30"
       }
      ]
     },
@@ -1409,14 +1479,14 @@
        "simulated": true,
        "with": "",
        "text": "40 of 40 (100%, likely 91-100%)",
-       "date": "2026-12-28"
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "so101",
      "level": "untested",
-     "rank": 2.9155,
+     "rank": 2.835,
      "checks": [
       {
        "name": "joints",
@@ -1444,21 +1514,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "97 of 100 (97%, likely 92-99%)",
+     "simulation": "38 of 40 (95%, likely 83-99%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "97 of 100 (97%, likely 92-99%)",
-       "date": "2026-12-28"
+       "text": "38 of 40 (95%, likely 83-99%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "vx300s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1486,9 +1556,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
+      }
+     ]
     },
     {
      "arm": "wx250s",
@@ -1528,14 +1605,14 @@
        "simulated": true,
        "with": "",
        "text": "40 of 40 (100%, likely 91-100%)",
-       "date": "2026-12-28"
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "xarm7",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1563,9 +1640,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ]
   },
@@ -1618,7 +1702,7 @@
     {
      "arm": "arx-l5",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.835,
      "checks": [
       {
        "name": "joints",
@@ -1646,9 +1730,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "38 of 40 (95%, likely 83-99%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "38 of 40 (95%, likely 83-99%)",
+       "date": "2026-12-30"
+      }
+     ]
     },
     {
      "arm": "gen3lite",
@@ -1688,7 +1779,7 @@
        "simulated": true,
        "with": "",
        "text": "39 of 40 (98%, likely 87-100%)",
-       "date": "2026-12-28"
+       "date": "2026-12-30"
       }
      ]
     },
@@ -1730,7 +1821,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2.7093,
+     "rank": 2.8014,
      "checks": [
       {
        "name": "joints",
@@ -1758,21 +1849,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "34 of 40 (85%, likely 71-93%)",
+     "simulation": "37 of 40 (92%, likely 80-97%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "34 of 40 (85%, likely 71-93%)",
-       "date": "2026-12-28"
+       "text": "37 of 40 (92%, likely 80-97%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "rx200",
      "level": "untested",
-     "rank": 2.8712,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1800,21 +1891,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "39 of 40 (98%, likely 87-100%)",
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "39 of 40 (98%, likely 87-100%)",
-       "date": "2026-12-28"
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "so101",
      "level": "untested",
-     "rank": 2.9016,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1842,21 +1933,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "96 of 100 (96%, likely 90-98%)",
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "96 of 100 (96%, likely 90-98%)",
-       "date": "2026-12-28"
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "vx300s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1884,14 +1975,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
+      }
+     ]
     },
     {
      "arm": "wx250s",
      "level": "untested",
-     "rank": 2.835,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1919,21 +2017,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "38 of 40 (95%, likely 83-99%)",
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "38 of 40 (95%, likely 83-99%)",
-       "date": "2026-12-28"
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "xarm7",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -1961,9 +2059,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ]
   },
@@ -2017,7 +2122,7 @@
     {
      "arm": "arx-l5",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -2045,14 +2150,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
+      }
+     ]
     },
     {
      "arm": "gen3lite",
      "level": "untested",
-     "rank": 2.5716,
+     "rank": 2.8712,
      "checks": [
       {
        "name": "joints",
@@ -2080,14 +2192,14 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "29 of 40 (72%, likely 57-84%)",
+     "simulation": "39 of 40 (98%, likely 87-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "29 of 40 (72%, likely 57-84%)",
-       "date": "2026-12-28"
+       "text": "39 of 40 (98%, likely 87-100%)",
+       "date": "2026-12-30"
       }
      ]
     },
@@ -2129,7 +2241,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2.6805,
+     "rank": 2.835,
      "checks": [
       {
        "name": "joints",
@@ -2157,21 +2269,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "33 of 40 (82%, likely 68-91%)",
+     "simulation": "38 of 40 (95%, likely 83-99%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "33 of 40 (82%, likely 68-91%)",
-       "date": "2026-12-28"
+       "text": "38 of 40 (95%, likely 83-99%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "rx200",
      "level": "untested",
-     "rank": 2.7695,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -2199,21 +2311,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "36 of 40 (90%, likely 77-96%)",
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "36 of 40 (90%, likely 77-96%)",
-       "date": "2026-12-28"
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "so101",
      "level": "untested",
-     "rank": 2.8137,
+     "rank": 2.8712,
      "checks": [
       {
        "name": "joints",
@@ -2241,21 +2353,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "89 of 100 (89%, likely 81-94%)",
+     "simulation": "39 of 40 (98%, likely 87-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "89 of 100 (89%, likely 81-94%)",
-       "date": "2026-12-28"
+       "text": "39 of 40 (98%, likely 87-100%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "vx300s",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -2283,14 +2395,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
+      }
+     ]
     },
     {
      "arm": "wx250s",
      "level": "untested",
-     "rank": 2.5457,
+     "rank": 2.9124,
      "checks": [
       {
        "name": "joints",
@@ -2318,21 +2437,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "28 of 40 (70%, likely 55-82%)",
+     "simulation": "40 of 40 (100%, likely 91-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "28 of 40 (70%, likely 55-82%)",
-       "date": "2026-12-28"
+       "text": "40 of 40 (100%, likely 91-100%)",
+       "date": "2026-12-30"
       }
      ]
     },
     {
      "arm": "xarm7",
      "level": "untested",
-     "rank": 2,
+     "rank": 2.8014,
      "checks": [
       {
        "name": "joints",
@@ -2360,9 +2479,16 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": null,
+     "simulation": "37 of 40 (92%, likely 80-97%)",
      "real": null,
-     "results": []
+     "results": [
+      {
+       "simulated": true,
+       "with": "",
+       "text": "37 of 40 (92%, likely 80-97%)",
+       "date": "2026-12-30"
+      }
+     ]
     }
    ]
   },

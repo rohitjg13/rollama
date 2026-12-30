@@ -129,13 +129,13 @@ much better how things lie to each other, for example whether three of them are 
 
 - A **target**, from `find`: `position` (its middle), `size` (length, width and height), `turn` (of its length, in
   radians, anticlockwise from straight ahead), `colour` and `shape`.
-- A **grasp**, from `top_down`: `pose`, `width`, which is how wide the thing is between the fingers, and `opening`, which is
-  how far open the hand may be there. You can give a grasp to everything that wants a pose.
+- A **grasp**, from `top_down`: `pose`, and `width`, which is how wide the thing is between the fingers. You can give a
+  grasp to everything that wants a pose.
 - A **pose**: `position` and `rotation`. `pose.moved(z=0.05)` is the same one, 5 cm higher.
 
 Where it has a choice, the hand keeps clear of other things. Where it has none, it opens only a little, also after
 `ctx.gripper.open()`. But ropaca only knows of the things that your robot skill has looked for. So before it picks up or
-puts down something in a crowd, look for what stands around there, too. And give the whole grasp to `move_above` and
+puts down something in a crowd, look for what stands around there, too. And give the grasp itself to `move_above` and
 `move_to`, because its `pose` alone doesn't say how far the hand may open.
 
 ### When something can't be done

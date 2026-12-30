@@ -160,25 +160,22 @@ that are in the list, and refuses versions that turned out to do harm. It can't 
 
 We publish the numbers, including the bad ones. **All of them are from simulations. Nobody has tried a real arm yet.**
 
-| Robot skill | SO-101 | WidowX 250 S | ReactorX-200 | Franka Panda | Kinova Gen3 lite |
-|---|---|---|---|---|---|
-| pick-cube, red cube | 100 of 100 | 100 of 100 | 100 of 100 | 98 of 100 | 100 of 100 |
-| pick-cube, green block | 100 of 100 |  |  |  |  |
-| pick-cube, blue ball | 0 of 100 |  |  |  |  |
-| stack-cubes, red cube, blue cube | 96 of 100 | 38 of 40 | 39 of 40 | 34 of 40 | 39 of 40 |
-| press-button, red button | 100 of 100 | 40 of 40 | 40 of 40 | 37 of 37 | 40 of 40 |
-| sort-by-colour, red cube, blue cube | 97 of 100 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 |
-| draw-shape, star | 100 of 100 | 0 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
-| tic-tac-toe, red cube, blue cube | 89 of 100 | 28 of 40 | 36 of 40 | 33 of 40 | 29 of 40 |
+| Robot skill | SO-101 | WidowX 250 S | ReactorX-200 | Franka Panda | Kinova Gen3 lite | UFACTORY xArm 7 | ViperX 300 S | ARX L5 |
+|---|---|---|---|---|---|---|---|---|
+| pick-cube, red cube | 100 of 100 | 100 of 100 | 100 of 100 | 98 of 100 | 100 of 100 | 100 of 100 | 100 of 100 | 100 of 100 |
+| pick-cube, green block | 100 of 100 |  |  |  |  |  |  |  |
+| pick-cube, blue ball | 0 of 100 |  |  |  |  |  |  |  |
+| stack-cubes, red cube, blue cube | 40 of 40 | 40 of 40 | 40 of 40 | 37 of 40 | 39 of 40 | 40 of 40 | 40 of 40 | 38 of 40 |
+| press-button, red button | 100 of 100 | 40 of 40 | 40 of 40 | 37 of 37 | 40 of 40 | 40 of 40 | 37 of 40 | 40 of 40 |
+| sort-by-colour, red cube, blue cube | 38 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 39 of 40 |
+| draw-shape, star | 40 of 40 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 | 0 of 20 | 20 of 20 |
+| tic-tac-toe, red cube, blue cube | 39 of 40 | 40 of 40 | 40 of 40 | 38 of 40 | 39 of 40 | 37 of 40 | 40 of 40 | 40 of 40 |
 
 Each number is a count of new, random scenes. Few of them say little: 38 of 40 means that the true rate is probably 83-99%. An empty field means that
 we haven't measured it. All arms run the same file, unchanged.
 
 - `pick-cube` isn't made for balls: they roll away as the gripper closes.
-- The simulated WidowX sank a little under its own weight while it drew, and followed late. So a piece of the star was always missing.
-  An arm slows down by itself there now, but these numbers are from before.
-- `tic-tac-toe` mostly failed because two cubes stood behind each other and looked like one. ropaca tells most of them apart now, but
-  these numbers are from before.
+- The simulated ViperX sticks in its elbow while it draws. So its pen is 3.1 mm beside the star, and 3 are allowed.
 
 The seeds to repeat them are in [results.json](docs/results.json). Every night, the same trials run again. To repeat them yourself:
 `uv run scripts/measure.py`.

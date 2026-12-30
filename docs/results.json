@@ -160,27 +160,6 @@
     "date": "2026-12-27"
   },
   {
-    "command": "ropaca test stack-cubes --arm so101 --sim --trials 100 --seed 365603",
-    "skill": "stack-cubes",
-    "skill_version": "0.1.0",
-    "params": {
-      "top": "red cube",
-      "bottom": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "so101",
-    "arm_model": "so101",
-    "arm_name": "SO-101",
-    "profile_version": "1.2.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 96,
-    "trials": 100,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
     "command": "ropaca test press-button --button 'red button' --arm so101 --sim --trials 100 --seed 905199",
     "skill": "press-button",
     "skill_version": "0.1.0",
@@ -201,88 +180,6 @@
     "date": "2026-12-28"
   },
   {
-    "command": "ropaca test sort-by-colour --arm so101 --sim --trials 100 --seed 971345",
-    "skill": "sort-by-colour",
-    "skill_version": "0.1.0",
-    "params": {
-      "left": "red cube",
-      "right": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "so101",
-    "arm_model": "so101",
-    "arm_name": "SO-101",
-    "profile_version": "1.2.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 97,
-    "trials": 100,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test draw-shape --shape star --arm so101 --sim --trials 100 --seed 2168",
-    "skill": "draw-shape",
-    "skill_version": "0.1.0",
-    "params": {
-      "shape": "star",
-      "speed": 0.3
-    },
-    "arm": "so101",
-    "arm_model": "so101",
-    "arm_name": "SO-101",
-    "profile_version": "1.2.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 100,
-    "trials": 100,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test tic-tac-toe --arm so101 --sim --trials 100 --seed 366119",
-    "skill": "tic-tac-toe",
-    "skill_version": "0.1.0",
-    "params": {
-      "player": "red cube",
-      "opponent": "blue cube",
-      "speed": 0.7
-    },
-    "arm": "so101",
-    "arm_model": "so101",
-    "arm_name": "SO-101",
-    "profile_version": "1.2.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 89,
-    "trials": 100,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test draw-shape --shape star --arm wx250s --sim --seed 99360",
-    "skill": "draw-shape",
-    "skill_version": "0.1.0",
-    "params": {
-      "shape": "star",
-      "speed": 0.3
-    },
-    "arm": "wx250s",
-    "arm_model": "wx250s",
-    "arm_name": "WidowX 250 S",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 0,
-    "trials": 20,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
     "command": "ropaca test press-button --button 'red button' --trials 40 --arm wx250s --sim --seed 834413",
     "skill": "press-button",
     "skill_version": "0.1.0",
@@ -298,69 +195,6 @@
     "simulated": true,
     "true_positions": false,
     "worked": 40,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test stack-cubes --trials 40 --arm wx250s --sim --seed 26768",
-    "skill": "stack-cubes",
-    "skill_version": "0.1.0",
-    "params": {
-      "top": "red cube",
-      "bottom": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "wx250s",
-    "arm_model": "wx250s",
-    "arm_name": "WidowX 250 S",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 38,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test sort-by-colour --trials 40 --arm wx250s --sim --seed 479611",
-    "skill": "sort-by-colour",
-    "skill_version": "0.1.0",
-    "params": {
-      "left": "red cube",
-      "right": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "wx250s",
-    "arm_model": "wx250s",
-    "arm_name": "WidowX 250 S",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 40,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test tic-tac-toe --trials 40 --arm wx250s --sim --seed 830101",
-    "skill": "tic-tac-toe",
-    "skill_version": "0.1.0",
-    "params": {
-      "player": "red cube",
-      "opponent": "blue cube",
-      "speed": 0.7
-    },
-    "arm": "wx250s",
-    "arm_model": "wx250s",
-    "arm_name": "WidowX 250 S",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 28,
     "trials": 40,
     "left_out": 0,
     "date": "2026-12-28"
@@ -386,172 +220,6 @@
     "date": "2026-12-28"
   },
   {
-    "command": "ropaca test stack-cubes --trials 40 --arm rx200 --sim --seed 485143",
-    "skill": "stack-cubes",
-    "skill_version": "0.1.0",
-    "params": {
-      "top": "red cube",
-      "bottom": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "rx200",
-    "arm_model": "rx200",
-    "arm_name": "ReactorX-200",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 39,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test sort-by-colour --trials 40 --arm rx200 --sim --seed 886188",
-    "skill": "sort-by-colour",
-    "skill_version": "0.1.0",
-    "params": {
-      "left": "red cube",
-      "right": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "rx200",
-    "arm_model": "rx200",
-    "arm_name": "ReactorX-200",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 40,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test draw-shape --shape star --trials 20 --arm rx200 --sim --seed 421338",
-    "skill": "draw-shape",
-    "skill_version": "0.1.0",
-    "params": {
-      "shape": "star",
-      "speed": 0.3
-    },
-    "arm": "rx200",
-    "arm_model": "rx200",
-    "arm_name": "ReactorX-200",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 20,
-    "trials": 20,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test tic-tac-toe --trials 40 --arm rx200 --sim --seed 656759",
-    "skill": "tic-tac-toe",
-    "skill_version": "0.1.0",
-    "params": {
-      "player": "red cube",
-      "opponent": "blue cube",
-      "speed": 0.7
-    },
-    "arm": "rx200",
-    "arm_model": "rx200",
-    "arm_name": "ReactorX-200",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 36,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test stack-cubes --trials 40 --arm panda --sim --seed 846157",
-    "skill": "stack-cubes",
-    "skill_version": "0.1.0",
-    "params": {
-      "top": "red cube",
-      "bottom": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "panda",
-    "arm_model": "panda",
-    "arm_name": "Franka Panda",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 34,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test sort-by-colour --trials 40 --arm panda --sim --seed 260557",
-    "skill": "sort-by-colour",
-    "skill_version": "0.1.0",
-    "params": {
-      "left": "red cube",
-      "right": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "panda",
-    "arm_model": "panda",
-    "arm_name": "Franka Panda",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 40,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test draw-shape --shape star --trials 20 --arm panda --sim --seed 53404",
-    "skill": "draw-shape",
-    "skill_version": "0.1.0",
-    "params": {
-      "shape": "star",
-      "speed": 0.3
-    },
-    "arm": "panda",
-    "arm_model": "panda",
-    "arm_name": "Franka Panda",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 20,
-    "trials": 20,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test tic-tac-toe --trials 40 --arm panda --sim --seed 358950",
-    "skill": "tic-tac-toe",
-    "skill_version": "0.1.0",
-    "params": {
-      "player": "red cube",
-      "opponent": "blue cube",
-      "speed": 0.7
-    },
-    "arm": "panda",
-    "arm_model": "panda",
-    "arm_name": "Franka Panda",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 33,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
     "command": "ropaca test press-button --button 'red button' --trials 40 --arm gen3lite --sim --seed 85615",
     "skill": "press-button",
     "skill_version": "0.1.0",
@@ -567,89 +235,6 @@
     "simulated": true,
     "true_positions": false,
     "worked": 40,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test stack-cubes --trials 40 --arm gen3lite --sim --seed 309629",
-    "skill": "stack-cubes",
-    "skill_version": "0.1.0",
-    "params": {
-      "top": "red cube",
-      "bottom": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "gen3lite",
-    "arm_model": "gen3lite",
-    "arm_name": "Kinova Gen3 lite",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 39,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test sort-by-colour --trials 40 --arm gen3lite --sim --seed 92668",
-    "skill": "sort-by-colour",
-    "skill_version": "0.1.0",
-    "params": {
-      "left": "red cube",
-      "right": "blue cube",
-      "speed": 0.5
-    },
-    "arm": "gen3lite",
-    "arm_model": "gen3lite",
-    "arm_name": "Kinova Gen3 lite",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 40,
-    "trials": 40,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test draw-shape --shape star --trials 20 --arm gen3lite --sim --seed 378204",
-    "skill": "draw-shape",
-    "skill_version": "0.1.0",
-    "params": {
-      "shape": "star",
-      "speed": 0.3
-    },
-    "arm": "gen3lite",
-    "arm_model": "gen3lite",
-    "arm_name": "Kinova Gen3 lite",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 20,
-    "trials": 20,
-    "left_out": 0,
-    "date": "2026-12-28"
-  },
-  {
-    "command": "ropaca test tic-tac-toe --trials 40 --arm gen3lite --sim --seed 79934",
-    "skill": "tic-tac-toe",
-    "skill_version": "0.1.0",
-    "params": {
-      "player": "red cube",
-      "opponent": "blue cube",
-      "speed": 0.7
-    },
-    "arm": "gen3lite",
-    "arm_model": "gen3lite",
-    "arm_name": "Kinova Gen3 lite",
-    "profile_version": "1.0.0",
-    "ropaca": "0.4.5",
-    "simulated": true,
-    "true_positions": false,
-    "worked": 29,
     "trials": 40,
     "left_out": 0,
     "date": "2026-12-28"
@@ -673,5 +258,789 @@
     "trials": 37,
     "left_out": 3,
     "date": "2026-12-28"
+  },
+  {
+    "command": "ropaca test pick-cube --arm xarm7 --object 'red cube' --sim --trials 100 --seed 851620",
+    "skill": "pick-cube",
+    "skill_version": "0.2.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "xarm7",
+    "arm_model": "xarm7",
+    "arm_name": "UFACTORY xArm 7",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test pick-cube --arm vx300s --object 'red cube' --sim --trials 100 --seed 228936",
+    "skill": "pick-cube",
+    "skill_version": "0.2.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "vx300s",
+    "arm_model": "vx300s",
+    "arm_name": "ViperX 300 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test pick-cube --arm arx-l5 --object 'red cube' --sim --trials 100 --seed 543267",
+    "skill": "pick-cube",
+    "skill_version": "0.2.0",
+    "params": {
+      "object": "red cube",
+      "speed": 0.5
+    },
+    "arm": "arx-l5",
+    "arm_model": "arx-l5",
+    "arm_name": "ARX L5",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 100,
+    "trials": 100,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test press-button --button 'red button' --trials 40 --arm xarm7 --sim --seed 55905",
+    "skill": "press-button",
+    "skill_version": "0.1.0",
+    "params": {
+      "button": "red button",
+      "speed": 0.5
+    },
+    "arm": "xarm7",
+    "arm_model": "xarm7",
+    "arm_name": "UFACTORY xArm 7",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test press-button --button 'red button' --trials 40 --arm vx300s --sim --seed 6018",
+    "skill": "press-button",
+    "skill_version": "0.1.0",
+    "params": {
+      "button": "red button",
+      "speed": 0.5
+    },
+    "arm": "vx300s",
+    "arm_model": "vx300s",
+    "arm_name": "ViperX 300 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 37,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test press-button --button 'red button' --trials 40 --arm arx-l5 --sim --seed 539263",
+    "skill": "press-button",
+    "skill_version": "0.1.0",
+    "params": {
+      "button": "red button",
+      "speed": 0.5
+    },
+    "arm": "arx-l5",
+    "arm_model": "arx-l5",
+    "arm_name": "ARX L5",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --arm so101 --sim --trials 40 --seed 503708",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --trials 20 --arm wx250s --sim --seed 209414",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "wx250s",
+    "arm_model": "wx250s",
+    "arm_name": "WidowX 250 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 20,
+    "trials": 20,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --trials 20 --arm rx200 --sim --seed 952739",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "rx200",
+    "arm_model": "rx200",
+    "arm_name": "ReactorX-200",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 20,
+    "trials": 20,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --trials 20 --arm panda --sim --seed 132483",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "panda",
+    "arm_model": "panda",
+    "arm_name": "Franka Panda",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 20,
+    "trials": 20,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --trials 20 --arm gen3lite --sim --seed 540290",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "gen3lite",
+    "arm_model": "gen3lite",
+    "arm_name": "Kinova Gen3 lite",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 20,
+    "trials": 20,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --trials 20 --arm xarm7 --sim --seed 650404",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "xarm7",
+    "arm_model": "xarm7",
+    "arm_name": "UFACTORY xArm 7",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 20,
+    "trials": 20,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --trials 20 --arm vx300s --sim --seed 870299",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "vx300s",
+    "arm_model": "vx300s",
+    "arm_name": "ViperX 300 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 0,
+    "trials": 20,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test draw-shape --shape star --trials 20 --arm arx-l5 --sim --seed 17723",
+    "skill": "draw-shape",
+    "skill_version": "0.1.0",
+    "params": {
+      "shape": "star",
+      "speed": 0.3
+    },
+    "arm": "arx-l5",
+    "arm_model": "arx-l5",
+    "arm_name": "ARX L5",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 20,
+    "trials": 20,
+    "left_out": 0,
+    "date": "2026-12-29"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --trials 40 --arm so101 --sim --seed 926987",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 39,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test stack-cubes --trials 40 --arm so101 --sim --seed 230108",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test sort-by-colour --trials 40 --arm so101 --sim --seed 698237",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "so101",
+    "arm_model": "so101",
+    "arm_name": "SO-101",
+    "profile_version": "1.2.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 38,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --trials 40 --arm wx250s --sim --seed 426666",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "wx250s",
+    "arm_model": "wx250s",
+    "arm_name": "WidowX 250 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test stack-cubes --trials 40 --arm wx250s --sim --seed 210024",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "wx250s",
+    "arm_model": "wx250s",
+    "arm_name": "WidowX 250 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test sort-by-colour --trials 40 --arm wx250s --sim --seed 277719",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "wx250s",
+    "arm_model": "wx250s",
+    "arm_name": "WidowX 250 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --trials 40 --arm rx200 --sim --seed 817116",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "rx200",
+    "arm_model": "rx200",
+    "arm_name": "ReactorX-200",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test stack-cubes --trials 40 --arm rx200 --sim --seed 468198",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "rx200",
+    "arm_model": "rx200",
+    "arm_name": "ReactorX-200",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test sort-by-colour --trials 40 --arm rx200 --sim --seed 420065",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "rx200",
+    "arm_model": "rx200",
+    "arm_name": "ReactorX-200",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --trials 40 --arm panda --sim --seed 948911",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "panda",
+    "arm_model": "panda",
+    "arm_name": "Franka Panda",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 38,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test stack-cubes --trials 40 --arm panda --sim --seed 291209",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "panda",
+    "arm_model": "panda",
+    "arm_name": "Franka Panda",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 37,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test sort-by-colour --trials 40 --arm panda --sim --seed 983316",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "panda",
+    "arm_model": "panda",
+    "arm_name": "Franka Panda",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --trials 40 --arm gen3lite --sim --seed 639489",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "gen3lite",
+    "arm_model": "gen3lite",
+    "arm_name": "Kinova Gen3 lite",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 39,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test stack-cubes --trials 40 --arm gen3lite --sim --seed 500555",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "gen3lite",
+    "arm_model": "gen3lite",
+    "arm_name": "Kinova Gen3 lite",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 39,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test sort-by-colour --trials 40 --arm gen3lite --sim --seed 707970",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "gen3lite",
+    "arm_model": "gen3lite",
+    "arm_name": "Kinova Gen3 lite",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --trials 40 --arm xarm7 --sim --seed 628183",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "xarm7",
+    "arm_model": "xarm7",
+    "arm_name": "UFACTORY xArm 7",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 37,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test stack-cubes --trials 40 --arm xarm7 --sim --seed 629882",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "xarm7",
+    "arm_model": "xarm7",
+    "arm_name": "UFACTORY xArm 7",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test sort-by-colour --trials 40 --arm xarm7 --sim --seed 644351",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "xarm7",
+    "arm_model": "xarm7",
+    "arm_name": "UFACTORY xArm 7",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --trials 40 --arm vx300s --sim --seed 98397",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "vx300s",
+    "arm_model": "vx300s",
+    "arm_name": "ViperX 300 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test stack-cubes --trials 40 --arm vx300s --sim --seed 394111",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "vx300s",
+    "arm_model": "vx300s",
+    "arm_name": "ViperX 300 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test sort-by-colour --trials 40 --arm vx300s --sim --seed 928189",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "vx300s",
+    "arm_model": "vx300s",
+    "arm_name": "ViperX 300 S",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test tic-tac-toe --trials 40 --arm arx-l5 --sim --seed 128122",
+    "skill": "tic-tac-toe",
+    "skill_version": "0.1.0",
+    "params": {
+      "player": "red cube",
+      "opponent": "blue cube",
+      "speed": 0.7
+    },
+    "arm": "arx-l5",
+    "arm_model": "arx-l5",
+    "arm_name": "ARX L5",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 40,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test stack-cubes --trials 40 --arm arx-l5 --sim --seed 657075",
+    "skill": "stack-cubes",
+    "skill_version": "0.1.0",
+    "params": {
+      "top": "red cube",
+      "bottom": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "arx-l5",
+    "arm_model": "arx-l5",
+    "arm_name": "ARX L5",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 38,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
+  },
+  {
+    "command": "ropaca test sort-by-colour --trials 40 --arm arx-l5 --sim --seed 383816",
+    "skill": "sort-by-colour",
+    "skill_version": "0.1.0",
+    "params": {
+      "left": "red cube",
+      "right": "blue cube",
+      "speed": 0.5
+    },
+    "arm": "arx-l5",
+    "arm_model": "arx-l5",
+    "arm_name": "ARX L5",
+    "profile_version": "1.0.0",
+    "ropaca": "0.5.0",
+    "simulated": true,
+    "true_positions": false,
+    "worked": 39,
+    "trials": 40,
+    "left_out": 0,
+    "date": "2026-12-30"
   }
 ]
