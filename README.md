@@ -48,8 +48,6 @@ Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 | `vx300s` | ViperX 300 S | 6 | Two fingers slide |
 | `arx-l5` | ARX L5 | 6 | Two fingers slide |
 
-**This page is a little ahead of the released version, 0.5.1.** [The changelog](CHANGELOG.md) says what isn't released yet.
-
 These robot skills are built in. `ropaca run NAME --help` shows their options.
 
 | Robot skill | What the arm does |

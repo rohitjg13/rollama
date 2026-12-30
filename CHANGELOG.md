@@ -2,7 +2,7 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.6.0, 30 December 2026
 
 One neural network for any arm that fits, tested on eight so far. **Everything is still untested on hardware**, and all numbers are from simulations.
 
