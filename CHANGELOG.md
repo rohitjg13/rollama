@@ -23,6 +23,11 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   SO-101 is as fast as before. An arm with hobby servos can't say where it is, so nothing changes there, and ropaca says so. **Untested on hardware.**
 - ropaca tells two things of the same colour apart if one stands behind the other and they touch in the picture. Before, it found neither, and
   most lost games of `tic-tac-toe` were lost because of that. If too much of one is hidden, it still finds neither.
+- Where other things stand close, the hand opens only a little to pick something up and to let go of it. Before, it always opened all the way, and
+  its fingers pushed the neighbours out of their place. That helps every robot skill that looks for what stands around.
+- An arm with seven joints no longer lets its hand come down on the way from one place to another, where it could hit what stands on the table.
+- `tic-tac-toe` looks at the winner's row in the end, and straightens it if it is crooked. With these three changes, the player won
+  119 of 120 simulated games on four arms, in scenes that nobody had seen before. Without them, it won 112 of the same games.
 - In simulation, an arm whose model gives its parts a material can hold a pen. Before, `draw-shape` never started on such an arm.
 
 ## 0.5.0, 29 December 2026

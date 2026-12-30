@@ -13,8 +13,10 @@ type Move = tuple[Place, Place]  # from where to where
 BOARD = [(x, y) for x in (0.17, 0.23, 0.29) for y in (0.06, 0.0, -0.06)]  # metres
 ROWS = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
 WINNING = [{BOARD[square] for square in row} for row in ROWS]
-# Metres from the middle of a square: good enough for a row, and surely the cube that was meant.
+# Metres from the middle of a square: good enough for a move, and surely the cube that was meant.
 EXACT, NEAR = 0.009, 0.03
+# How far the winner's middle cube may be from halfway between the other two.
+IN_LINE = 0.006
 
 
 def won(cubes: set[Place]) -> bool:
@@ -47,13 +49,15 @@ def best(mine: set[Place], other: set[Place]) -> list[Move]:
     return sorted(moves(mine, other), key=good, reverse=True)
 
 
-def carry(ctx: Context, thing: str, other: str, start: Place, to: Place, speed: float) -> bool:
+def carry(
+    ctx: Context, thing: str, other: str, start: Place, to: Place, speed: float, exact: float
+) -> bool:
     """Whether it is there in the end, as far as the camera can tell."""
     put = False
     for _ in range(3):
         ctx.vision.find_all(other)  # the hand only keeps clear of what this has looked for
         cubes = ctx.vision.find_all(thing)
-        if any(math.dist(cube.position[:2], to) < EXACT for cube in cubes):
+        if any(math.dist(cube.position[:2], to) < exact for cube in cubes):
             return True
 
         def away(cube: Target) -> float:
@@ -77,6 +81,21 @@ def carry(ctx: Context, thing: str, other: str, start: Place, to: Place, speed: 
     return put
 
 
+def straighten(ctx: Context, thing: str, other: str, row: set[Place], speed: float) -> None:
+    """The camera sees everything off by the same few millimetres. So it can't tell exactly where a
+    cube is, but it can tell whether three of them are in line."""
+    cubes = [cube.position[:2] for cube in ctx.vision.find_all(thing)]
+    if len(cubes) != 3:
+        return
+
+    def at(square: Place) -> Place:
+        return min(cubes, key=lambda cube: math.dist(cube, square))
+
+    first, middle, last = map(at, sorted(row))
+    halfway = ((first[0] + last[0]) / 2, (first[1] + last[1]) / 2)
+    carry(ctx, thing, other, middle, halfway, speed, IN_LINE)
+
+
 @skill
 def tic_tac_toe(ctx: Context, player: str, opponent: str, speed: float) -> Result:
     if player == opponent:
@@ -97,7 +116,7 @@ def tic_tac_toe(ctx: Context, player: str, opponent: str, speed: float) -> Resul
         # If the arm can't get at a cube, or another one hides it, there may be a way without it.
         beside = sorted(mine - set(BOARD))
         for start, to in ((start, to) for first, to in ideas[:4] for start in (beside or [first])):
-            if carry(ctx, thing, other, start, to, speed):
+            if carry(ctx, thing, other, start, to, speed, EXACT):
                 break
         else:
             return ctx.fail("grasp_missed", f"I can't move any {thing} to where it should go.")
@@ -105,5 +124,6 @@ def tic_tac_toe(ctx: Context, player: str, opponent: str, speed: float) -> Resul
         cubes[thing] = mine - {start} | {to}
         if won(cubes[thing]):
             ctx.log(f"The {thing}s have won.")
+            straighten(ctx, thing, other, cubes[thing], speed)
             break
     return ctx.check_success()

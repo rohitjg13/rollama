@@ -89,6 +89,28 @@ def test_stack(table: Table) -> None:
     assert math.dist(place(bench, "blue cube"), (x, y, z)) < 0.003
 
 
+def test_in_a_crowd_the_hand_opens_only_a_little() -> None:
+    """Wide open, a Gen3 lite's fingers hit a cube that is 6 cm away, on both sides of the hand."""
+    robot = library.arm("gen3lite")
+    colours: tuple[Colour, ...] = ("blue", "green", "orange", "purple")
+    ways = [math.radians(45 * number) for number in range(4)]
+    others = [
+        thing("cube", colour, 0.23 + 0.06 * math.cos(way), 0.06 * math.sin(way))
+        for colour, way in zip(colours, ways, strict=True)
+    ]
+    planner = planner_for(robot, library.skill("pick-cube")[1])
+    bench = Bench(robot, [thing("cube", "red", 0.2, 0.14), *others], planner)
+    for to in ((0.23, 0), (0.2, -0.14)):  # in among them, and out again
+        for each in others:
+            find(bench, each.name)
+        bench.pick("red cube")
+        bench.ask(protocol.PutDown(x=to[0], y=to[1], speed=1))
+        assert math.dist(place(bench, "red cube")[:2], to) < 0.006
+        for each in others:
+            assert math.dist(place(bench, each.name), each.position) < 0.001
+    bench.safety.disconnect()
+
+
 def test_it_notices_that_it_has_dropped_it(table: Table) -> None:
     bench = table(thing("cube", "red", 0.22, 0.06))
     bench.pick("red cube")
@@ -204,6 +226,29 @@ def test_it_can_always_go_back_up_where_it_came_down() -> None:
     bench.ask(protocol.Move(pose=Pose(position=(x, y, z + 0.06)), straight=True, speed=0.5))
     now = bench.ask(protocol.WhereIsTool()).position
     assert math.dist(now, (x, y, z + 0.06)) < 0.003
+    bench.safety.disconnect()
+
+
+def test_the_hand_does_not_come_down_on_its_way() -> None:
+    """Straight from one of these postures to the other, a Panda swings its elbow, and its hand
+    nearly touches the table."""
+    robot = library.arm("panda")
+    planner = planner_for(robot, library.skill("pick-cube")[1])
+    here = np.array([-1.795, -0.822, 1.663, -2.966, 1.498, 2.322, 2.133])
+    there = np.array([-2.369, -0.043, 2.897, -2.887, 2.897, 3.336, 2.886])
+    bench = Bench(robot, [], planner)
+    bench.session._go([[robot.home, here]], 1)
+    heights: list[float] = []
+    bench.simulation.after_tick = lambda: heights.append(
+        planner.kinematics.tool(bench.simulation.read().joints).position[2]
+    )
+    pose = planner.kinematics.tool(there)
+    bench.session._go(bench.session._ways(there), 1)
+    assert (
+        math.dist(planner.kinematics.tool(bench.controller.sent.joints).position, pose.position)
+        < 0.001
+    )
+    assert min(heights) > 0.05
     bench.safety.disconnect()
 
 

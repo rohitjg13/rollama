@@ -122,18 +122,21 @@ apart by their colour, so two of the same colour that touch each other look like
 neither. That also happens if one hides too much of the other, because the camera looks down at an angle: with nine cubes
 of 24 mm in a square, it missed some in 39 of 40 pictures with 4 cm from one middle to the next, in 12 with 4.5 cm, and in
 none with 5 cm. In simulation, what it sees is typically 3 to 6 mm off, and sometimes a centimetre. So leave 1 or 2 cm of room wherever
-something has to fit.
+something has to fit. But everything in one picture is off by nearly the same, within a millimetre or two. So your robot skill can tell
+much better how things lie to each other, for example whether three of them are in line.
 
 ### What you get back
 
 - A **target**, from `find`: `position` (its middle), `size` (length, width and height), `turn` (of its length, in
   radians, anticlockwise from straight ahead), `colour` and `shape`.
-- A **grasp**, from `top_down`: `pose`, and `width`, which is how wide the thing is between the fingers. You can give a
-  grasp to everything that wants a pose.
+- A **grasp**, from `top_down`: `pose`, `width`, which is how wide the thing is between the fingers, and `opening`, which is
+  how far open the hand may be there. You can give a grasp to everything that wants a pose.
 - A **pose**: `position` and `rotation`. `pose.moved(z=0.05)` is the same one, 5 cm higher.
 
-Where it has a choice, the hand keeps clear of other things, but only of those that your robot skill has looked for. So
-before it picks up or puts down something in a crowd, look for what stands around there, too.
+Where it has a choice, the hand keeps clear of other things. Where it has none, it opens only a little, also after
+`ctx.gripper.open()`. But ropaca only knows of the things that your robot skill has looked for. So before it picks up or
+puts down something in a crowd, look for what stands around there, too. And give the whole grasp to `move_above` and
+`move_to`, because its `pose` alone doesn't say how far the hand may open.
 
 ### When something can't be done
 

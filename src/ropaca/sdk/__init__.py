@@ -49,8 +49,9 @@ class Runtime(Protocol):
     def image(self, shape: tuple[int, int, int]) -> NDArray[np.uint8]: ...
 
 
-def _pose(target: Pose | Grasp) -> Pose:
-    return target.pose if isinstance(target, Grasp) else target
+def _place(target: Pose | Grasp) -> tuple[Pose, float]:
+    """Where to go, and how far open the hand may be there."""
+    return (target.pose, target.opening) if isinstance(target, Grasp) else (target, 1)
 
 
 class Arm:
@@ -65,22 +66,30 @@ class Arm:
     def can_reach(self, target: Pose | Grasp) -> bool:
         """Whether `move_to` would work from here. For a grasp: `move_above`, and then `move_to`."""
         above = protocol.HOVER if isinstance(target, Grasp) else 0
-        return self._ask(protocol.CanReach(pose=_pose(target), above=above))
+        pose, opening = _place(target)
+        return self._ask(protocol.CanReach(pose=pose, above=above, opening=opening))
 
     def move_to(self, target: Pose | Grasp, speed: float = 0.5) -> None:
         """Go there. The arm goes straight to a grasp, so that it doesn't knock the object over."""
-        straight = isinstance(target, Grasp)
-        self._ask(protocol.Move(pose=_pose(target), speed=speed, straight=straight))
+        self._move(target, speed, straight=isinstance(target, Grasp))
 
     def move_line(self, target: Pose | Grasp, speed: float = 0.5) -> None:
         """Go there in a straight line."""
-        self._ask(protocol.Move(pose=_pose(target), speed=speed, straight=True))
+        self._move(target, speed, straight=True)
 
     def move_above(
         self, target: Pose | Grasp, speed: float = 0.5, height: float = protocol.HOVER
     ) -> None:
         """Go to a point above it. The gripper may tilt here if that helps the arm reach."""
-        self._ask(protocol.Move(pose=_pose(target), above=height, speed=speed))
+        self._move(target, speed, above=height)
+
+    def _move(
+        self, target: Pose | Grasp, speed: float, above: float = 0, straight: bool = False
+    ) -> None:
+        pose, opening = _place(target)
+        self._ask(
+            protocol.Move(pose=pose, above=above, opening=opening, speed=speed, straight=straight)
+        )
 
     def lift(self, height: float, speed: float = 0.5) -> None:
         """Go straight up. The gripper may tilt on the way if the arm can't avoid it."""

@@ -425,3 +425,35 @@ We had written down beforehand that 9 of 10 would count as success, and the Vipe
 beside it now, where 3 are allowed. With `--speed 0.1` it isn't better, 0 of 3. Its elbow has a lot of friction in the model. It sticks while the
 shoulder is corrected already, and until it follows, the pen is further away than before. The weight from the arm's model changed little about that.
 With `--speed 1`, no arm slows down like this, because the movement then uses all of its acceleration and leaves nothing for braking.
+
+**Beside other things, the hand opens only a little.** After the camera had learned to tell cubes of one colour apart, the arms still lost 10
+of 100 simulated games of tic-tac-toe on the Gen3 lite, the SO-101 and the Panda. The winner's row was crooked. We played the same games again and wrote down
+everything that touched a cube. 80 times, in 32 of the games, the arm moved a cube that it wasn't carrying:
+
+| How often | When |
+|---|---|
+| 38 | The hand opened to let go, and a finger pushed the cube beside it |
+| 28 | The open hand came down around one cube, and a finger landed on another or pulled it along while it closed |
+| 10 | The hand went up or on, and a finger still touched or held that other cube |
+| 4 | The Panda's hand came too low on its way over the board |
+
+It was never the arm, and the cubes themselves were put down well: of 663, none lay crooked. 7 of the 10 games were lost because of the fingers. The
+squares are 6 cm apart, and wide open, the hand of a Gen3 lite or a Panda is 13 cm wide. ropaca only chose how to turn it, and always opened it all the
+way. On a full board, no turn is free. Now it first looks for a turn in which the open hand has room, as before. If there is none, it opens by 12 mm
+more than the thing is wide to let go of it, and comes down with 12 mm of room on each side to pick it up. It doesn't always do that, because the camera can be
+off by a centimetre, and then a finger would land on the thing itself. In 120 new games on four arms, the hand moved such a cube 54 times
+with the old code, and 9 times with the new one, all in 2 games of the Panda. The player won 112 of them before and 119 after.
+
+**An arm that swings its elbow may take the way by its home pose.** That was the 4 times with the Panda. With seven joints it can hold its hand in the same place in many
+ways. When it changes from one to another, the hand can come down in between, once to a centimetre above the table. If it would come more than 2 cm lower than at both ends
+of the way, the arm now goes home first. That was so for 3 of 415 ways of the Panda, and for none of the 1331 of the two others. In one game it had swept
+two cubes away, and `tic-tac-toe` gave up with "I can't move any red cube".
+
+**The camera is off by the same for everything in a picture.** The 3 other games were lost without a knock. In simulation, ropaca doesn't know exactly
+where the camera stands. So everything seems to be beside its real place: by 3.7 mm in half of the 100 games, and by 13 mm in the worst one. But that is
+the same for all six cubes, within 1 mm in 95% of all looks and 2 mm in the worst one. Closing fingers push a cube into their middle, which makes up for a
+part of it, and how much depends on how the hand is turned. So three cubes that were brought to three squares needn't be in line. The camera sees
+that, although it can't tell where they are. `tic-tac-toe` now looks at the row in the end, and if it is crooked, puts the middle cube between the two others.
+That isn't enough if the camera is very far off: it was 14 mm in the one new game that was still lost. We also tried to aim as far to the other side as the last
+try was off. It lost a game that was won without it, because the hand had turned in between. ropaca could learn how far the camera is off, each time that
+it has put something down. That would help all robot skills, and nobody has built it yet.

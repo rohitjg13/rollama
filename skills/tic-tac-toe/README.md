@@ -20,6 +20,8 @@ point down at the table between 17 and 30 cm from the arm's base. The board need
 the middle is 23 cm in front of the arm's base. The cubes are 2 to 2.5 cm wide and lie beside it, 12 to 16 cm to each side, at least
 3.5 cm apart.
 
+In the end, the robot skill looks at the winner's row once more. If the cube in the middle isn't in line, it puts it right.
+
 **It worked if** the player's three cubes lie in a straight line in the end, at most 12 cm from one to the next, and the arm has let
 go. ropaca checks that itself.
 
@@ -53,7 +55,10 @@ Since then, ropaca can tell such cubes apart. In 140 more new scenes, once with 
 player won 116 times before and 130 times after: 32 and 38 of 40 on the SO-101, 36 and 40 of 40 on the WidowX, 32 and 33 of 40 on the Gen3 lite,
 and 16 and 19 of 20 on the Panda. In all 10 games that were still lost, the three cubes weren't in a straight line in the end.
 
-In 8 of the 45 games that the two largest arms, the Panda and the Gen3 lite, won, a cube lay more than 15 mm from the middle of
-its square in the end, or somewhere else.
+We played these again to see why. In 7 of the 10, the open hand had pushed a cube out of its place while it worked beside it. In the 3 others,
+the arm had put the cubes down a little beside their squares, because the camera is never quite exact. Now the hand opens only a little on a full
+board, and the robot skill looks at the winner's row in the end and straightens it. In 120 new scenes, once with the old code and once with the
+new one, the player won 112 times before and 119 times after: 36 and 40 of 40 on the Gen3 lite, 38 and 40 of 40 on the SO-101, 18 and 19
+of 20 on the Panda, and 20 of 20 both times on the WidowX. In the game that was still lost, on the Panda, the camera was 14 mm off.
 
 **Untested on hardware.** Nobody has tried it on a real arm.

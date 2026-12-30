@@ -35,6 +35,10 @@ GENTLE = 10
 # Radians. How far any joint turns between two looks at whether something is in the way.
 LOOK = 0.03
 
+# Metres. How much lower than at both ends the hand may come on its way. It starts and ends high
+# enough to pass over what stands on the table, but not by much.
+DIP = 0.02
+
 # How many postures to try for a detour, and how far they may be from both ends, in radians.
 DETOURS, ASIDE = 200, 0.5
 
@@ -53,7 +57,8 @@ ALL_AROUND = tuple(math.radians(turn) for turn in (0, 90, 180, 270, 45, 135, 225
 
 # What the hand puts down falls the last bit, or it would press on the table with any small mistake.
 DROP = 0.002
-# How much further the fingers open to let go of something, where there is no room to open them.
+# How much further the fingers open to let go of something, where there is no room to open them all
+# the way.
 LETTING_GO = 0.012
 
 # Two fingers push better than one, because the thing can't turn away. So the gripper is open by
@@ -77,6 +82,7 @@ class Held(NamedTuple):
 
     target: Target
     tool: Pose
+    opening: float  # how far open the gripper is with this in it
 
 
 class Planner:
@@ -135,6 +141,12 @@ class Planner:
         """Straight to a posture, or with a detour if something is in the way."""
         return [[start, there], [start, self.robot.home, there]]
 
+    def dips(self, way: Sequence[Array]) -> bool:
+        """Whether the hand comes down in between, as it can if the arm swings its elbow. Then it
+        would hit what stands there."""
+        heights = [self.kinematics.tool(joints).position[2] for joints in _along(way)]
+        return min(heights) < min(heights[0], heights[-1]) - DIP
+
     def detours(self, start: Array, there: Array, gripper: float) -> Iterator[list[Array]]:
         """Ways around whatever is in the way, through postures picked at random near both ends."""
         chance = np.random.default_rng(0)  # so that the same run takes the same way again
@@ -150,12 +162,7 @@ class Planner:
     def _is_free(self, ways: Iterable[Sequence[Array]], gripper: float) -> bool:
         """Whether the arm hits nothing on one of these ways."""
         clear = self._clear(gripper)
-
-        def free(before: Array, after: Array) -> bool:
-            count = math.ceil(np.abs(after - before).max() / LOOK) + 1
-            return all(clear(joints) for joints in np.linspace(before, after, count))
-
-        return any(all(free(*pair) for pair in itertools.pairwise(way)) for way in ways)
+        return any(all(clear(joints) for joints in _along(way)) for way in ways)
 
     def line(
         self,
@@ -248,8 +255,8 @@ class Planner:
     ) -> Grasp:
         """Where this arm's gripper goes to pick something up from the table, coming from above.
 
-        If there is a choice, the fingers stay away from `others`. If the arm can't get there, the
-        answer is still where it would have to go.
+        If there is a choice, the fingers stay away from `others`, and the hand is less open if it
+        has to. If the arm can't get there, the answer is still where it would have to go.
         """
         if target.shape == "button":
             raise Refused("grasp_missed", "A button can't be picked up. It is there to be pressed.")
@@ -274,8 +281,9 @@ class Planner:
         beside = width / 2 + min((opening - width) / 2, GAP) if self._pivots else 0
 
         poses = [_pointing_down(x, y, tip, turn, beside) for turn in _turns(target)]
-        best, _ = self._easiest(poses, above, start, 1, others=others)
-        return Grasp(pose=best or poses[0], width=width)
+        ways = [(1, 0), (min(1, (width + 2 * GAP) / opening), 0)]
+        best, _, (wide, _) = self._easiest(poses, above, start, ways, others)
+        return Grasp(pose=best or poses[0], width=width, opening=wide)
 
     def put_down(
         self,
@@ -291,7 +299,7 @@ class Planner:
         `place` is where the middle of the thing's lower side goes, and `turn` the direction of its
         length. Without that, any will do.
         """
-        target, tool = held
+        target, tool, around_it = held
         assert tool.rotation is not None  # noqa: S101 - where the tool is always has one
         _, across, _ = frames.matrix(tool.rotation).T
         closing = math.atan2(across[1], across[0])
@@ -310,12 +318,11 @@ class Planner:
         else:
             turns = [turn - target.turn + closing + same for same in _same_again(target)]
         poses = [_pointing_down(x, y, height, each, beside, ahead) for each in turns]
-        for opening in (1.0, min(1, gripper + LETTING_GO / self.robot.profile.gripper.max_opening)):
-            best, way = self._easiest(poses, HOVER, start, gripper, opening, others)
-            if best:
-                return way, opening
-        # All of them were refused, so this is as well, and says why.
-        return self.way_down(poses[0], HOVER, start, gripper, opening), opening
+        little = min(1, around_it + LETTING_GO / self.robot.profile.gripper.max_opening)
+        ways = [(gripper, 1), (gripper, little)]
+        best, way, (_, opening) = self._easiest(poses, HOVER, start, ways, others)
+        # If all of them were refused, this is as well, and says why.
+        return way if best else self.way_down(poses[0], HOVER, start, gripper, opening), opening
 
     def push(
         self, target: Target, to: tuple[float, float], start: Array
@@ -372,7 +379,7 @@ class Planner:
         x, y, z = target.position
         height = z + target.size[2] / 2 - depth + self.robot.fingertips
         poses = [_pointing_down(x, y, height, turn) for turn in ALL_AROUND]
-        best, way = self._easiest(poses, HOVER, start, 0)
+        best, way, _ = self._easiest(poses, HOVER, start, [(0, 0)])
         return way if best else self.way_down(poses[0], HOVER, start, 0)
 
     def draw(
@@ -425,25 +432,31 @@ class Planner:
         poses: Sequence[Pose],
         above: float,
         start: Array,
-        gripper: float,
-        then: float = 0,
+        openings: Sequence[tuple[float, float]],
         others: Iterable[Target] = (),
-    ) -> tuple[Pose | None, list[Array]]:
-        """The pose for which the arm has to move least, and the way down to it. None if there is no
-        way down to any. Those where a finger would come down on `others` are the last choice."""
-        best: tuple[tuple[bool, float], Pose | None, list[Array]] = ((True, math.inf), None, [])
-        for pose in poses:
-            try:
-                way = self.way_down(pose, above, start, gripper, then)
-            except Refused:
-                continue
-            crowded = any(self._crowds(pose, max(gripper, then), other) for other in others)
-            best = min(
-                best,
-                ((crowded, float(np.abs(way[0] - start).max())), pose, way),
-                key=lambda option: option[0],
-            )
-        return best[1:]
+    ) -> tuple[Pose | None, list[Array], tuple[float, float]]:
+        """The pose for which the arm has to move least, the way down to it, and how far the gripper
+        is open on that way and then. None if there is no way down to any.
+
+        `openings` begins with the best. The next one is only for where a finger would come down on
+        `others`, or where there is no way down.
+        """
+        found: tuple[Pose | None, list[Array], tuple[float, float]] = None, [], openings[-1]
+        for gripper, then in openings:
+            free: list[tuple[tuple[bool, float], Pose, list[Array]]] = []
+            for pose in poses:
+                try:
+                    way = self.way_down(pose, above, start, gripper, then)
+                except Refused:
+                    continue
+                crowded = any(self._crowds(pose, max(gripper, then), other) for other in others)
+                free.append(((crowded, float(np.abs(way[0] - start).max())), pose, way))
+            if free:
+                (crowded, _), pose, way = min(free, key=lambda option: option[0])
+                found = pose, way, (gripper, then)
+                if not crowded:
+                    break
+        return found
 
     def _crowds(self, pose: Pose, opening: float, other: Target) -> bool:
         """Whether the fingers come close to this thing when they are that far open."""
@@ -458,6 +471,13 @@ class Planner:
 
     def _clear(self, gripper: float) -> Callable[[Array], bool]:
         return lambda joints: self.obstacle(joints, gripper) is None
+
+
+def _along(way: Sequence[Array]) -> Iterator[Array]:
+    """Postures on this way that are close enough to each other to miss nothing."""
+    for before, after in itertools.pairwise(way):
+        count = math.ceil(np.abs(after - before).max() / LOOK) + 1
+        yield from np.linspace(before, after, count)
 
 
 def _turning(way: list[Array]) -> float:

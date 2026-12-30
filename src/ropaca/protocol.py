@@ -34,6 +34,7 @@ Size = tuple[Side, Side, Side]  # length, width, height
 
 Above = Annotated[float, Field(ge=0, le=1)]
 Speed = Annotated[float, Field(ge=0.001, le=1)]
+Opening = Annotated[float, Field(ge=0, le=1)]
 ParamValue = str | float | int | bool
 
 
@@ -88,6 +89,7 @@ class Grasp(Message):
 
     pose: Pose
     width: float  # how wide the thing is between the fingers
+    opening: Opening = 1  # how far open the hand may be there, because of what stands around it
 
 
 class RobotFacts(Message):
@@ -172,14 +174,17 @@ class CanReach(Request[bool]):
     ask: Literal["arm.can_reach"] = "arm.can_reach"
     pose: Pose
     above: Above = 0
+    opening: Opening = 1
 
 
 class Move(Request[None]):
-    """Go to a pose, or to a point `above` it. The answer comes when the arm has arrived."""
+    """Go to a pose, or to a point `above` it, with the hand at most this far open. The answer comes
+    when the arm has arrived."""
 
     ask: Literal["arm.move"] = "arm.move"
     pose: Pose
     above: Above = 0
+    opening: Opening = 1
     speed: Speed
     straight: bool = False
 
@@ -234,7 +239,7 @@ class WhereIsTool(Request[Pose]):
 
 class SetGripper(Request[None]):
     ask: Literal["gripper.set"] = "gripper.set"
-    opening: Annotated[float, Field(ge=0, le=1)]
+    opening: Opening
 
 
 class IsHolding(Request[bool | None]):

@@ -81,10 +81,11 @@ class Bench:
 
     def pick(self, what: str) -> None:
         (target,) = self.ask(protocol.Find(description=what))
-        pose = self.ask(protocol.PlanGrasp(target=target)).pose
+        grasp = self.ask(protocol.PlanGrasp(target=target))
+        pose, opening = grasp.pose, grasp.opening
         self.ask(protocol.SetGripper(opening=1))
-        self.ask(protocol.Move(pose=pose, above=protocol.HOVER, speed=1))
-        self.ask(protocol.Move(pose=pose, speed=0.5, straight=True))
+        self.ask(protocol.Move(pose=pose, above=protocol.HOVER, opening=opening, speed=1))
+        self.ask(protocol.Move(pose=pose, opening=opening, speed=0.5, straight=True))
         self.ask(protocol.SetGripper(opening=0))
         self.ask(protocol.Move(pose=pose.moved(z=0.06), speed=1, straight=True))
 

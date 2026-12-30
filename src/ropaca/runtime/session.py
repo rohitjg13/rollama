@@ -126,7 +126,7 @@ class Session:
                 others = self._others(request.target.position)
                 return self._planner.grasp(request.target, protocol.HOVER, self._joints, others)
             case protocol.CanReach():
-                return self._can_reach(request.pose, request.above)
+                return self._can_reach(request)
             case protocol.Move():
                 return self._move(request)
             case protocol.PutDown():
@@ -249,24 +249,27 @@ class Session:
 
     # --- Moving ---
 
-    def _can_reach(self, pose: Pose, above: float) -> bool:
-        gripper, start = self._controller.sent.gripper, self._joints
+    def _can_reach(self, wanted: protocol.CanReach) -> bool:
+        gripper, start = min(self._controller.sent.gripper, wanted.opening), self._joints
         try:
-            if above:
-                there = self._planner.way_down(pose, above, start, gripper)[0]
+            if wanted.above:
+                there = self._planner.way_down(wanted.pose, wanted.above, start, gripper)[0]
             else:
-                there = self._planner.reach(pose, start, gripper)
+                there = self._planner.reach(wanted.pose, start, gripper)
             self._motion(self._ways(there), 1)
         except Refused:
             return False
         return True
 
     def _ways(self, there: Array) -> Iterator[list[Array]]:
-        """The simple ones first. Only if something is in the way there, the arm tries detours."""
-        yield from self._planner.ways(self._joints, there)
+        """The simple ones first, beginning with one on which the hand stays up. Only if something
+        is in the way there, the arm tries detours."""
+        yield from sorted(self._planner.ways(self._joints, there), key=self._planner.dips)
         yield from self._planner.detours(self._joints, there, self._controller.sent.gripper)
 
     def _move(self, move: protocol.Move) -> None:
+        if move.opening < self._controller.sent.gripper:
+            self._grip(move.opening)
         gripper, start = self._controller.sent.gripper, self._joints
         if move.above:
             way = self._planner.way_down(move.pose, move.above, start, gripper)
@@ -416,8 +419,11 @@ class Session:
             tool = self._planner.kinematics.tool(now.joints)
             away = {math.dist(each.position, tool.position): each for each in self._asked}
             if away and min(away) < IN_HAND:
-                self._held = Held(away[min(away)], tool)
-                self._forget(self._held.target)
+                target = away[min(away)]
+                # An arm that can't feel where its fingers are says that they are closed.
+                wide = target.size[1] / self._robot.profile.gripper.max_opening
+                self._held = Held(target, tool, max(wide, self._controller.state.gripper))
+                self._forget(target)
 
     def _forget(self, target: Target) -> None:
         """It isn't there any more."""

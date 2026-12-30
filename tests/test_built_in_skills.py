@@ -40,7 +40,7 @@ NEARLY = [
     ("draw-shape", ("MIDDLE = 230", "MIDDLE = 234"), "mm away from where the star should be"),
     ("draw-shape", ("in SHAPES[shape]]", "in SHAPES[shape][:-1]]"), "part of the star is missing"),
     ("press-button", ("    ctx.arm.home()", "    ctx.arm.press(found[0])"), "then the green"),
-    ("tic-tac-toe", ("in ROWS]", "in [(0, 1, 4), (4, 5, 7)]]"), "aren't in a straight line"),
+    ("tic-tac-toe", ("+ last[1]) / 2)", "+ last[1]) / 2 + 0.02)"), "aren't in a straight line"),
 ]
 
 
@@ -95,6 +95,21 @@ def test_dancing_keeps_to_the_beat() -> None:
     beats = (begins[1:-1] - begins[1]) / (60 / 90)  # without the way there, and the way home
     assert len(beats) >= 9
     assert np.abs(beats - beats.round()).max() < 0.1
+
+
+def test_a_crooked_row_gets_straight(tmp_path: Path) -> None:
+    """The arm puts each cube that goes to the middle of the board 15 mm beside it, and the robot
+    skill only cares in the end."""
+    crooked = (
+        ("ctx.arm.put_down(to,", "ctx.arm.put_down((to[0], to[1] + 0.015 * (to == BOARD[4])),"),
+        ("EXACT, NEAR = 0.009,", "EXACT, NEAR = 0.016,"),
+    )
+    path = changed_skill(tmp_path, "tic-tac-toe", *crooked, file="skill.py")
+    assert judged(path, "tic-tac-toe") == (True, "")
+    never = changed_skill(
+        tmp_path, "tic-tac-toe", ("speed, IN_LINE)", "speed, 1)"), file="skill.py"
+    )
+    assert judged(never, "tic-tac-toe")[1] == "They aren't in a straight line."
 
 
 def test_the_player_never_loses_a_game() -> None:
