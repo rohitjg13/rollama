@@ -222,6 +222,7 @@ def test_nothing_is_downloaded_without_a_yes(
     monkeypatch.setattr(
         learned, "installed", lambda training=False: there >= {"base", *["more"][:training]}
     )
+    monkeypatch.setattr(learned, "too_new", lambda: False)  # it is, on Linux with Python 3.14
     monkeypatch.setattr(learned, "install", lambda: there.add("base"))
     monkeypatch.setattr(learned, "install_training", lambda: there.add("more"))
     done = record("--sim")
