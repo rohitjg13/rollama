@@ -13,7 +13,8 @@ from ropaca.adapter import Adapter, NotForThisArm
 from ropaca.kinematics import Motion, plan
 from ropaca.objects import Thing
 from ropaca.protocol import ParamValue, Pose, Refused, Result, Target
-from ropaca.runtime.controller import Controller
+from ropaca.runtime.controller import Controller, Pace, as_asked
+from ropaca.runtime.exact import Exact
 from ropaca.runtime.planner import Held, Planner
 from ropaca.runtime.story import tell
 from ropaca.runtime.worker import WorkerFailed
@@ -295,7 +296,7 @@ class Session:
             back = [joints for joints, top in zip(way, tops, strict=True) if top[2] < z][::-1]
             return [*back, *self._planner.line(back[-1], pose, gripper)[1:]]
 
-    def _go(self, ways: Iterable[Sequence[Array]], speed: float) -> None:
+    def _go(self, ways: Iterable[Sequence[Array]], speed: float, pace: Pace = as_asked) -> None:
         motion = self._motion(ways, speed)
         if motion.duration > self._controller.left:
             raise Refused(
@@ -303,7 +304,7 @@ class Session:
                 f"That movement would take {motion.duration:.1f} seconds, and the run may only "
                 f"last {self._controller.left:.1f} more.",
             )
-        self._controller.follow(motion)
+        self._controller.follow(motion, pace)
 
     def _motion(self, ways: Iterable[Sequence[Array]], speed: float) -> Motion:
         """The first of these ways on which the arm hits nothing."""
@@ -378,12 +379,18 @@ class Session:
 
     def _draw(self, wanted: protocol.Draw) -> None:
         gripper = self._controller.sent.gripper
-        down, strokes = self._planner.draw(wanted.points, wanted.pen, self._joints, gripper)
+        down, strokes, tip = self._planner.draw(wanted.points, wanted.pen, self._joints, gripper)
         self._go(self._ways(down[0]), wanted.speed)
-        self._go([down], wanted.speed)
-        for stroke in strokes:
-            self._go([stroke], wanted.speed)
-        self._go([self._up_from(self._joints)], wanted.speed)
+        exact = Exact(tip, wanted.speed * self._speed)
+        for part in (down, *strokes):  # also on its way down, or the pen lands beside the line
+            self._go([part], wanted.speed, exact.along(part))
+        up = self._up_from(self._joints)
+        self._go([up], wanted.speed, exact.along(up))
+        if self._controller.state.estimated:
+            self._say("This arm can't say where it is, so nobody knows how exact the line is.")
+        elif exact.gave_up:
+            most = f"{exact.most * 1000:.0f} mm"
+            self._say(f"This arm couldn't stay on the line. The pen was up to {most} beside it.")
 
     def _up_from(self, joints: Array) -> list[Array]:
         x, y, z = self._planner.kinematics.tool(joints).position

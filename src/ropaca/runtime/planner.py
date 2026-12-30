@@ -377,8 +377,9 @@ class Planner:
 
     def draw(
         self, points: Sequence[tuple[float, float]], pen: float, start: Array, gripper: float
-    ) -> tuple[list[Array], list[list[Array]]]:
-        """The way down to the first point, and the strokes from there through all the others.
+    ) -> tuple[list[Array], list[list[Array]], Kinematics]:
+        """The way down to the first point, the strokes from there through all the others, and the
+        arm with the tip of the pen as its tool.
 
         The arm stops where one stroke ends and the next begins, which is at every sharp corner.
         """
@@ -399,7 +400,7 @@ class Planner:
 
             try:
                 down = steering.way_down(first, HOVER, start, gripper, gripper, line)
-                return down, line(down[-1])
+                return down, line(down[-1]), tip
             except Refused as error:
                 why = why or error
         assert why  # noqa: S101

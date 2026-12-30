@@ -392,4 +392,36 @@ their simulated motors take the weight off. These two follow up to 0.04 and 0.08
   off, which is worse than without. We let ropaca learn the delay in three ways, and none was exact enough, although a simulated arm says
   perfectly where it is. A real one says it late and roughly.
 
-What helps is to draw slowly. All of this is untested on hardware.
+What helps is to draw slowly, and the next paragraph is about that. All of this is untested on hardware.
+
+**An arm draws as slowly as it has to.** A robot skill that calls `draw` wants a line. How fast an arm can go and still stay on it, only ropaca can
+find out, and it does so while the arm moves. In every tick, it looks where the arm says that it is. If the tip of the pen is more than 1 mm beside its
+line, the arm goes slower, and stands still in the end. Once it is back, it speeds up again, up to the speed that was asked for. No number
+for any arm is written down anywhere.
+
+- **Beside the line counts, and not behind.** The WidowX is up to 14 mm behind while it draws, but nearly all of that is along the line and does no
+  harm. A reading that comes late does none either, because the arm was on the line then too.
+- **An arm that hangs down is corrected where it stands.** To go slowly doesn't help there. But as soon as the arm stands still, the safety layer
+  corrects that, as it always did. So its rules didn't change, and ropaca doesn't need the weight from the arm's model.
+- **It doesn't wait forever.** After 3 seconds it goes on, allows that much more, and says in the end that this arm couldn't stay on the line.
+- **Rough readings are averaged** over a tenth of a second. If they came 0.1 seconds late and were 0.1 degrees rough, the simulated SO-101 took
+  as long with this rule as without it. The WidowX still drew the star in 10 of 10 scenes.
+- **Hobby servos don't say where they are.** So ropaca slows nothing down for them, and says that nobody knows how exact the line is.
+
+In 10 new scenes each, at the normal speed, with the seconds for one run:
+
+| Arm | Star, before | Star | Circle, before | Circle | Triangle, before | Triangle |
+|---|---|---|---|---|---|---|
+| SO-101 | 10 of 10, 21 s | 10 of 10, 21 s | 10 of 10, 20 s | 10 of 10, 20 s | 10 of 10, 15 s | 10 of 10, 15 s |
+| ReactorX-200 | 10 of 10, 14 s | 10 of 10, 16 s | 10 of 10, 18 s | 10 of 10, 18 s | 10 of 10, 11 s | 10 of 10, 12 s |
+| WidowX 250 S | 0 of 10, 14 s | 10 of 10, 22 s | 0 of 10, 14 s | 10 of 10, 19 s | 10 of 10, 12 s | 10 of 10, 17 s |
+| ARX L5 | 0 of 10, 23 s | 10 of 10, 37 s | 0 of 10, 18 s | 10 of 10, 31 s | 10 of 10, 18 s | 10 of 10, 28 s |
+| ViperX 300 S | 0 of 10, 17 s | **0 of 10**, 34 s | 0 of 10, 15 s | **0 of 10**, 37 s | 0 of 10, 14 s | 10 of 10, 27 s |
+
+The table is always empty, so these scenes hardly differ, and 10 of 10 only says that the arm can do it. To repeat it:
+`ropaca test draw-shape --shape star --arm wx250s --sim --trials 10 --seed 710000`, with 710100 for the circle and 710200 for the triangle.
+
+We had written down beforehand that 9 of 10 would count as success, and the ViperX missed it. Its pen used to be up to 9 mm beside the star, and is 3.1 mm
+beside it now, where 3 are allowed. With `--speed 0.1` it isn't better, 0 of 3. Its elbow has a lot of friction in the model. It sticks while the
+shoulder is corrected already, and until it follows, the pen is further away than before. The weight from the arm's model changed little about that.
+With `--speed 1`, no arm slows down like this, because the movement then uses all of its acceleration and leaves nothing for braking.

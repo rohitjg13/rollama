@@ -159,7 +159,8 @@ base.
 Without a `size`, a button is 35 mm wide and everything else 25 mm.
 
 A real pen for `draw` has to stick out as far as you say: 4 cm, or 3 with `ctx.arm.draw(points, pen=0.03)`. If it is
-longer than that, the arm presses it into the table. Only `draw` knows about the pen. In all other movements, keep the
+longer than that, the arm presses it into the table. `draw` goes at most as fast as you say. An arm that can't stay on the line at that speed goes
+slower by itself, so you don't have to choose a speed for every arm. Only `draw` knows about the pen. In all other movements, keep the
 hand far enough above the table yourself. Drawing with a real pen is untested on hardware, like everything else.
 
 ## Three rules

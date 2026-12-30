@@ -39,6 +39,14 @@ class Hangs(SafetyStop):
         super().__init__("hardware_fault", why)
 
 
+# How fast to go on, from 0 to 1, after what the arm says.
+type Pace = Callable[[RobotState], float]
+
+
+def as_asked(state: RobotState) -> float:
+    return 1
+
+
 @dataclass
 class _Script:
     """What to send, as a function of the seconds since it began."""
@@ -46,6 +54,7 @@ class _Script:
     at: Callable[[float], JointTargets]
     seconds: float
     exact: bool = True  # whether the run is over if the arm can't do it
+    pace: Pace = as_asked
     elapsed: float = 0.0
 
 
@@ -124,10 +133,11 @@ class Controller:
         """Seconds since the run began."""
         return self.state.time - self._end + self._limit
 
-    def follow(self, motion: Path) -> None:
-        """Move, and come back once the arm has arrived and stands still."""
+    def follow(self, motion: Path, pace: Pace = as_asked) -> None:
+        """Move, and come back once the arm has arrived and stands still. With a `pace`, that takes
+        longer."""
         gripper = self.sent.gripper
-        self._play(motion.duration, lambda t: JointTargets(motion.at(t), gripper))
+        self._play(motion.duration, lambda t: JointTargets(motion.at(t), gripper), pace)
         self._settle()
 
     def grip(self, opening: float, seconds_to_close: float) -> None:
@@ -163,9 +173,11 @@ class Controller:
 
     # --- The loop itself ---
 
-    def _play(self, seconds: float, at: Callable[[float], JointTargets]) -> None:
+    def _play(
+        self, seconds: float, at: Callable[[float], JointTargets], pace: Pace = as_asked
+    ) -> None:
         self.check()
-        script = self._script = _Script(at, seconds)
+        script = self._script = _Script(at, seconds, pace=pace)
         # Half a tick, so that rounding can't add a whole one.
         while script.elapsed < seconds - TICK / 2:
             self._next()
@@ -195,7 +207,7 @@ class Controller:
         if self._stop.is_set():
             return
         script = self._script
-        elapsed = min(script.elapsed + TICK, script.seconds)
+        elapsed = min(script.elapsed + script.pace(self.state) * TICK, script.seconds)
         wanted = script.at(elapsed)
         sent = self._safety.send(wanted)
         self.state, self.sent = self._safety.read(), sent

@@ -175,7 +175,8 @@ Each number is a count of new, random scenes. Few of them say little: 38 of 40 m
 we haven't measured it. All arms run the same file, unchanged.
 
 - `pick-cube` isn't made for balls: they roll away as the gripper closes.
-- The simulated WidowX sinks a little under its own weight while it draws, and follows late. So a piece of the star is always missing.
+- The simulated WidowX sank a little under its own weight while it drew, and followed late. So a piece of the star was always missing.
+  An arm slows down by itself there now, but these numbers are from before.
 - `tic-tac-toe` mostly failed because two cubes stood behind each other and looked like one. ropaca tells most of them apart now, but
   these numbers are from before.
 

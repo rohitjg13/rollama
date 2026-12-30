@@ -7,7 +7,7 @@ Draws a shape about 5 to 7 cm wide on paper, in one line, with a pen that the ha
 | Option | Default | |
 |---|---|---|
 | `--shape` | needed | `triangle`, `square`, `pentagon`, `hexagon`, `circle`, `star`, `house` or `heart` |
-| `--speed` | 0.3 | From 0.1 (slow) to 1 (as fast as the arm may go) |
+| `--speed` | 0.3 | From 0.1 (slow) to 1 (as fast as the arm may go). An arm that can't stay on the line goes slower by itself, but not at 1 |
 
 **Needs:** at least 5 joints and a gripper with two fingers. The pen has to stick out 4 cm beyond the fingertips. If it is
 longer than that, the arm presses it into the table. The paper lies 19 to 28 cm in front of the arm's base. It needs no camera.
@@ -35,12 +35,23 @@ We then tested the other arms again, 20 times each. [The table of all results](.
 | Franka Panda | 30 of 30 |
 | Kinova Gen3 lite | 30 of 30 |
 
-**On the WidowX, the star and the circle fail** at the normal speed: every time, a piece of a line is missing. With `--speed 0.1`, the
-star worked in 30 of 30, and the circle still in 0 of 3. The simulated WidowX has soft motors. It sinks under its own weight, and follows about a tenth
-of a second late. ropaca only corrects the first, and only while an arm stands still, so the tip of the pen is up to 2.6 mm above the paper on the way.
-[Why it doesn't correct more](../../docs/decisions.md).
+**These numbers are older than the rule that an arm slows down where it would leave the line.** With it, in 10 new scenes each:
 
-The six other shapes worked in 3 of 3 on each of these arms, and so did the circle on all but the WidowX.
+| Arm | Star | Circle | Triangle |
+|---|---|---|---|
+| SO-101 | 10 of 10 | 10 of 10 | 10 of 10 |
+| ReactorX-200 | 10 of 10 | 10 of 10 | 10 of 10 |
+| WidowX 250 S | 10 of 10 | 10 of 10 | 10 of 10 |
+| ARX L5 | 10 of 10 | 10 of 10 | 10 of 10 |
+| ViperX 300 S | **0 of 10** | **0 of 10** | 10 of 10 |
+
+The simulated WidowX, ViperX and L5 sink under their own weight and follow late. Before, all three failed at the star and the circle in 10 of 10. Now they
+take 1.4 to 2.5 times as long. **The ViperX still fails at both**: its pen is 3.1 to 3.4 mm beside the line, and 3 are allowed. With `--speed 0.1`, it
+failed at both in 3 of 3 as well. [Why](../../docs/decisions.md). The SO-101 is as fast as before.
+
+The five other shapes worked in 3 of 3 on the WidowX with this rule. Without it, they worked in 3 of 3 on the first five arms.
+
+**A homemade arm with hobby servos can't say where it is.** So ropaca can't notice that its pen is beside the line, and doesn't slow it down.
 
 The table is always empty, so the trials hardly differ from each other. They say that the arm can do it, and little about
 how reliable it is.

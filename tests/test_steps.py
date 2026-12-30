@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -12,6 +13,7 @@ from ropaca.objects import Colour, Shape
 from ropaca.protocol import Pose, Refused, SceneObject, Target, sized
 from ropaca.runtime.run import planner_for
 from ropaca.runtime.story import where_things_are
+from ropaca.types import RobotState
 from test_session import Bench
 
 PEN = SceneObject(
@@ -125,6 +127,40 @@ def test_draw(table: Table) -> None:
     # With the pen in the air there is no line.
     bench.ask(protocol.GoHome(speed=1))
     assert bench.simulation.drawn == drawn
+
+
+def test_draw_a_circle_with_an_arm_that_hangs_down(table: Table) -> None:
+    """The WidowX leaves gaps in it if it doesn't slow down."""
+    bench, turns = table(PEN), np.linspace(0, 2 * math.pi, 37)
+    circle = np.stack([0.23 + 0.035 * np.cos(turns), 0.035 * np.sin(turns)], axis=1)
+    bench.ask(protocol.Draw(points=tuple(map(tuple, circle)), pen=0.04, speed=0.3))
+    drawn = np.array(bench.simulation.drawn)
+    assert abs(np.linalg.norm(drawn - (0.23, 0), axis=1) - 0.035).max() < 0.003
+    assert max(np.linalg.norm(drawn - point, axis=1).min() for point in circle) < 0.003
+    assert bench.said == ["Moved the pen along a line of 22 cm."]  # and nothing to complain about
+
+
+@pytest.mark.parametrize(
+    ("lie", "sentence"),
+    [
+        ({"estimated": True}, "This arm can't say where it is, so nobody knows how exact"),
+        ({}, "This arm couldn't stay on the line. The pen was up to"),
+    ],
+)
+def test_draw_with_an_arm_that_nobody_can_be_sure_of(
+    table: Table, monkeypatch: pytest.MonkeyPatch, lie: dict[str, Any], sentence: str
+) -> None:
+    bench = table(PEN)
+    read = bench.simulation.read
+
+    def says() -> RobotState:
+        # Its second joint is always 2 degrees away from wherever it is told to be.
+        away = np.radians(2) * (np.arange(len(bench.controller.sent.joints)) == 1)
+        return replace(read(), joints=bench.controller.sent.joints + away, **lie)
+
+    monkeypatch.setattr(bench.simulation, "read", says)
+    bench.ask(protocol.Draw(points=SQUARE[:2], pen=0.04, speed=0.3))
+    assert bench.said[0].startswith(sentence)
 
 
 def test_a_full_hand_does_not_push_or_press(table: Table) -> None:
