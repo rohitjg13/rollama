@@ -9,6 +9,9 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
   four arms picks up a cube with eight. `ropaca check` says on which arms such a network has learned, and on which it was only tested. See
   [the experiment](experiments/any-picture/README.md). The network isn't published yet, and all of this is **untested on hardware**.
 
+- `ropaca ros`: if ROS cancels a movement and asks for the next one at once, the arm brakes first and then moves. Before, it sometimes stopped again and
+  said that it would have moved faster than it may.
+
 ## 0.5.1, 30 December 2026
 
 Three more arms, a camera that may be moved, and fewer mistakes in a crowd. **Everything is still untested on hardware**, and all numbers are from simulations.

@@ -169,6 +169,11 @@ class Controller:
         while goes_on():
             self._next()
 
+    def rest(self) -> None:
+        """Hold still until the arm has come to rest. After a stop, it may still be braking."""
+        self.steer(lambda sent: sent, lambda: False)  # from now on, being held back ends nothing
+        self._settle()
+
     def wait(self, seconds: float) -> None:
         hold = self.sent
         self._play(seconds, lambda _: hold)

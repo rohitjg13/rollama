@@ -137,10 +137,36 @@ def test_ros_moves_it(ros: Watching, start: Callable[..., Terminal]) -> None:
     order = ros.move((2, [-30, 0, 0, 90, 0]), cancel_after=1)
     assert (order.code, order.why) == ("stopped_by_user", "ROS has cancelled it.")
     assert -25 < ros.place[0] < 25
-    assert ros.move((2, home)).success
+    order = ros.move((2, home))
+    assert (order.success, order.why) == (True, "")
     assert ros.place == pytest.approx(home, abs=0.5)
 
     ros.until(lambda: ros.arm)
+    program.program.send_signal(signal.SIGINT)
+    assert program.ends() == 0, program.shown
+
+
+def test_ros_changes_its_mind(ros: Watching, start: Callable[..., Terminal]) -> None:
+    """The next movement waits already when the arm is stopped, so it has to brake first."""
+    home, there = [0.0, 0, 0, 90, 0], [-30.0, 0, 0, 90, 0]
+    program = start("ros", "--sim", "--headless", "--arm", SKETCH, "--allow-moves", "--speed", "1")
+    program.until("ROS has no login")
+    ros.until(lambda: ros.arm)
+    assert ros.arm
+
+    for _ in range(3):
+        assert ros.move((2, home)).success
+        orders = [
+            ros.arm.order("follow", points=[{"time": time, "joints": joints, "speeds": []}])
+            for time, joints in ((1, np.radians(there).tolist()), (2, np.radians(home).tolist()))
+        ]
+        ros.until(lambda: ros.place[0] < -12)
+        orders[0].cancel()
+        for order in orders:
+            order.wait()
+        assert orders[0].code == "stopped_by_user"
+        assert (orders[1].success, orders[1].why) == (True, "")
+        assert ros.place == pytest.approx(home, abs=0.5)
     program.program.send_signal(signal.SIGINT)
     assert program.ends() == 0, program.shown
 

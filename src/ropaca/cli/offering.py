@@ -392,6 +392,7 @@ def _obey(
             on_tick=lambda state, sent: None,
         ) as controller:
             try:
+                controller.rest()  # each movement begins where the arm stands still
                 while True:
                     controller.steer(lambda sent: sent, ros.orders.empty)
                     order = ros.orders.get()

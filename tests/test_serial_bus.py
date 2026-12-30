@@ -1,7 +1,6 @@
 """An arm made of servos, when things go wrong. That it moves at all is in test_backends.py."""
 
 import os
-import time
 from collections.abc import Callable
 from dataclasses import replace
 
@@ -363,17 +362,19 @@ def test_through_a_real_port(plugged_in: tuple[str, ServoArm]) -> None:
 
 
 def test_a_short_pause_of_the_computer_is_no_broken_cable(monkeypatch: pytest.MonkeyPatch) -> None:
-    write = os.write
+    write, clock = os.write, [0.0]
 
     def slowly(to: int, data: bytes) -> int:
         count = write(to, data)
         if data == b"hello":
-            time.sleep(0.04)
+            clock[0] += 0.04
         return count
 
     with at_a_port(lambda data: b"") as name:
         port = bus.open_port(name, 115200)
         monkeypatch.setattr(os, "write", slowly)
+        # Not the real clock, or a computer that is busy right now would fail this.
+        monkeypatch.setattr("serial.serialutil.Timeout.TIME", staticmethod(lambda: clock[0]))
         port.write(b"hello")
         port.close()
 

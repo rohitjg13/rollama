@@ -83,17 +83,19 @@ def at_a_port(answer: Callable[[bytes], bytes]) -> Iterator[str]:
     tty.setraw(theirs)
 
     def listen() -> None:
-        while (data := os.read(ours, 1000)) != b"end":
+        while not (data := os.read(ours, 1000)).endswith(b"end"):  # maybe right after the rest
             with contextlib.suppress(OSError):  # it was unplugged
                 os.write(ours, answer(data))
 
     thread = threading.Thread(target=listen)
     thread.start()
-    yield os.ttyname(theirs)
-    os.write(theirs, b"end")
-    thread.join()
-    os.close(ours)
-    os.close(theirs)
+    try:
+        yield os.ttyname(theirs)
+    finally:  # or a test that fails would leave the thread behind, and Python would never end
+        os.write(theirs, b"end")
+        thread.join()
+        os.close(ours)
+        os.close(theirs)
 
 
 @pytest.fixture
