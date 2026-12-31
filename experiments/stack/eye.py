@@ -120,7 +120,8 @@ def main() -> None:
             images = images + 0.02 * torch.randn_like(images)
             off = (eye((images - usual) / range_) - wanted).abs()
             each = off[:, :8].view(-1, 2, 4).mean(2)
-            loss = (each * counted).sum() / counted.sum().clamp(1) + 0.3 * off[:, 8:].mean()
+            colours = (each * counted).sum(0) / counted.sum(0).clamp(1)  # red counts less often
+            loss = colours.mean() + 0.3 * off[:, 8:].mean()
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()

@@ -6,7 +6,7 @@
 
 - **The network now corrects its own mistakes near the cube, at least partly.** That made it better at picking up the cube: 736 of 800 scenes instead of 668. This version comes with ropaca as [`pick-red-cube`](../../skills/pick-red-cube/README.md).
 - **It has learned a second task:** put the red cube into an area on the left, as [`put-red-cube`](../../skills/put-red-cube/README.md).
-- **Stacking isn't shown.** It forgives 8 mm, and by the rule we had written down, the network wasn't exact enough yet to begin with it.
+- **Stacking missed its target.** A third network put the red cube on the blue one in 363 of 800 scenes. On the four arms of the training that is 42 of 100 on average, and we had asked for 60. So it doesn't come with ropaca.
 - On the way we found a mistake in ropaca itself, and one in our own tests.
 
 ## 1. How exact does stacking have to be?
@@ -46,7 +46,7 @@ The network of `pick-red-cube` 0.2.0 learned 20,000 steps more with these pictur
 - (2) Yes, but close: 30 scenes only worked after it, and 15 only before (p = 0.036).
 - (3) Yes: 10 only after, and 1 only before.
 
-So it had helped, but not enough for stacking, and an easier second task came first.
+So it had helped, but not enough for stacking, and an easier second task came first. [Part 7](#7-stacking) tells how stacking went after that.
 
 **In ropaca itself,** with the same 100 scenes for each arm that version 0.2.0 had been tested with, and with the correction of part 5:
 
@@ -97,6 +97,42 @@ With perfect movements played back, the Kinova's hand was 15.7 mm beside the cub
 
 The Kinova may only move half as fast as most others, so ropaca gives it twice the time. Our test of the experiment didn't, and at first showed 14 and 35 of 50 for part 3 instead of 30 and 35. We noticed because the same network had done much better before, and repeated all of those runs.
 
+## 7. Stacking
+
+**May it begin?** The network from part 4 had learned longer with the same kind of mistakes. Measured again, with 18 scenes for each arm, its aim went along with a shifted hand by 36% on the SO-101 and by 44% on the WidowX. The limit was still 50%, so stacking could begin.
+
+**First, its eye had to see the blue cube as well.** We asked for at most 4 mm in the middle case, for both cubes, in scenes that it hadn't learned from:
+
+| Attempt | Red | Blue |
+|---|---|---|
+| 6 rounds | 5.9 mm | 4.1 mm |
+| 10 more | 4.1 mm | 3.2 mm |
+| 10 more, in which red counts as much as blue | 3.7 mm | 3.1 mm |
+
+By our rule, it would have ended after the second attempt. We made an exception and tried once more, because red had only had about 30% of the weight: it only counts until the hand closes. All three were measured with the same scenes, so the last numbers look a little better than they are.
+
+**Then it learned** 60,000 steps from 150 examples with each of four arms. The rule, written before: it stacks if it gets at least 60 of 100 on average on the four arms of the training, and it also does so on new arms if it gets at least 50 on two of the three that nobody had touched for this task. The version was chosen with 40 other scenes for each of the four: 32, 77, 84, 67, 83 and 58 of 160 for the six versions, so it is the third. These 100 scenes for each arm are new:
+
+| Arm | In the training? | Stacked, of 100 | Never lifted the red cube |
+|---|---|---|---|
+| SO-101 | yes | 13 | 77 |
+| ReactorX-200 | yes | 60 | 1 |
+| WidowX 250 S | yes | 64 | 1 |
+| Franka Panda | yes | 31 | 10 |
+| ViperX 300 S | no | 38 | 1 |
+| UFACTORY xArm 7 | no | 62 | 2 |
+| ARX L5 | no | 69 | 0 |
+| Kinova Gen3 lite | no, but we had tried movements on it | 26 | 41 |
+
+**It doesn't stack, by that rule:** 42 on average instead of 60. The part of the rule about new arms is met, with 62 and 69 on two of the three. So what it has learned isn't tied to the arms of the training. It just isn't good enough yet.
+
+There are two reasons:
+
+- **It isn't exact enough when it puts the cube down.** That is 304 of the 437 failures. In the middle case, the hand let go 14 mm beside the blue cube there, and 7 mm where it worked. That fits part 1, where 8 mm was fine and 12 mm often wasn't.
+- **It doesn't get hold of the cube.** That is the other 133, and 118 of them were on the SO-101 and the Kinova. Both were also the weakest at picking up the cube, but there they managed 73 and 83. We don't know yet why it got so much worse.
+
+The robot skill [`stack-cubes`](../../skills/stack-cubes/README.md), which is a program and no network, does much better: at least 37 of 40 on each of these arms. Those were other scenes.
+
 ## Do it yourself
 
 It needs the environment with LeRobot 0.7.1, as [the first experiment](../any-picture/README.md#9-do-it-yourself).
@@ -110,4 +146,6 @@ lerobot-train --policy.path=NETWORK --policy.pretrained_backbone_weights=null --
 python experiments/stack/try_stack.py put so101 --model OUTPUT/checkpoints/020000/pretrained_model --trials 40 --seed 2100000 --save FILE
 ```
 
-All runs of parts 3 and 4 are in [runs.jsonl](runs.jsonl).
+For stacking, it is `stack` instead of `put`, `eye.py` comes before the training, and the training has 60,000 steps.
+
+All runs of parts 3, 4 and 7 are in [runs.jsonl](runs.jsonl).
