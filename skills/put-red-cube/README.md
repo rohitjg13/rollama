@@ -21,16 +21,16 @@ In simulation, the cube ended completely in the area this often, in 100 new scen
 
 | Arm | In the training? | Worked |
 |---|---|---|
-| SO-101 | yes | 62 |
+| SO-101 | yes | 93 |
 | ReactorX-200 | yes | 99 |
-| WidowX 250 S | yes | 98 |
-| Franka Panda | yes | 68 |
+| WidowX 250 S | yes | 97 |
+| Franka Panda | yes | 65 |
 | ViperX 300 S | no | 100 |
-| UFACTORY xArm 7 | no | 97 |
-| Kinova Gen3 lite | no | 78 |
-| ARX L5 | no | 100 |
+| UFACTORY xArm 7 | no | 95 |
+| Kinova Gen3 lite | no | 89 |
+| ARX L5 | no | 99 |
 
-[The experiment](../../experiments/stack/README.md) says how it was made and what failed. If it fails, it has mostly not got hold of the cube.
+[The experiment](../../experiments/stack/README.md) says how it was made and what failed. In 32 of the 63 failures, the arm still touched the cube at the end, and 23 of those were with the Panda.
 [`sort-by-colour`](../sort-by-colour/README.md) is a program for a similar task, and works more often.
 
 **Tested:** in simulation. Untested on hardware. The network has only ever seen simulated pictures, so expect it to fail on a real arm.

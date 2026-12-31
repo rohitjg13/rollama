@@ -51,11 +51,11 @@ trained_on:
   remembers: true
   area: {x_mm: [60, 440], y_mm: [-320, 320]}
 tested_on:  # 100 new scenes for each arm, with `ropaca test`, in simulation
-  so101: {trials: 100, successes: 62}
+  so101: {trials: 100, successes: 93}
   rx200: {trials: 100, successes: 99}
-  wx250s: {trials: 100, successes: 98}
-  panda: {trials: 100, successes: 68}
+  wx250s: {trials: 100, successes: 97}
+  panda: {trials: 100, successes: 65}
   vx300s: {trials: 100, successes: 100}
-  xarm7: {trials: 100, successes: 97}
-  gen3lite: {trials: 100, successes: 78}
-  arx-l5: {trials: 100, successes: 100}
+  xarm7: {trials: 100, successes: 95}
+  gen3lite: {trials: 100, successes: 89}
+  arx-l5: {trials: 100, successes: 99}

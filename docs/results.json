@@ -1052,13 +1052,13 @@
     "arm_model": "so101",
     "arm_name": "SO-101",
     "profile_version": "1.2.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
-    "worked": 73,
+    "worked": 89,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test pick-red-cube --arm wx250s --trials 100 --seed 198710",
@@ -1069,13 +1069,13 @@
     "arm_model": "wx250s",
     "arm_name": "WidowX 250 S",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
     "worked": 99,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test pick-red-cube --arm rx200 --trials 100 --seed 8909",
@@ -1086,13 +1086,13 @@
     "arm_model": "rx200",
     "arm_name": "ReactorX-200",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
     "worked": 100,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test pick-red-cube --arm panda --trials 100 --seed 205174",
@@ -1103,13 +1103,13 @@
     "arm_model": "panda",
     "arm_name": "Franka Panda",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
     "worked": 85,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test pick-red-cube --arm gen3lite --trials 100 --seed 559672",
@@ -1120,13 +1120,13 @@
     "arm_model": "gen3lite",
     "arm_name": "Kinova Gen3 lite",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
-    "worked": 83,
+    "worked": 88,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test pick-red-cube --arm xarm7 --trials 100 --seed 969494",
@@ -1137,13 +1137,13 @@
     "arm_model": "xarm7",
     "arm_name": "UFACTORY xArm 7",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
     "worked": 96,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test pick-red-cube --arm vx300s --trials 100 --seed 358679",
@@ -1154,13 +1154,13 @@
     "arm_model": "vx300s",
     "arm_name": "ViperX 300 S",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
     "worked": 100,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test pick-red-cube --arm arx-l5 --trials 100 --seed 396741",
@@ -1171,13 +1171,13 @@
     "arm_model": "arx-l5",
     "arm_name": "ARX L5",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
     "worked": 100,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test put-red-cube --arm so101 --trials 100 --seed 46030642",
@@ -1188,13 +1188,13 @@
     "arm_model": "so101",
     "arm_name": "SO-101",
     "profile_version": "1.2.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
-    "worked": 62,
+    "worked": 93,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test put-red-cube --arm wx250s --trials 100 --seed 11499962",
@@ -1205,13 +1205,13 @@
     "arm_model": "wx250s",
     "arm_name": "WidowX 250 S",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
-    "worked": 98,
+    "worked": 97,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test put-red-cube --arm rx200 --trials 100 --seed 46232665",
@@ -1222,13 +1222,13 @@
     "arm_model": "rx200",
     "arm_name": "ReactorX-200",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
     "worked": 99,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test put-red-cube --arm panda --trials 100 --seed 70182912",
@@ -1239,13 +1239,13 @@
     "arm_model": "panda",
     "arm_name": "Franka Panda",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
-    "worked": 68,
+    "worked": 65,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test put-red-cube --arm gen3lite --trials 100 --seed 87901550",
@@ -1256,13 +1256,13 @@
     "arm_model": "gen3lite",
     "arm_name": "Kinova Gen3 lite",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
-    "worked": 78,
+    "worked": 89,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test put-red-cube --arm xarm7 --trials 100 --seed 18011908",
@@ -1273,13 +1273,13 @@
     "arm_model": "xarm7",
     "arm_name": "UFACTORY xArm 7",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
-    "worked": 97,
+    "worked": 95,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test put-red-cube --arm vx300s --trials 100 --seed 45102055",
@@ -1290,13 +1290,13 @@
     "arm_model": "vx300s",
     "arm_name": "ViperX 300 S",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
     "worked": 100,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   },
   {
     "command": "ropaca test put-red-cube --arm arx-l5 --trials 100 --seed 51024150",
@@ -1307,12 +1307,12 @@
     "arm_model": "arx-l5",
     "arm_name": "ARX L5",
     "profile_version": "1.0.0",
-    "ropaca": "0.7.0",
+    "ropaca": "0.7.1",
     "simulated": true,
     "true_positions": false,
-    "worked": 100,
+    "worked": 99,
     "trials": 100,
     "left_out": 0,
-    "date": "2026-12-31"
+    "date": "2027-01-01"
   }
 ]

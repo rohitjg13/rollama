@@ -87,6 +87,17 @@ def test_joint_angles_become_the_hand_and_the_other_way_round(robot: Robot) -> N
         assert free(posture, 0.5) is None
 
 
+def test_a_hand_that_is_told_to_go_too_low_can_still_close(robot: Robot) -> None:
+    """On the SO-101, the finger dips lower on its way. The safety layer then held the arm above the
+    table, and a network that saw nothing change asked for the same until its time was up."""
+    hand, free, posture = Hand(robot), Obstacles(robot), robot.home
+    for turn in np.radians(range(-40, 41, 20)):
+        told = (by_hand_x(robot), 0.03, 0.0, math.cos(SAME * turn), math.sin(SAME * turn), 1)
+        for _ in range(5):
+            posture = hand.joints(told, posture)
+        assert [free(posture, opening) for opening in np.linspace(0, 1, 21)] == [None] * 21
+
+
 def test_the_middle_is_beside_a_finger_that_never_moves() -> None:
     """On the SO-101 a cube lies at one finger, and not in the middle of the open hand."""
     so101, panda = library.arm("so101"), library.arm("panda")

@@ -15,7 +15,8 @@ from ropaca import frames
 from ropaca.kinematics import Kinematics, OutOfReach
 from ropaca.protocol import Pose
 from ropaca.robot import Robot
-from ropaca.runtime.planner import GAP, TURN
+from ropaca.runtime.planner import GAP, TURN, Planner
+from ropaca.safety.obstacles import Obstacles
 from ropaca.types import Array
 
 # A cube looks the same after a quarter turn. So each arm may choose the easiest of the four.
@@ -53,6 +54,9 @@ class Hand:
         self._twist = min(TWIST, to_the_end - SPARE)
         low, high = np.array(robot.profile.limits.workspace)
         self._low, self._high = low - OUTSIDE, high + OUTSIDE
+        # A finger that swings dips lower while it closes. The safety layer would hold the arm right
+        # above the table then, and a policy that sees nothing change asks for the same for ever.
+        self._low[2] = Planner(robot, Kinematics(robot), Obstacles(robot)).lowest
 
     def _resting(self) -> Array:
         """The posture nearest to home that points straight down close to the base."""

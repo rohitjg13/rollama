@@ -985,14 +985,14 @@
        "simulated": true,
        "with": "",
        "text": "100 of 100 (100%, likely 96-100%)",
-       "date": "2026-12-31"
+       "date": "2027-01-01"
       }
      ]
     },
     {
      "arm": "gen3lite",
      "level": "untested",
-     "rank": 2.7445,
+     "rank": 2.8019,
      "checks": [
       {
        "name": "joints",
@@ -1002,7 +1002,7 @@
       {
        "name": "model",
        "ok": true,
-       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 83 of 100 (83%, likely 74-89%)"
+       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 88 of 100 (88%, likely 80-93%)"
       },
       {
        "name": "gripper",
@@ -1025,14 +1025,14 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "83 of 100 (83%, likely 74-89%)",
+     "simulation": "88 of 100 (88%, likely 80-93%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "83 of 100 (83%, likely 74-89%)",
-       "date": "2026-12-31"
+       "text": "88 of 100 (88%, likely 80-93%)",
+       "date": "2027-01-01"
       }
      ]
     },
@@ -1119,7 +1119,7 @@
        "simulated": true,
        "with": "",
        "text": "85 of 100 (85%, likely 77-91%)",
-       "date": "2026-12-31"
+       "date": "2027-01-01"
       }
      ]
     },
@@ -1166,14 +1166,14 @@
        "simulated": true,
        "with": "",
        "text": "100 of 100 (100%, likely 96-100%)",
-       "date": "2026-12-31"
+       "date": "2027-01-01"
       }
      ]
     },
     {
      "arm": "so101",
      "level": "untested",
-     "rank": 2.6357,
+     "rank": 2.8137,
      "checks": [
       {
        "name": "joints",
@@ -1183,7 +1183,7 @@
       {
        "name": "model",
        "ok": true,
-       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 73 of 100 (73%, likely 64-81%)"
+       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 89 of 100 (89%, likely 81-94%)"
       },
       {
        "name": "gripper",
@@ -1206,14 +1206,14 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "73 of 100 (73%, likely 64-81%)",
+     "simulation": "89 of 100 (89%, likely 81-94%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "73 of 100 (73%, likely 64-81%)",
-       "date": "2026-12-31"
+       "text": "89 of 100 (89%, likely 81-94%)",
+       "date": "2027-01-01"
       }
      ]
     },
@@ -1260,7 +1260,7 @@
        "simulated": true,
        "with": "",
        "text": "100 of 100 (100%, likely 96-100%)",
-       "date": "2026-12-31"
+       "date": "2027-01-01"
       }
      ]
     },
@@ -1307,7 +1307,7 @@
        "simulated": true,
        "with": "",
        "text": "99 of 100 (99%, likely 95-100%)",
-       "date": "2026-12-31"
+       "date": "2027-01-01"
       }
      ]
     },
@@ -1354,7 +1354,7 @@
        "simulated": true,
        "with": "",
        "text": "96 of 100 (96%, likely 90-98%)",
-       "date": "2026-12-31"
+       "date": "2027-01-01"
       }
      ]
     }
@@ -1710,7 +1710,7 @@
     {
      "arm": "arx-l5",
      "level": "untested",
-     "rank": 2.963,
+     "rank": 2.9455,
      "checks": [
       {
        "name": "joints",
@@ -1720,7 +1720,7 @@
       {
        "name": "model",
        "ok": true,
-       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 100 of 100 (100%, likely 96-100%)"
+       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 99 of 100 (99%, likely 95-100%)"
       },
       {
        "name": "gripper",
@@ -1743,21 +1743,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "100 of 100 (100%, likely 96-100%)",
+     "simulation": "99 of 100 (99%, likely 95-100%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "100 of 100 (100%, likely 96-100%)",
-       "date": "2026-12-31"
+       "text": "99 of 100 (99%, likely 95-100%)",
+       "date": "2027-01-01"
       }
      ]
     },
     {
      "arm": "gen3lite",
      "level": "untested",
-     "rank": 2.6893,
+     "rank": 2.8137,
      "checks": [
       {
        "name": "joints",
@@ -1767,7 +1767,7 @@
       {
        "name": "model",
        "ok": true,
-       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 78 of 100 (78%, likely 69-85%)"
+       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 89 of 100 (89%, likely 81-94%)"
       },
       {
        "name": "gripper",
@@ -1790,14 +1790,14 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "78 of 100 (78%, likely 69-85%)",
+     "simulation": "89 of 100 (89%, likely 81-94%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "78 of 100 (78%, likely 69-85%)",
-       "date": "2026-12-31"
+       "text": "89 of 100 (89%, likely 81-94%)",
+       "date": "2027-01-01"
       }
      ]
     },
@@ -1844,7 +1844,7 @@
     {
      "arm": "panda",
      "level": "untested",
-     "rank": 2.5834,
+     "rank": 2.5525,
      "checks": [
       {
        "name": "joints",
@@ -1854,7 +1854,7 @@
       {
        "name": "model",
        "ok": true,
-       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 68 of 100 (68%, likely 58-76%)"
+       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 65 of 100 (65%, likely 55-74%)"
       },
       {
        "name": "gripper",
@@ -1877,14 +1877,14 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "68 of 100 (68%, likely 58-76%)",
+     "simulation": "65 of 100 (65%, likely 55-74%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "68 of 100 (68%, likely 58-76%)",
-       "date": "2026-12-31"
+       "text": "65 of 100 (65%, likely 55-74%)",
+       "date": "2027-01-01"
       }
      ]
     },
@@ -1931,14 +1931,14 @@
        "simulated": true,
        "with": "",
        "text": "99 of 100 (99%, likely 95-100%)",
-       "date": "2026-12-31"
+       "date": "2027-01-01"
       }
      ]
     },
     {
      "arm": "so101",
      "level": "untested",
-     "rank": 2.5221,
+     "rank": 2.8625,
      "checks": [
       {
        "name": "joints",
@@ -1948,7 +1948,7 @@
       {
        "name": "model",
        "ok": true,
-       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 62 of 100 (62%, likely 52-71%)"
+       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 93 of 100 (93%, likely 86-97%)"
       },
       {
        "name": "gripper",
@@ -1971,14 +1971,14 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "62 of 100 (62%, likely 52-71%)",
+     "simulation": "93 of 100 (93%, likely 86-97%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "62 of 100 (62%, likely 52-71%)",
-       "date": "2026-12-31"
+       "text": "93 of 100 (93%, likely 86-97%)",
+       "date": "2027-01-01"
       }
      ]
     },
@@ -2025,14 +2025,14 @@
        "simulated": true,
        "with": "",
        "text": "100 of 100 (100%, likely 96-100%)",
-       "date": "2026-12-31"
+       "date": "2027-01-01"
       }
      ]
     },
     {
      "arm": "wx250s",
      "level": "untested",
-     "rank": 2.93,
+     "rank": 2.9155,
      "checks": [
       {
        "name": "joints",
@@ -2042,7 +2042,7 @@
       {
        "name": "model",
        "ok": true,
-       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 98 of 100 (98%, likely 93-99%)"
+       "text": "learned on this kind of arm and 3 more, from 600 simulated examples. Its author tested it there, only in simulation, and it worked in 97 of 100 (97%, likely 92-99%)"
       },
       {
        "name": "gripper",
@@ -2065,21 +2065,21 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "98 of 100 (98%, likely 93-99%)",
+     "simulation": "97 of 100 (97%, likely 92-99%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "98 of 100 (98%, likely 93-99%)",
-       "date": "2026-12-31"
+       "text": "97 of 100 (97%, likely 92-99%)",
+       "date": "2027-01-01"
       }
      ]
     },
     {
      "arm": "xarm7",
      "level": "untested",
-     "rank": 2.9155,
+     "rank": 2.8882,
      "checks": [
       {
        "name": "joints",
@@ -2089,7 +2089,7 @@
       {
        "name": "model",
        "ok": true,
-       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 97 of 100 (97%, likely 92-99%)"
+       "text": "never learned on this kind of arm. Its author tested it there, only in simulation, and it worked in 95 of 100 (95%, likely 89-98%)"
       },
       {
        "name": "gripper",
@@ -2112,14 +2112,14 @@
        "text": "front, 640x480 (needs 640x480)"
       }
      ],
-     "simulation": "97 of 100 (97%, likely 92-99%)",
+     "simulation": "95 of 100 (95%, likely 89-98%)",
      "real": null,
      "results": [
       {
        "simulated": true,
        "with": "",
-       "text": "97 of 100 (97%, likely 92-99%)",
-       "date": "2026-12-31"
+       "text": "95 of 100 (95%, likely 89-98%)",
+       "date": "2027-01-01"
       }
      ]
     }

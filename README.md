@@ -48,6 +48,8 @@ Without `--arm`, you get a simulated SO-101. These simulated arms are built in:
 | `vx300s` | ViperX 300 S | 6 | Two fingers slide |
 | `arx-l5` | ARX L5 | 6 | Two fingers slide |
 
+**This page is a little ahead of the released version, 0.7.1.** [The changelog](CHANGELOG.md) says what isn't released yet.
+
 These robot skills are built in. `ropaca run NAME --help` shows their options.
 
 | Robot skill | What the arm does |
@@ -82,8 +84,8 @@ all eight.
 - **Try it on yours.** It needs at least 5 joints, two fingers that open 35 mm, and a hand that can point straight down 17 to 30 cm from the arm's base.
   `ropaca check` says whether your arm fits. Even then it may fail: two of the four new arms only did well after we had corrected something in ropaca.
 - **A real arm has to wait.** If the network didn't learn on that kind of arm, it first has to work in at least half of 20 simulated trials there.
-- **They don't always work.** Depending on the arm, `pick-red-cube` got the cube in 73 to 100 of 100 new scenes, and `put-red-cube` put it into its area
-  in 62 to 100 of 100 scenes. The clip shows a scene that all eight managed.
+- **They don't always work.** Depending on the arm, `pick-red-cube` got the cube in 85 to 100 of 100 new scenes, and `put-red-cube` put it into its area
+  in 65 to 100 of 100 scenes. The clip shows a scene that all eight managed.
 - **Each does one thing, and all of it is simulated.** The programs `pick-cube` and `sort-by-colour` do the same more often. How we made the networks, and what
   failed: [the first one](experiments/any-picture/README.md), and [the better one and the second task](experiments/stack/README.md).
 - **The first time, it asks before it downloads** LeRobot and PyTorch (about 250 MB on a Mac, 400 MB on Linux) and the network (206 MB each). They don't run on Windows yet.
@@ -195,8 +197,8 @@ We publish the numbers, including the bad ones. **All of them are from simulatio
 | sort-by-colour, red cube, blue cube | 38 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 39 of 40 |
 | draw-shape, star | 40 of 40 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 | 0 of 20 | 20 of 20 |
 | tic-tac-toe, red cube, blue cube | 39 of 40 | 40 of 40 | 40 of 40 | 38 of 40 | 39 of 40 | 37 of 40 | 40 of 40 | 40 of 40 |
-| pick-red-cube | 73 of 100 | 99 of 100 | 100 of 100 | 85 of 100 | 83 of 100 | 96 of 100 | 100 of 100 | 100 of 100 |
-| put-red-cube | 62 of 100 | 98 of 100 | 99 of 100 | 68 of 100 | 78 of 100 | 97 of 100 | 100 of 100 | 100 of 100 |
+| pick-red-cube | 89 of 100 | 99 of 100 | 100 of 100 | 85 of 100 | 88 of 100 | 96 of 100 | 100 of 100 | 100 of 100 |
+| put-red-cube | 93 of 100 | 97 of 100 | 99 of 100 | 65 of 100 | 89 of 100 | 95 of 100 | 100 of 100 | 99 of 100 |
 
 Each number is a count of new, random scenes. Few of them say little: 38 of 40 means that the true rate is probably 83-99%. An empty field means that
 we haven't measured it. All arms run the same file, unchanged.

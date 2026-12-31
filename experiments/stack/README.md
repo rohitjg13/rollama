@@ -6,8 +6,8 @@
 
 - **The network now corrects its own mistakes near the cube, at least partly.** That made it better at picking up the cube: 736 of 800 scenes instead of 668. This version comes with ropaca as [`pick-red-cube`](../../skills/pick-red-cube/README.md).
 - **It has learned a second task:** put the red cube into an area on the left, as [`put-red-cube`](../../skills/put-red-cube/README.md).
-- **Stacking missed its target.** A third network put the red cube on the blue one in 363 of 800 scenes. On the four arms of the training that is 42 of 100 on average, and we had asked for 60. So it doesn't come with ropaca.
-- On the way we found a mistake in ropaca itself, and one in our own tests.
+- **Stacking missed its target, the second time only just.** A third network put the red cube on the blue one in 363 of 800 scenes, and in 459 of 800 others after we had corrected a mistake in ropaca. On the four arms of the training that is 42 and then 59 of 100 on average, and we had asked for 60. So it doesn't come with ropaca.
+- On the way we found two mistakes in ropaca itself, and one in our own tests. [The second one](#8-another-mistake-in-ropaca) was why the SO-101 so often didn't get hold of the cube.
 
 ## 1. How exact does stacking have to be?
 
@@ -62,7 +62,7 @@ So it had helped, but not enough for stacking, and an easier second task came fi
 | ARX L5 | no | 88 | 100 |
 | **all 800** | | **668** | **736** |
 
-98 scenes only worked with the new version, and 30 only with the old one. We can't say how much of that comes from the network, from the memory or from the correction. For the SO-101 alone, it could still be chance (p = 0.16).
+With the correction of part 8, the new version now gets 757. 98 scenes only worked with the new version, and 30 only with the old one. We can't say how much of that comes from the network, from the memory or from the correction. For the SO-101 alone, it could still be chance (p = 0.16).
 
 ## 4. A second task
 
@@ -83,7 +83,7 @@ The rule, written before: it works if it gets at least 75 of 100 on average on t
 
 **Yes, both.** On the SO-101 it mostly failed to grasp the cube: 29 times it never lifted it. On the Panda it often ran out of time: 17 times it was still holding the cube.
 
-The numbers in the skill's own page come from another 800 scenes, in ropaca itself.
+The numbers in the skill's own page come from another 800 scenes, in ropaca itself and with the correction of part 8.
 
 **The hand's place.** On the SO-101 only one finger moves, and pushes the cube by 12 mm to the other one. For the first network, the hand's place stayed where the cube had been. For putting something down, that is wrong. So here the place goes along with the cube, which a skill says with `follows: true`.
 
@@ -129,9 +129,53 @@ By our rule, it would have ended after the second attempt. We made an exception 
 There are two reasons:
 
 - **It isn't exact enough when it puts the cube down.** That is 304 of the 437 failures. In the middle case, the hand let go 14 mm beside the blue cube there, and 7 mm where it worked. That fits part 1, where 8 mm was fine and 12 mm often wasn't.
-- **It doesn't get hold of the cube.** That is the other 133, and 118 of them were on the SO-101 and the Kinova. Both were also the weakest at picking up the cube, but there they managed 73 and 83. We don't know yet why it got so much worse.
+- **It doesn't get hold of the cube.** That is the other 133, and 118 of them were on the SO-101 and the Kinova. Both were also the weakest at picking up the cube, but there they managed 73 and 83. Part 8 says why.
 
 The robot skill [`stack-cubes`](../../skills/stack-cubes/README.md), which is a program and no network, does much better: at least 37 of 40 on each of these arms. Those were other scenes.
+
+## 8. Another mistake in ropaca
+
+After the test of part 7 we looked at what the SO-101's hand did in its failures. In stacking, it hadn't lifted the cube in 13 of the 16 scenes in which it came down within 4 mm of it. So aiming wasn't the reason.
+
+**It stood still.** The hand was in the right place and began to close, but it stopped while it was still 60% open. Then nothing moved any more until the time was up, although the network went on asking it to close. One finger of the SO-101 swings, and dips lower on its way. The network had put the hand 3 to 5 mm above the table, and ropaca's safety layer rightly didn't let the finger touch it. But it holds the whole arm then. So the network saw the same picture again, and asked for the same again.
+
+ropaca's planner knows how low each hand can work, 5 to 8 mm depending on the arm, and all other robot skills keep to that. Only the way from a network to the arm didn't. Now it does.
+
+**Did it help?** In 20 scenes with the network of part 7, the SO-101 stacked in 10 instead of 1. Then we repeated the official tests of both published skills, with the same networks and the same scenes. The rule, written before: it goes in if neither skill gets worse and no arm loses with p < 0.05.
+
+| Arm | `pick-red-cube` before | now | `put-red-cube` before | now |
+|---|---|---|---|---|
+| SO-101 | 73 | 89 | 62 | 93 |
+| ReactorX-200 | 100 | 100 | 99 | 99 |
+| WidowX 250 S | 99 | 99 | 98 | 97 |
+| Franka Panda | 85 | 85 | 68 | 65 |
+| ViperX 300 S | 100 | 100 | 100 | 100 |
+| UFACTORY xArm 7 | 96 | 96 | 97 | 95 |
+| Kinova Gen3 lite | 83 | 88 | 78 | 89 |
+| ARX L5 | 100 | 100 | 100 | 99 |
+| **all 800** | **736** | **757** | **702** | **737** |
+
+For `pick-red-cube`, 26 scenes only work now, and 5 only did before (p = 0.0002). For `put-red-cube` it is 47 and 12 (p < 0.0001).
+
+**Stacking again,** once, with the same network, the same rule and 100 new scenes for each arm:
+
+| Arm | In the training? | Part 7 | With the correction |
+|---|---|---|---|
+| SO-101 | yes | 13 | 53 |
+| ReactorX-200 | yes | 60 | 67 |
+| WidowX 250 S | yes | 64 | 67 |
+| Franka Panda | yes | 31 | 48 |
+| ViperX 300 S | no | 38 | 41 |
+| UFACTORY xArm 7 | no | 62 | 67 |
+| ARX L5 | no | 69 | 77 |
+| Kinova Gen3 lite | no, but we had tried movements on it | 26 | 39 |
+| **all 800** | | **363** | **459** |
+
+**It misses the target again, by a little:** 58.75 on average on the arms of the training instead of 60. The part of the rule about new arms is met again. These are other scenes than in part 7, so luck is in the difference too. For the SO-101 it can't be luck (p < 0.0001). For the arms that gained less than 15, it could be.
+
+What is left is mostly what part 7 says first: in 283 of the 341 failures, the arm lifted the red cube, but it didn't end up on the blue one.
+
+**The Panda** is now the weakest arm. In 32 of its 35 failures with `put-red-cube`, ropaca held it back because two of its own links would have touched, and in 20 of the 65 scenes that worked. We haven't looked into that yet.
 
 ## Do it yourself
 
@@ -148,4 +192,4 @@ python experiments/stack/try_stack.py put so101 --model OUTPUT/checkpoints/02000
 
 For stacking, it is `stack` instead of `put`, `eye.py` comes before the training, and the training has 60,000 steps.
 
-All runs of parts 3, 4 and 7 are in [runs.jsonl](runs.jsonl).
+All runs of parts 3, 4 and 7 are in [runs.jsonl](runs.jsonl), and those with the stacking network of part 8.

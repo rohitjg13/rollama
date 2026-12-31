@@ -77,7 +77,7 @@ whether its hand can get there, and says why when it can’t.</p>
   <li>
     <h3><a href="/skills/pick-red-cube/">One neural network for any arm that fits</a></h3>
     <p>Tested on eight so far, all simulated. It learned with four of them, and picks up a red cube with all
-    eight: in 73 to 100 of 100 trials, depending on the arm. <a href="/skills/put-red-cube/">A second one</a> puts
+    eight: in 85 to 100 of 100 trials, depending on the arm. <a href="/skills/put-red-cube/">A second one</a> puts
     it into an area on the left. They don’t run on Windows yet.</p>
   </li>
   <li>

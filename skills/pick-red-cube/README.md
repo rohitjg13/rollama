@@ -19,18 +19,18 @@ In simulation, it picked up the cube this often, in 100 new scenes for each arm:
 
 | Arm | In the training? | Worked |
 |---|---|---|
-| SO-101 | yes | 73 |
+| SO-101 | yes | 89 |
 | ReactorX-200 | yes | 100 |
 | WidowX 250 S | yes | 99 |
 | Franka Panda | yes | 85 |
 | ViperX 300 S | no | 100 |
 | UFACTORY xArm 7 | no | 96 |
-| Kinova Gen3 lite | no | 83 |
+| Kinova Gen3 lite | no | 88 |
 | ARX L5 | no | 100 |
 
 The network never learned on the last four, but we have corrected ropaca with the help of the last two, so they are no longer quite new to it.
 This is its second version. It has also learned from examples in which the hand was a little beside its way, and remembers what the arm hides. In the same scenes, the first one
-worked 668 times out of 800, and this one 736 times.
+worked 668 times out of 800, and this one 736 times. After [a correction in ropaca itself](../../experiments/stack/README.md#8-another-mistake-in-ropaca), the same network works 757 times.
 [The experiment](../../experiments/any-picture/README.md) says how it was made and what failed.
 [`pick-cube`](../pick-cube/README.md) is a program for the same task. It works more often, and with other colours.
 
