@@ -180,7 +180,12 @@ def _hub(where: str, *, only_look: bool) -> str:
             check=True,
             stdout=subprocess.PIPE,
             text=True,
-            env={**os.environ, "HF_HUB_DISABLE_TELEMETRY": "1"},
+            env={
+                **os.environ,
+                "HF_HUB_DISABLE_TELEMETRY": "1",
+                "HF_HUB_VERBOSITY": "error",  # it would ask for a login that nobody needs here
+                "HF_HUB_DISABLE_PROGRESS_BARS": "1" if only_look else "0",
+            },
         ).stdout
     except subprocess.CalledProcessError:
         raise OSError("The model couldn't be downloaded. The reason is above.") from None

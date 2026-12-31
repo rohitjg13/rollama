@@ -9,6 +9,7 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 - Fixed: `ropaca submit` only compared the name of an arm, so a changed copy of the SO-101's profile could have passed for the SO-101. Every run now records a hash of the arm's profile and
   model, and only tests with exactly the arm that comes with ropaca are sent under its name. Tests from before this version don't have that hash, so they can't be sent. Nobody had sent any
   results yet.
+- ropaca no longer shows Hugging Face's hint about a login while it downloads a neural network. Nobody needs one for that.
 
 ## 0.7.0, 31 December 2026
 

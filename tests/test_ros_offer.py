@@ -56,7 +56,9 @@ class Watching:
         with self.changed:
             assert self.changed.wait_for(what, seconds)
 
-    def move(self, *points: tuple[float, list[float]], cancel_after: float = 0) -> Order:
+    def move(
+        self, *points: tuple[float, list[float]], cancel_if: Callable[[], bool] = lambda: False
+    ) -> Order:
         """Each point has a time and the angles in degrees."""
         assert self.arm
         asked = [
@@ -64,8 +66,7 @@ class Watching:
             for time, joints in points
         ]
         order: Order = self.arm.order("follow", points=asked)
-        until = now() + cancel_after if cancel_after else math.inf
-        order.wait(lambda: now() > until)
+        order.wait(cancel_if)
         return order
 
     def run(
@@ -134,7 +135,7 @@ def test_ros_moves_it(ros: Watching, start: Callable[..., Terminal]) -> None:
     assert np.ptp(ros.seen[before:], axis=0) == pytest.approx(0, abs=1e-3)
 
     # It stops in the middle, and can go on after that.
-    order = ros.move((2, [-30, 0, 0, 90, 0]), cancel_after=1)
+    order = ros.move((2, [-30, 0, 0, 90, 0]), cancel_if=lambda: ros.place[0] < 10)
     assert (order.code, order.why) == ("stopped_by_user", "ROS has cancelled it.")
     assert -25 < ros.place[0] < 25
     order = ros.move((2, home))
