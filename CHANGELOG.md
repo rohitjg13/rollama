@@ -2,7 +2,7 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.7.1, 31 December 2026
 
 - **New: results with an arm that you have described yourself.** `ropaca submit` also sends the arm's profile and model, after showing them to you. The website shows such results apart from
   the arms that come with ropaca, with the name of whoever described the arm. They are community reported, and never make an arm Verified.
