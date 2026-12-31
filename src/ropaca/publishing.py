@@ -21,7 +21,8 @@ from typing import Any
 
 import yaml
 
-from ropaca import APP_NAME, installing, library, registry, vetting
+from ropaca import APP_NAME, installing, library, registry, sharing, vetting
+from ropaca.robot import Robot
 from ropaca.schemas import Skill
 from ropaca.schemas.registry import Entry, Index, Results, load_entry, load_results
 
@@ -325,16 +326,30 @@ def withdraw(place: Path, name: str, version: str, why: str) -> tuple[Account, d
     return me, {path: file.read_text(encoding="utf-8")}
 
 
-def add_to_results(place: Path, new: Callable[[Account], Results]) -> tuple[Account, Results]:
-    """These results together with those that the same person has sent before. This only looks.
-    Raises Failed or FileError."""
+def add_to_results(
+    place: Path, new: Callable[[Account], Results], robot: Robot
+) -> tuple[Account, Results]:
+    """These results together with those that the same person has sent before, and the files of the
+    arm if it is their own. This only looks. Raises Failed, FileError, OSError or ValueError."""
     me, index = account(), get_list(place)
     results = new(me)
     if library.is_shared(results.skill) and not any(
         each.version == results.version for each in index.versions(results.skill)
     ):
         raise Failed(f"There is no {results.skill} {results.version} in the list.")
-    file = place / "registry/results" / results.place
+    if results.own_arm:
+        folder = place / "registry" / results.own_arm / "profile"
+        if not (is_there := folder.exists()):
+            sharing.copy(robot, folder)
+        if why := sharing.what_is_wrong(folder, results):
+            if is_there:
+                why = (
+                    f"Version {robot.profile.profile_version} of {results.arm} is in the list "
+                    "already, with other files. Write a higher `profile_version` in "
+                    f"{robot.file}, and test it again."
+                )
+            raise Failed(why)
+    file = place / "registry" / results.place
     if file.is_file():
         before = load_results(file)
         if (before.submitter_id, before.skill_hash) != (me.id, results.skill_hash):
@@ -364,7 +379,7 @@ def propose(
         path.write_text(text, encoding="utf-8")
     index = registry.compiled(registry.combine(place / "registry"))
     (place / "registry/index.json").write_text(index, encoding="utf-8")
-    _git(place, "add", "registry")
+    _git(place, "add", "--force", "registry")  # an arm's folder can have any name
     _commit(place, me, title)
     copy = UPSTREAM
     if me.author != UPSTREAM.partition("/")[0]:  # nobody can have a copy of their own repository

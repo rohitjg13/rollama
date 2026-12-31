@@ -299,12 +299,12 @@ def strangers(shared: Index, robots: Arms) -> dict[str, Any]:
 
 
 def reported(sent: list[Results]) -> dict[str, dict[str, list[dict[str, Any]]]]:
-    """What others have sent, for each version and arm. It never counts with our own results."""
+    """What others have sent, for each version and arm. It never counts with our own results. An arm
+    that someone has described themselves is `priya/my-arm/1.0.0`."""
     alike: dict[tuple[str, str, bool], list[Results]] = {}
     for each in sent:
-        alike.setdefault((f"{each.skill} {each.version}", each.arm, each.simulated), []).append(
-            each
-        )
+        arm = each.own_arm.partition("/")[2] if each.own_arm else each.arm
+        alike.setdefault((f"{each.skill} {each.version}", arm, each.simulated), []).append(each)
     found: dict[str, dict[str, list[dict[str, Any]]]] = {}
     for (skill, arm, simulated), those in sorted(alike.items()):
         tests = [test for each in those for test in each.tests]

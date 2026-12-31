@@ -1,6 +1,7 @@
 <!-- What we know about one skill on one arm: what is missing, or how often it has worked. With `each`, every test on its own. -->
 <script lang="ts">
   import { type Compared, type Fit } from "#lib/listing.ts";
+  import Reports from "#lib/Reports.svelte";
 
   const { skill, fit, each = false }: { skill: Compared; fit: Fit; each?: boolean } = $props();
   const missing = $derived(fit.checks.filter((check) => !check.ok));
@@ -20,8 +21,5 @@
     {:else}No recorded test in simulation yet.{/if}
   </span>{/if}
   <span>{fit.real ? `Worked on real arms: ${fit.real}.` : "Untested on hardware."}</span>
-  {#if each}{#each fit.reported ?? [] as said}
-    <span>Reported by {said.people === 1 ? "one person" : `${said.people} people`}, and not checked by us:
-    {said.text} {said.simulated ? "in simulation" : "on a real arm"}.</span>
-  {/each}{/if}
+  {#if each}<Reports reported={fit.reported ?? []} />{/if}
 {/if}

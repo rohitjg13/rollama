@@ -155,12 +155,20 @@ def sent(who: str, successes: int, trials: int, **more: Any) -> Results:
 
 def test_results_by_others_are_counted_apart() -> None:
     made = MADE["reported"](
-        [sent("priya", 5, 10), sent("zoe", 3, 10), sent("zoe", 9, 9, arm="panda")]
+        [
+            sent("priya", 5, 10),
+            sent("zoe", 3, 10),
+            sent("zoe", 9, 9, arm="panda"),
+            sent("zoe", 1, 1, arm="zoe/koch"),
+        ]
     )
     assert made == {
         "mallory/skill-0 1.0.0": {
             "koch": [{"simulated": True, "people": 2, "text": "8 of 20 (40%, likely 22-61%)"}],
             "panda": [{"simulated": True, "people": 1, "text": "9 of 9 (100%, likely 70-100%)"}],
+            "zoe/koch/1.0.0": [
+                {"simulated": True, "people": 1, "text": "1 of 1 (100%, likely 21-100%)"}
+            ],
         }
     }
 
@@ -229,7 +237,8 @@ def test_texts_from_strangers_stay_text(tmp_path: Path) -> None:
     robot = Robot.load(ROOT / "profiles/koch/profile.yaml")
     shared = MADE["strangers"](found, {"koch": (robot, planners_for(robot))})
     ours = [skill | {"about": HOSTILE[0], "setup": HOSTILE[1]} for skill in LISTING["skills"]]
-    reported = MADE["reported"]([sent("priya", 5, 10), sent("zoe", 3, 10)])
+    own = sent("zoe", 7, 7, arm="zoe/tin-man")
+    reported = MADE["reported"]([sent("priya", 5, 10), sent("zoe", 3, 10), own])
     listing = LISTING | {"shared": shared, "skills": ours, "reported": reported}
     site = build(tmp_path, listing, found)
     assert problems(site) == []
@@ -247,6 +256,12 @@ def test_texts_from_strangers_stay_text(tmp_path: Path) -> None:
         "Reported by 2 people, and not checked by us: 8 of 20 (40%, likely 22-61%) in simulation."
     )
     assert others_say in " ".join(page.text.split())
+    # An arm that isn't ours has a place of its own.
+    above, _, below = " ".join(page.text.split()).partition("On arms that others have described")
+    assert "tin-man" not in above
+    assert "7 of 7" not in above
+    assert "tin-man 1.0.0 Described by zoe. Reported by one person, and not checked" in below
+    assert "7 of 7 (100%, likely 65-100%) in simulation." in below
     assert (
         f"Revoked, because it does harm: {HOSTILE[2]}"
         in Words(site / "skills/zoe/harm/index.html").text

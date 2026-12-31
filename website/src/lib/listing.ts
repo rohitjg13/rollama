@@ -19,7 +19,10 @@ export type Fit = {
 };
 
 /** What others say. Nobody has checked it. */
-type Reported = { simulated: boolean; people: number; text: string };
+export type Reported = { simulated: boolean; people: number; text: string };
+
+/** An arm that someone has described themselves, and never one of ours. */
+export type OwnArm = { name: string; version: string; by: string; reported: Reported[] };
 
 /** What people see of a skill first. */
 type Common = {
@@ -40,6 +43,7 @@ export type Compared = {
   needs: string[];
   options: { name: string; help: string; default: string | null; allowed: string | null }[];
   fits: Fit[];
+  ownArms?: OwnArm[];
 };
 
 export type BuiltIn = Common & Compared & { about: string | null; command: string; clip: boolean };
@@ -82,9 +86,19 @@ const reported = listing.reported as Record<string, Record<string, Reported[]>>;
 const withReported = (version: string, fits: Fit[]) =>
   fits.map((fit) => ({ ...fit, reported: reported[version]?.[fit.arm] }));
 
+/** Their names are `priya/my-arm/1.0.0`, and ours have no slash. */
+const ownArms = (skill: string): OwnArm[] =>
+  Object.entries(reported[skill] ?? {})
+    .filter(([arm]) => arm.includes("/"))
+    .map(([arm, reported]) => {
+      const [by, name, version] = arm.split("/");
+      return { by, name, version, reported };
+    });
+
 export const builtIn = (listing.skills as BuiltIn[]).map((skill) => ({
   ...skill,
   fits: withReported(`${skill.name} ${skill.version}`, skill.fits),
+  ownArms: ownArms(`${skill.name} ${skill.version}`),
 }));
 const compared = listing.shared as Record<string, Compared>;
 const entries = index.skills as Entry[];
@@ -116,7 +130,7 @@ export const shared: Shared[] = [...new Set(entries.map((entry) => entry.name))]
     source: `${shown.source}/tree/${shown.commit}`,
     gone: whyNot(shown),
     versions: all.map((entry) => ({ version: entry.version, gone: whyNot(entry) })),
-    compared: known && { ...known, fits: withReported(version, known.fits) },
+    compared: known && { ...known, fits: withReported(version, known.fits), ownArms: ownArms(version) },
   };
 });
 export const arms = listing.arms as Arm[];

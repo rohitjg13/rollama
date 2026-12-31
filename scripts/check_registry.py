@@ -18,7 +18,7 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
-from ropaca import APP_NAME, folders, installing, library, registry, vetting
+from ropaca import APP_NAME, folders, installing, library, registry, sharing, vetting
 from ropaca.publishing import HUB, Failed, hub
 from ropaca.robot import Robot
 from ropaca.schemas import FileError, LearnedSkill
@@ -52,7 +52,8 @@ class Check:
         changed = {name for name in before.keys() | after if before.get(name) != after.get(name)}
         if outside := sorted(name for name in changed if not name.startswith("registry/")):
             self.ask.append(f"It also changes files outside of registry/, such as {outside[0]}.")
-        ours = tuple(f"registry/{each}" for each in ("skills/", "results/", "index.json"))
+        kinds = ("skills/", "results/", "own-arms/", "index.json")
+        ours = tuple(f"registry/{each}" for each in kinds)
         for name in sorted(changed - set(outside)):
             if not name.startswith(ours) or "/." in name:  # the index leaves out hidden files
                 self.ask.append(f"It changes {name}.")
@@ -75,12 +76,45 @@ class Check:
         added = self._versions(old.skills, new.skills, changed)
         for number, entry in enumerate(added):
             self._new(entry, old.skills, out / f"{number + 1}")
+        self._own_arms(place, sent, changed, before)
         known = {each.place: each for each in registry.results(MAIN / "registry")}
         for name in known.keys() - {each.place for each in sent}:
             self.ask.append(f"It removes the results in {name}.")
         for each in sent:
             if each != known.get(each.place):
                 self._results(each, known.get(each.place), new.skills)
+
+    def _own_arms(self, place: Path, sent: list[Results], changed: set[str], before: Files) -> None:
+        """Those that people have described themselves. Nobody here loads their models."""
+        known = {each.own_arm: each.arm for each in sent if each.own_arm}
+        touched = set()
+        for name in sorted(changed):
+            if not name.startswith("registry/own-arms/"):
+                continue
+            home = "/".join(name.split("/")[1:5])
+            if home not in known:
+                self.wrong.append(f"{name} doesn't belong to any results.")
+                continue
+            touched.add(home)
+            if name.startswith(f"registry/{home}/profile/") and name in before:
+                self.wrong.append(
+                    f"It changes {name}, and an arm in the list never changes. A changed arm needs "
+                    "a higher `profile_version`, and tests of its own."
+                )
+        for home in sorted(touched):
+            for each in sent:
+                if each.own_arm == home and (
+                    why := sharing.what_is_wrong(place / home / "profile", each)
+                ):
+                    self.wrong.append(f"{each.place}: {why}")
+            ours = folders.built_in("profiles") / known[home].partition("/")[2]
+            if ours.is_dir():
+                self.wrong.append(f"{home} has the name of an arm that comes with {APP_NAME}.")
+            if not any(name.startswith(f"registry/{home}/") for name in before):
+                self.ask.append(
+                    f"{known[home]} is a new arm. Look at its files, whether its license allows "
+                    "to share them, and whether its name could be taken for another arm."
+                )
 
     def _versions(
         self, old: list[Published], new: list[Published], changed: set[str]
@@ -161,7 +195,7 @@ class Check:
         profile = folders.built_in("profiles") / new.arm / "profile.yaml"
         if profile.is_file():
             self._profile(new, old, Robot.load(profile))
-        else:
+        elif not new.own_arm:  # see _own_arms
             self.wrong.append(f"{new.place}: there is no arm {new.arm} in {APP_NAME}.")
         if library.is_shared(new.skill):
             entry = next(

@@ -1,3 +1,5 @@
 # The same bytes on every system. Git for Windows would change the line ends, and then every robot
 # skill would have another hash than the one that was tested.
 * text=auto eol=lf
+# Someone has tested exactly these bytes, whatever their line ends are.
+registry/own-arms/** -text

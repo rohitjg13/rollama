@@ -18,7 +18,7 @@ import yaml
 from typer.testing import CliRunner, Result
 
 from online import UPSTREAM, Online, git
-from ropaca import installing, library, publishing, recorder, registry
+from ropaca import installing, library, publishing, recorder, registry, sharing
 from ropaca.cli import app
 from ropaca.schemas.registry import load_entry, load_results
 from terminal import Terminal
@@ -479,9 +479,6 @@ def test_results_from_a_real_arm(online: Online, start: Start) -> None:
 def test_what_submit_refuses(online: Online, towel: Path, start: Start) -> None:
     ropaca("test", "./fold-towel", "--sim", "--trials", "1", "--seed", "1")
     assert "Publish it first" in refused(start, online, "submit", "./fold-towel", "--sim")
-    sketch = str(ROOT / "tests/arms/sketch")
-    shown = refused(start, online, "submit", "wave", "--sim", "--arm", sketch)
-    assert "Others don't know the arm" in shown
 
 
 def test_a_changed_copy_of_an_arm_is_another_arm(online: Online, start: Start, home: Path) -> None:
@@ -778,6 +775,105 @@ def test_the_checks_on_results(online: Online, start: Start, judge: Callable[...
 
     assert "has to keep all tests" in judge(branch, change=forgets).wrong
     assert "removes the results" in judge(branch, change=lambda p: (p / name).unlink()).ask
+
+
+@pytest.fixture
+def own_arm(home: Path) -> Path:
+    """One that someone has described themselves, with a file that belongs to nobody else."""
+    folder = home / "my-arm"
+    shutil.copytree(ROOT / "tests/arms/sketch", folder)
+    changed(folder / "profile.yaml", "model: sketch", "model: my-arm")
+    (folder / "LICENSE").write_text("Do what you like.\r\n", newline="")
+    (folder / "diary.txt").write_text("Private")
+    return folder
+
+
+OWN = "registry/own-arms/priya/my-arm/1.0.0"
+
+
+def test_results_with_an_arm_of_ones_own(
+    online: Online, start: Start, own_arm: Path, judge: Callable[..., Judged]
+) -> None:
+    version = library.skill("wave")[1].version
+    branch, name = f"results/wave/{version}/my-arm-simulated", f"results/wave/{version}"
+    submit = ("submit", "wave", "--sim", "--arm", str(own_arm))
+    ropaca("test", "wave", "--sim", "--trials", "2", "--seed", "1", "--arm", str(own_arm))
+    shown = " ".join(agrees(start, online, *submit).split())
+    for part in (
+        "arm: priya/my-arm",
+        "2 of 2 (100%",
+        "It is shown apart from those that come with ropaca",
+        "Its license, which says what others may do with it: Apache-2.0",
+        "never makes an arm Verified",
+    ):
+        assert part in shown
+    listed = git(online.bare("Priya/ropaca"), "ls-tree", "-r", "--name-only", branch).split()
+    assert [each for each in listed if "arm" in each] == [
+        f"{OWN}/profile/LICENSE",
+        f"{OWN}/profile/arm.xml",
+        f"{OWN}/profile/profile.yaml",
+        f"{OWN}/{name}-simulated.yaml",
+    ]
+    said = judge(branch)
+    assert said.wrong == ""
+    assert said.ask.startswith("priya/my-arm is a new arm.")
+    assert "\n" not in said.ask
+
+    file = f"{OWN}/{name}-simulated.yaml"
+    for path, old, new, says in (
+        (f"{OWN}/profile/profile.yaml", "Sketch test arm", "SO-101", "another profile or model"),
+        (f"{OWN}/profile/arm.xml", "<mujoco", "<!-- --><mujoco", "another profile or model"),
+        (file, "arm: priya", "arm: zoe", "someone else's"),
+        (file, "profile_version: 1.0.0", "profile_version: 1.1.0", "in the wrong place"),
+    ):
+        said = judge(branch, change=lambda at, p=path, o=old, n=new: changed(at / p, o, n))
+        assert says in said.wrong
+
+    def adds(place: Path) -> None:
+        (place / "registry/own-arms/priya/other/1.0.0").mkdir(parents=True)
+        (place / "registry/own-arms/priya/other/1.0.0/film.mp4").write_text("x")
+
+    assert "doesn't belong to any results" in judge(branch, change=adds).wrong
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sharing, "MOST", 100)
+        assert "take more than" in judge(branch).wrong
+
+    # More tests join the first. The arm is known then, and stays as it is.
+    online.merge(branch)
+    ropaca("test", "wave", "--sim", "--trials", "1", "--seed", "5", "--arm", str(own_arm))
+    assert "3 of 3 (100%" in agrees(start, online, *submit)
+    said = judge(branch)
+    assert (said.wrong, said.ask) == ("", "")
+    said = judge(branch, change=lambda at: changed(at / f"{OWN}/profile/LICENSE", "Do", "Don't"))
+    assert "an arm in the list never changes" in said.wrong
+
+    changed(own_arm / "profile.yaml", "limits_deg: .-150, 150.", "limits_deg: [-140, 140]")
+    ropaca("test", "wave", "--sim", "--trials", "1", "--seed", "5", "--arm", str(own_arm))
+    assert "Write a higher `profile_version`" in " ".join(refused(start, online, *submit).split())
+
+
+def test_nobody_can_use_the_name_of_our_arm(
+    online: Online, start: Start, own_arm: Path, judge: Callable[..., Judged]
+) -> None:
+    ropaca("test", "wave", "--sim", "--trials", "1", "--seed", "1", "--arm", str(own_arm))
+    agrees(start, online, "submit", "wave", "--sim", "--arm", str(own_arm))
+    version = library.skill("wave")[1].version
+
+    def renames(place: Path) -> None:
+        old, new = place / "registry/own-arms/priya/my-arm", place / "registry/own-arms/priya/so101"
+        old.rename(new)
+        profile, results = (
+            new / "1.0.0/profile",
+            new / f"1.0.0/results/wave/{version}-simulated.yaml",
+        )
+        changed(profile / "profile.yaml", "model: my-arm", "model: so101")
+        known = library.fingerprint(profile, without=("LICENSE",))
+        changed(results, "arm: priya/my-arm", "arm: priya/so101")
+        changed(results, "profile_hash: .*", f"profile_hash: '{known}'")
+
+    said = judge(f"results/wave/{version}/my-arm-simulated", change=renames)
+    assert said.wrong.endswith("has the name of an arm that comes with ropaca.")
+    assert "\n" not in said.wrong
 
 
 def test_the_script_says_what_to_do(online: Online, towel: Path, start: Start, home: Path) -> None:

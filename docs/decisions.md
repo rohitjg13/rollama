@@ -334,6 +334,9 @@ or a coding agent can't agree for them.
 **`ropaca submit` sends all tests, and a later one can only add to them.** Whoever could choose would send the good ones, often without
 meaning to.
 
+**Results name an arm by the hash of its files, and arms that others have described are in a folder of their own.** Anyone can call an arm
+`so101`. A mark in the same file would be easy to miss for whoever counts the results later. So the two kinds don't lie next to each other.
+
 **A robot skill may import Python, NumPy and its own files.** The spec that we began with had a lock file and an environment for each robot
 skill. Nobody has needed that yet, so ropaca refuses lock files instead of ignoring them.
 

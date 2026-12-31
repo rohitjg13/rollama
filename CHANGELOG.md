@@ -4,6 +4,8 @@ What changed for people who use ropaca. Versions follow [semantic versioning](ht
 
 ## Not released yet
 
+- **New: results with an arm that you have described yourself.** `ropaca submit` also sends the arm's profile and model, after showing them to you. The website shows such results apart from
+  the arms that come with ropaca, with the name of whoever described the arm. They are community reported, and never make an arm Verified.
 - Fixed: `ropaca submit` only compared the name of an arm, so a changed copy of the SO-101's profile could have passed for the SO-101. Every run now records a hash of the arm's profile and
   model, and only tests with exactly the arm that comes with ropaca are sent under its name. Tests from before this version don't have that hash, so they can't be sent. Nobody had sent any
   results yet.

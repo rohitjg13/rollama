@@ -80,7 +80,8 @@ your own arm. Look at it before you give it to anyone:
 - `limits_deg` is how far the joints of *your* arm turn. Others measure their own, and ropaca uses whichever is less.
 
 There is no place yet where all shared arms are listed. [It is planned](../ROADMAP.md). Until then, send the folder or put it on
-GitHub.
+GitHub. If you have tested a robot skill with your arm, [you can send the results](share-a-skill.md#send-your-results). The arm's
+description goes with them.
 
 ## An arm that someone else has described
 

@@ -160,12 +160,13 @@
       "type": "string"
     },
     "arm": {
-      "description": "An arm that ropaca knows.",
+      "description": "An arm that comes with ropaca. Or one that the submitter has described, and then their name on GitHub comes first.",
       "examples": [
-        "so101"
+        "so101",
+        "priya/my-arm"
       ],
-      "maxLength": 64,
-      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 104,
+      "pattern": "^([a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*|[a-z0-9]+(-[a-z0-9]+)*)$",
       "title": "Arm",
       "type": "string"
     },

@@ -55,6 +55,8 @@ SharedName = Annotated[
         examples=["priya/fold-towel"],
     ),
 ]
+# With an author in front, or without one if it comes with ropaca.
+ANY_NAME = f"^({SHARED_NAME}|{SHARED_NAME.rpartition('/')[2]})$"
 ShortVersion = Annotated[Version, Field(max_length=32, examples=["1.0.0"])]
 
 
@@ -260,22 +262,42 @@ class Results(Model):
     schema_version: Annotated[Literal[1], Field(examples=[1])]
     skill: Annotated[
         str,
-        Field(pattern=f"^({SHARED_NAME}|{SHARED_NAME.rpartition('/')[2]})$", max_length=104),
+        Field(pattern=ANY_NAME, max_length=104),
     ]
     version: ShortVersion
     skill_hash: Annotated[
         str, Field(pattern="^[0-9a-f]{64}$", description="Of its files, without the README.")
     ]
-    arm: Annotated[Slug, Field(description=f"An arm that {APP_NAME} knows.", examples=["so101"])]
+    arm: Annotated[
+        str,
+        Field(
+            pattern=ANY_NAME,
+            max_length=104,
+            description=f"An arm that comes with {APP_NAME}. Or one that the submitter has "
+            "described, and then their name on GitHub comes first.",
+            examples=["so101", "priya/my-arm"],
+        ),
+    ]
     simulated: bool
     submitter: Annotated[Slug, Field(description="On GitHub, in lower-case letters.")]
     submitter_id: Annotated[int, Field(ge=1, description="The number of that account.")]
     tests: Annotated[list[Tested], Field(min_length=1, max_length=200)]
 
     @property
+    def own_arm(self) -> str | None:
+        """The folder for an arm that didn't come with ropaca. All about it is in there, so that
+        nobody can take its results for those of an arm that we have tested."""
+        if "/" not in self.arm:
+            return None
+        return f"own-arms/{self.arm}/{self.tests[0].profile_version}"
+
+    @property
     def place(self) -> str:
+        """In `registry/`."""
         where = "simulated" if self.simulated else "real"
-        return f"{self.skill}/{self.version}/{self.arm}-{where}/{self.submitter}.yaml"
+        if self.own_arm:
+            return f"{self.own_arm}/results/{self.skill}/{self.version}-{where}.yaml"
+        return f"results/{self.skill}/{self.version}/{self.arm}-{where}/{self.submitter}.yaml"
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -285,6 +307,12 @@ class Results(Model):
             raise mistake("One test is there twice.", "Remove one.", "tests")
         if not self.simulated and not all(each.video for each in self.tests):
             raise mistake("A test on a real arm has no video.", "Add a link to one.", "tests")
+        if self.own_arm:
+            if self.arm.partition("/")[0] != self.submitter:
+                raise mistake("This arm is someone else's.", "Describe your own.", "arm")
+            if len({(each.profile_version, each.profile_hash) for each in self.tests}) > 1:
+                why = "These tests are about several versions of the arm."
+                raise mistake(why, "Each version has a file of its own.", "tests")
         return self
 
 

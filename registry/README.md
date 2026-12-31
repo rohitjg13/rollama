@@ -93,11 +93,27 @@ Anyone can call their arm `so101`, so `profile_hash` has to be the one of the pr
 profile, a maintainer compares it. A later pull request may add tests to the file, and never change or remove one. **These numbers are community reported.** People can change the
 records on their computer, so they never make an arm Verified. They aren't in the index. The website shows them on the robot skill's page, marked as reported by others.
 
+### With an arm of one's own
+
+An arm that doesn't come with ropaca has the name of whoever described it in front, and a folder of its own. So its results can't be mistaken for those of
+an arm that we have tested:
+
+```
+own-arms/priya/my-arm/1.0.0/profile/                              # profile.yaml, the model and the licence, as they were tested
+own-arms/priya/my-arm/1.0.0/results/pick-cube/0.2.0-simulated.yaml
+```
+
+The file is like the one above, with `arm: priya/my-arm`. All its tests have the same `profile_hash`, and that is the hash of the files in `profile`, made like
+the `sha256` of a robot skill, but without the licence. The files may take 5 MB together. They never change. A changed arm needs a higher
+`profile_version`, and so a new folder. Only the person who described an arm can send results with it so far.
+
+The website shows them below our own arms, under "On arms that others have described". They count nowhere else.
+
 ## The checks on a pull request
 
 `scripts/check_registry.py` has the rules, and `.github/workflows/registry.yml` runs it. **WRONG** has to be corrected. **FOR A MAINTAINER** also
 makes the check fail, because a person has to decide: the first contribution by someone, a name like another one, a neural
-network, a change to what belongs to someone else, or to any other file.
+network, a new arm, a change to what belongs to someone else, or to any other file.
 
 For the maintainer: look at the list of changed files first. If the pull request touches anything outside `registry/`, the checks themselves could have been
 changed. Then merge by hand.

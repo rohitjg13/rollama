@@ -2,6 +2,7 @@
 <script lang="ts">
   import { titleOfArm, VERDICTS, type Compared } from "#lib/listing.ts";
   import MyArm from "#lib/MyArm.svelte";
+  import Reports from "#lib/Reports.svelte";
   import Results from "#lib/Results.svelte";
 
   const { name, skill }: { name: string; skill: Compared } = $props();
@@ -25,3 +26,16 @@
     </li>
   {/each}
 </ul>
+
+{#if skill.ownArms?.length}
+  <h2>On arms that others have described</h2>
+  <p>These arms don’t come with ropaca. We have tested neither them nor these results.</p>
+  <ul class="today">
+    {#each skill.ownArms as arm}
+      <li>
+        <h3><a href="https://github.com/rohitjg13/ropaca/tree/main/registry/own-arms/{arm.by}/{arm.name}/{arm.version}">{arm.name} {arm.version}</a></h3>
+        <p class="fit">Described by {arm.by}. <Reports reported={arm.reported} /></p>
+      </li>
+    {/each}
+  </ul>
+{/if}

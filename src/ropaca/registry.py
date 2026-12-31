@@ -100,14 +100,14 @@ def results(folder: Path) -> list[Results]:
     """All results that people have sent. Raises FileError if something is wrong with them."""
     problems: list[Problem] = []
     found = []
-    place = folder / "results"
-    for file in sorted(place.rglob("*")):
+    own = (each for each in folder.glob("own-arms/*/*/*/results") if each.is_dir())
+    for file in sorted(file for place in (folder / "results", *own) for file in place.rglob("*")):
         if file.is_dir() or file.name.startswith("."):
             continue
         try:
             each = load_results(file)
-            if file.relative_to(place).as_posix() != each.place:
-                fix = f"Its place is results/{each.place}."
+            if file.relative_to(folder).as_posix() != each.place:
+                fix = f"Its place is {each.place}."
                 raise mistake_at(file, ("skill",), "The file is in the wrong place.", fix)
         except FileError as error:
             problems += error.problems

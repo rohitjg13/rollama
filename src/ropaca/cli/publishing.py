@@ -84,13 +84,14 @@ def submit(name: str, arm: str | None, *, sim: bool, video: str | None) -> None:
         robot = library.arm(commands.which(arm))
         model = robot.profile.model
         ours = folders.built_in("profiles") / model / "profile.yaml"
-        if not ours.is_file():
-            why = f"Others don't know the arm {model}, so results with it would tell them nothing."
-            raise words.stop(why, words.WRONG_USAGE)
-        if library.arm_fingerprint(Robot.load(ours)) != library.arm_fingerprint(robot):
+        is_own = not ours.is_file()
+        if not is_own and library.arm_fingerprint(Robot.load(ours)) != library.arm_fingerprint(
+            robot
+        ):
             why = (
                 f"{robot.file} calls itself {model}, but it isn't the {model} that comes with "
-                f"{APP_NAME}. Others would take these results for that one."
+                f"{APP_NAME}. Others would take these results for that one. Give it another "
+                "`model`, and test it again."
             )
             raise words.stop(why, words.WRONG_USAGE)
         runs = _tests(path, skill, robot, simulated=sim)
@@ -113,7 +114,7 @@ def submit(name: str, arm: str | None, *, sim: bool, video: str | None) -> None:
                 skill=skill.name,
                 version=skill.version,
                 skill_hash=runs[0][0].skill_hash,
-                arm=model,
+                arm=f"{me.author}/{model}" if is_own else model,
                 simulated=sim,
                 submitter=me.author,
                 submitter_id=me.id,
@@ -121,7 +122,10 @@ def submit(name: str, arm: str | None, *, sim: bool, video: str | None) -> None:
             )
 
         place = Path(folder) / "list"
-        me, found = publishing.add_to_results(place, results)
+        try:
+            me, found = publishing.add_to_results(place, results, robot)
+        except (OSError, ValueError) as error:
+            raise words.stop(str(error), words.WRONG_USAGE) from None
         text = publishing.written(found)
         total = Trials(sum(t.successes for t in found.tests), sum(t.trials for t in found.tests))
         kind = "simulated" if sim else "real"
@@ -129,8 +133,9 @@ def submit(name: str, arm: str | None, *, sim: bool, video: str | None) -> None:
             f"\n{skill.name} {skill.version} on {'a simulated' if sim else 'a real'} "
             f"{robot.profile.display_name}: {total}\n\n"
             f"This goes to {UPSTREAM} on GitHub, in public and as {me.login}. It is all of it, "
-            f"without any pictures:\n\n  registry/results/{found.place}\n\n"
+            f"without any pictures:\n\n  registry/{found.place}\n\n"
             + "\n".join(f"    {line}" for line in text.splitlines())
+            + (_own_arm(place, found.own_arm, robot) if found.own_arm else "")
             + "\n\nIt will be called community reported, because nobody can check it. It never "
             "makes an arm Verified."
         )
@@ -138,7 +143,7 @@ def submit(name: str, arm: str | None, *, sim: bool, video: str | None) -> None:
         title = f"Results: {skill.name} {skill.version} on {model}, {kind}"
         about = f"Community reported: {total}\n\nMade by `{APP_NAME} submit`."
         branch = f"results/{skill.name}/{skill.version}/{model}-{kind}"
-        files = {f"results/{found.place}": text}
+        files = {found.place: text}
         address = _upload(lambda: publishing.propose(place, me, branch, title, about, files))
         typer.echo(f"\nHere you see how it goes on:\n\n  {address}")
 
@@ -261,6 +266,25 @@ def _what_goes_online(new: Publication) -> str:
             "and may say no."
         )
     return "\n".join([*lines, ""])
+
+
+def _own_arm(place: Path, where: str, robot: Robot) -> str:
+    """What else goes online if the arm is someone's own."""
+    there = place / "registry" / where / "profile"
+    files = sorted(file for file in there.rglob("*") if file.is_file())
+    profile = robot.profile
+    return "\n".join(
+        [
+            "\n\nAnd the arm that you tested, so that others can see what it is. It is shown apart "
+            f"from those that come with {APP_NAME}.\n\n  registry/{where}/profile\n",
+            *(f"    {each.relative_to(there)}  {_size(each.stat().st_size)}" for each in files),
+            f"\n  Its name for people: {profile.display_name}",
+            f"  Its author: {profile.author}",
+            f"  Its license, which says what others may do with it: {profile.license}",
+            f"\nThese are copies of what is in {robot.file.parent}. Look at them first, and only "
+            "send what you may share.",
+        ]
+    )
 
 
 def _tests(folder: Path, skill: Skill, robot: Robot, *, simulated: bool) -> list[list[Run]]:
