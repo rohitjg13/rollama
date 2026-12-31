@@ -219,6 +219,10 @@ class Tested(Model):
     began: Annotated[AwareDatetime, Field(examples=["2026-12-28 09:30:00+00:00"])]
     ropaca: Annotated[Line, Field(description="The version that ran it.")]
     profile_version: Annotated[ShortVersion, Field(description="Of the arm's profile.")]
+    profile_hash: Annotated[
+        str,
+        Field(pattern="^[0-9a-f]{64}$", description="Of the profile and the files of its model."),
+    ]
     params: Annotated[
         dict[str, Line | int | float | bool], Field(description="The skill's options.")
     ] = {}

@@ -30,6 +30,12 @@
           "title": "Profile Version",
           "type": "string"
         },
+        "profile_hash": {
+          "description": "Of the profile and the files of its model.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Profile Hash",
+          "type": "string"
+        },
         "params": {
           "additionalProperties": {
             "anyOf": [
@@ -112,6 +118,7 @@
         "began",
         "ropaca",
         "profile_version",
+        "profile_hash",
         "trials",
         "successes"
       ],

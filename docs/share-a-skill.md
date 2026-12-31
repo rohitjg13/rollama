@@ -91,7 +91,8 @@ ropaca submit pick-cube --video https://example.com/my-test
 - A real arm needs a video, and you have to upload that yourself. For simulated tests, use `--sim` and leave it out.
 - ropaca shows you the whole file first. It has numbers, the options of the robot skill and your GitHub name, and never a
   picture from your camera.
-- It only works with arms that come with ropaca, and with robot skills that others can get too.
+- It only works with arms that come with ropaca, and with robot skills that others can get too. A changed copy of such an arm is
+  another arm, and tests from before ropaca 0.7.1 can't be sent, because they don't say which one it was.
 
 Anyone could change the records on their own computer. So these results are called **community reported**, and they never make an arm
 Verified. The website shows them on the robot skill's page, next to our own and marked as reported by others.

@@ -47,6 +47,7 @@ class Run(Message):
     arm_name: str  # as people know it
     arm_model: str  # which kind of arm it is, for comparing runs on several of them
     profile_version: str
+    profile_hash: str = ""  # of its files. Runs from before ropaca 0.7.1 don't have it
     simulated: bool
     estimated: bool = False  # what is written down as measured is only what the arm was told
     seed: int

@@ -80,6 +80,7 @@ tests:
 - began: 2026-12-28 09:30:00+00:00
   ropaca: 0.4.5
   profile_version: 1.0.0
+  profile_hash: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  # of the arm's profile and model
   params: {object: red cube, speed: 0.5}
   trials: 20                    # those that count
   successes: 17
@@ -88,8 +89,9 @@ tests:
   video: https://example.com/my-test
 ```
 
-A later pull request may add tests to the file, and never change or remove one. **These numbers are community reported.** People can change the
-records on their computer, so they never make an arm Verified. They aren't in the index, and nothing shows them yet.
+Anyone can call their arm `so101`, so `profile_hash` has to be the one of the profile that comes with ropaca. For an older version of that
+profile, a maintainer compares it. A later pull request may add tests to the file, and never change or remove one. **These numbers are community reported.** People can change the
+records on their computer, so they never make an arm Verified. They aren't in the index. The website shows them on the robot skill's page, marked as reported by others.
 
 ## The checks on a pull request
 

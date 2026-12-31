@@ -83,8 +83,15 @@ def submit(name: str, arm: str | None, *, sim: bool, video: str | None) -> None:
             raise words.stop(why, words.WRONG_USAGE)
         robot = library.arm(commands.which(arm))
         model = robot.profile.model
-        if not (folders.built_in("profiles") / model / "profile.yaml").is_file():
+        ours = folders.built_in("profiles") / model / "profile.yaml"
+        if not ours.is_file():
             why = f"Others don't know the arm {model}, so results with it would tell them nothing."
+            raise words.stop(why, words.WRONG_USAGE)
+        if library.arm_fingerprint(Robot.load(ours)) != library.arm_fingerprint(robot):
+            why = (
+                f"{robot.file} calls itself {model}, but it isn't the {model} that comes with "
+                f"{APP_NAME}. Others would take these results for that one."
+            )
             raise words.stop(why, words.WRONG_USAGE)
         runs = _tests(path, skill, robot, simulated=sim)
         if not sim and not video:
@@ -257,8 +264,9 @@ def _what_goes_online(new: Publication) -> str:
 
 
 def _tests(folder: Path, skill: Skill, robot: Robot, *, simulated: bool) -> list[list[Run]]:
-    """All tests of exactly these files on this kind of arm, also the bad ones. The oldest first."""
+    """All tests of exactly these files on exactly this arm, also the bad ones. The oldest first."""
     now, major = library.fingerprint(folder), str(robot.profile.major_version)
+    profile = library.arm_fingerprint(robot)
     runs = [
         run
         for run in reversed(list(recorder.newest()))
@@ -273,6 +281,7 @@ def _tests(folder: Path, skill: Skill, robot: Robot, *, simulated: bool) -> list
                 run
                 for run in runs
                 if run.skill_hash == now
+                and run.profile_hash == profile
                 and run.simulated == simulated
                 and not run.true_positions  # that is no measure of the skill
             ),
@@ -286,6 +295,11 @@ def _tests(folder: Path, skill: Skill, robot: Robot, *, simulated: bool) -> list
     if any(run.simulated != simulated for run in runs):
         why += f" There are {'real' if simulated else 'simulated'} ones."
         why += " Leave out --sim to send those." if simulated else " Add --sim to send those."
+    elif any(run.skill_hash == now and run.profile_hash != profile for run in runs):
+        why += (
+            f" Those that are there had other files for the arm, or are from before {APP_NAME} "
+            "wrote that down."
+        )
     raise words.stop(f"{why} `{APP_NAME} test {skill.name}{how}` makes some.", words.WRONG_USAGE)
 
 
@@ -297,6 +311,7 @@ def _test(runs: list[Run], video: str | None) -> Tested:
         began=first.test,
         ropaca=first.ropaca,
         profile_version=first.profile_version,
+        profile_hash=first.profile_hash,
         params=dict(first.params),
         trials=len(valid),
         successes=len(valid) - len(failed),

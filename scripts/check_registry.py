@@ -20,6 +20,7 @@ from pathlib import Path
 
 from ropaca import APP_NAME, folders, installing, library, registry, vetting
 from ropaca.publishing import HUB, Failed, hub
+from ropaca.robot import Robot
 from ropaca.schemas import FileError, LearnedSkill
 from ropaca.schemas.registry import Entry, Published, Results, load_entry
 
@@ -157,7 +158,10 @@ class Check:
             tests = {each.began: each for each in new.tests}
             if any(tests.get(each.began) != each for each in old.tests):
                 self.wrong.append(f"{new.place} has to keep all tests that were in it, unchanged.")
-        if not (folders.built_in("profiles") / new.arm / "profile.yaml").is_file():
+        profile = folders.built_in("profiles") / new.arm / "profile.yaml"
+        if profile.is_file():
+            self._profile(new, old, Robot.load(profile))
+        else:
             self.wrong.append(f"{new.place}: there is no arm {new.arm} in {APP_NAME}.")
         if library.is_shared(new.skill):
             entry = next(
@@ -186,6 +190,22 @@ class Check:
             return
         if not same:
             self.wrong.append(f"{new.place}: other files were tested than those of this version.")
+
+    def _profile(self, new: Results, old: Results | None, robot: Robot) -> None:
+        """Anyone can call their arm so101. These tests have to be about ours."""
+        here = library.arm_fingerprint(robot)
+        for test in new.tests:
+            if test.profile_hash == here or (old and test in old.tests):
+                continue
+            if test.profile_version == robot.profile.profile_version:
+                self.wrong.append(
+                    f"{new.place}: another profile was tested than the {new.arm} of {APP_NAME}."
+                )
+            else:
+                self.ask.append(
+                    f"{new.place} is about version {test.profile_version} of the arm's profile, "
+                    f"and here it is {robot.profile.profile_version}. Compare `profile_hash`."
+                )
 
 
 def in_repository(entry: Published) -> dict[str, str]:

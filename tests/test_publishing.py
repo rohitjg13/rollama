@@ -484,6 +484,37 @@ def test_what_submit_refuses(online: Online, towel: Path, start: Start) -> None:
     assert "Others don't know the arm" in shown
 
 
+def test_a_changed_copy_of_an_arm_is_another_arm(online: Online, start: Start, home: Path) -> None:
+    copy = home / "my-copy"
+    shutil.copytree(ROOT / "profiles/so101", copy)
+    ropaca("test", "wave", "--sim", "--trials", "1", "--seed", "1", "--arm", str(copy))
+    # Exactly the same files are the same arm, wherever they are.
+    agrees(start, online, "submit", "wave", "--sim", "--arm", str(copy), answer="n", code=130)
+    changed(copy / "profile.yaml", "display_name: .*", "display_name: Mine")
+    shown = refused(start, online, "submit", "wave", "--sim", "--arm", str(copy))
+    assert "isn't the so101 that comes with" in " ".join(shown.split())
+
+    # And its tests don't count for ours, whose name and version they have.
+    shutil.rmtree(home / "runs")
+    ropaca("test", "wave", "--sim", "--trials", "1", "--seed", "1", "--arm", str(copy))
+    shown = refused(start, online, "submit", "wave", "--sim")
+    assert "had other files for the arm" in " ".join(shown.split())
+
+
+def test_the_fingerprint_of_an_arm_is_about_all_that_it_is_made_of(tmp_path: Path) -> None:
+    ours, copy = ROOT / "profiles/so101", tmp_path / "copy"
+    shutil.copytree(ours, copy)
+    known = library.arm_fingerprint(library.arm(str(ours)))
+    (copy / "LICENSE").write_text("Another text")
+    (copy / "notes.txt").write_text("Not a part of it")
+    assert library.arm_fingerprint(library.arm(str(copy))) == known
+    mesh = next((copy / "assets").iterdir())
+    content = bytearray(mesh.read_bytes())
+    content[40] ^= 1  # in its title, so the shape stays the same
+    mesh.write_bytes(content)
+    assert library.arm_fingerprint(library.arm(str(copy))) != known
+
+
 # --- The checks on a pull request ---
 
 CHECK = runpy.run_path(str(ROOT / "scripts/check_registry.py"))
@@ -720,11 +751,20 @@ def test_the_checks_on_results(online: Online, start: Start, judge: Callable[...
     assert "are by priya" in judge(branch, login="Mallory", number=666).ask
     for old, new, says in (
         ("skill_hash: .", "skill_hash: 0", "other files were tested"),
+        ("profile_hash: .*", f"profile_hash: '{'0' * 64}'", "another profile was tested"),
         ("successes: 2", "successes: 1", "aren't as many as the trials"),
         ("arm: so101", "arm: tin-man", "in the wrong place"),
     ):
         said = judge(branch, change=lambda place, old=old, new=new: changed(place / name, old, new))
         assert says in said.wrong
+
+    def older(place: Path) -> None:
+        changed(place / name, "profile_version: .*", "profile_version: 0.1.0")
+        changed(place / name, "profile_hash: .*", f"profile_hash: '{'0' * 64}'")
+
+    said = judge(branch, change=older)
+    assert said.wrong == ""
+    assert "about version 0.1.0 of the arm's profile" in said.ask
 
     online.merge(branch)
     ropaca("test", "wave", "--sim", "--trials", "1", "--seed", "5")

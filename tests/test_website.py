@@ -144,7 +144,8 @@ def test_shared_skills_are_compared_like_our_own(sketch: Any) -> None:
 
 def sent(who: str, successes: int, trials: int, **more: Any) -> Results:
     test: dict[str, Any] = {"began": datetime(2026, 12, 28, tzinfo=UTC), "ropaca": "0.5.0"}
-    test |= {"profile_version": "1.0.0", "trials": trials, "successes": successes}
+    test |= {"profile_version": "1.0.0", "profile_hash": "0" * 64}
+    test |= {"trials": trials, "successes": successes}
     test |= {"failures": {"other": trials - successes}} if successes < trials else {}
     about: dict[str, Any] = {"schema_version": 1, "skill": "mallory/skill-0", "version": "1.0.0"}
     about |= {"skill_hash": "0" * 64, "arm": "koch", "simulated": True}

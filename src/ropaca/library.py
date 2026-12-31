@@ -197,6 +197,17 @@ def fingerprint(folder: Path, without: Collection[str] = ABOUT) -> str:
     )
 
 
+def arm_fingerprint(robot: Robot) -> str:
+    """The same for the same profile and model, wherever they are. Two arms can have one name and be
+    different, so this says which one a run was about."""
+    here = robot.file.parent.resolve()
+    hashes = {}
+    for file in {each.resolve() for each in (robot.file, *robot.files)}:
+        name = file.relative_to(here) if file.is_relative_to(here) else file
+        hashes[name.as_posix()] = hashlib.sha256(file.read_bytes()).hexdigest()
+    return combined(hashes)
+
+
 def combined(hashes: Mapping[str, str]) -> str:
     """One hash for many files, from the SHA-256 of each. The index has these, so this can't change
     any more."""

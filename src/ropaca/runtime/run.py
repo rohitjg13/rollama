@@ -360,6 +360,7 @@ def _new_run(
         arm_name=robot.profile.display_name,
         arm_model=robot.profile.model,
         profile_version=robot.profile.profile_version,
+        profile_hash=library.arm_fingerprint(robot),
         simulated=simulated,
         estimated=not simulated and robot.profile.controller.guesses,
         seed=options.seed,

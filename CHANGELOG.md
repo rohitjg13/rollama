@@ -2,6 +2,12 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
+## Not released yet
+
+- Fixed: `ropaca submit` only compared the name of an arm, so a changed copy of the SO-101's profile could have passed for the SO-101. Every run now records a hash of the arm's profile and
+  model, and only tests with exactly the arm that comes with ropaca are sent under its name. Tests from before this version don't have that hash, so they can't be sent. Nobody had sent any
+  results yet.
+
 ## 0.7.0, 31 December 2026
 
 A better neural network, and a second one for another task. **Everything is still untested on hardware**, and all numbers are from simulations.
