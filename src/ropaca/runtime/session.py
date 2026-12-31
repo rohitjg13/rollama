@@ -98,6 +98,8 @@ class Session:
             Adapter.of(skill, self._robot, speed) if isinstance(skill, LearnedSkill) else None
         )
         self._until: float | None = None
+        remembers = isinstance(skill, LearnedSkill) and skill.trained_on.remembers
+        self._memory = standard.Memory() if remembers else None
 
     def handle(self, request: protocol.Request[Any]) -> Any:
         """The answer to a request. Raises Refused if it can't be done, and WorkerFailed if the run
@@ -196,7 +198,7 @@ class Session:
         assert self._adapter  # noqa: S101 - only for a policy
         hand = self._adapter.state(state)
         try:
-            return standard.picture(view, area, self._robot, state.joints, hand)
+            return standard.picture(view, area, self._robot, state.joints, hand, self._memory)
         except OSError as error:  # a sentence for the user
             raise Refused("hardware_fault", str(error)) from None
 

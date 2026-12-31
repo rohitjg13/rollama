@@ -16,6 +16,7 @@ from typing import cast
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from conftest import changed_skill
@@ -32,7 +33,7 @@ from ropaca.runtime.hand import SAME, Hand
 from ropaca.runtime.run import SETTLING, Options, perform, planner_for, simulate
 from ropaca.safety import Obstacles
 from ropaca.schemas import LearnedSkill
-from ropaca.schemas.skill import Area
+from ropaca.schemas.skill import Action, Area
 from ropaca.types import TICK, Array, JointTargets, RobotState, View, now
 from servos import ServoArm
 
@@ -115,7 +116,7 @@ def test_far_and_impossible_places_become_slow_steps_and_are_counted(
 
 
 def test_an_arm_that_hangs_down_gets_to_where_it_was_told(robot: Robot) -> None:
-    """Half of what is missing is added after every look, and never more than an arm may hang."""
+    """What is missing is added after every look, and never more than an arm may hang."""
     by_hand, hangs = adapter.ByHand(robot, RATE, 1), np.zeros(len(robot.home))
     place, off = [*by_hand.state(JointTargets(robot.home, 0))[:5], 0.0], []
 
@@ -138,6 +139,60 @@ def test_an_arm_that_hangs_down_gets_to_where_it_was_told(robot: Robot) -> None:
         off.append(float(arm.sent.joints[1] - by_hand._last[1]))
         assert abs(arm.state.joints[1] - by_hand._last[1]) < most
     assert off == pytest.approx([0.05, math.radians(9)], abs=0.002)
+
+
+def test_an_arm_that_is_only_late_is_not_corrected(robot: Robot) -> None:
+    """While it moves, every servo is a little behind. Taken for hanging, that would push the hand
+    past its place, and it would stay there for seconds."""
+    by_hand, x = adapter.ByHand(robot, RATE, 1), by_hand_x(robot)
+
+    class Late:
+        def __init__(self) -> None:
+            self.sent = JointTargets(robot.home, 0)
+            self.were = [robot.home] * 6  # a tenth of a second
+            self.state = RobotState(0, robot.home, 0)
+
+        def steer(self, step: Callable[[JointTargets], JointTargets], more: object) -> None:
+            for _ in range(round(1 / RATE / TICK) * 10):
+                self.sent = step(self.sent)
+                self.were = [*self.were[1:], self.sent.joints]
+            self.state = RobotState(0, self.were[0], 0)
+
+    arm = Late()
+    for look in range(6):
+        way = [(x, 0.02 * (look + part / 10), 0.12, 1, 0, 0.0) for part in range(1, 11)]
+        by_hand.steer(cast(Controller, arm), way)
+    assert abs(by_hand._hangs).max() < 1e-6
+
+
+def by_hand_x(robot: Robot) -> float:
+    """A place ahead that all these arms reach with ease."""
+    return min(0.24, robot.profile.limits.workspace[1][0] / 2)
+
+
+def test_the_place_stays_with_a_cube_that_a_finger_pushes(robot: Robot) -> None:
+    """For a skill that also puts things down. On the SO-101 the closing finger pushes a cube to the
+    other one, 12 mm away. Two fingers that close alike push it nowhere."""
+    plain, follows = Hand(robot), Hand(robot, follows=True)
+    opening = robot.profile.gripper.max_opening
+    around_it = 0.025 / opening
+    here = np.array(plain.numbers(robot.home, 1))
+    assert follows.numbers(robot.home, 1) == pytest.approx(here)
+    moved = np.array(follows.numbers(robot.home, around_it))[:3] - here[:3]
+    pushed = 0.012 if robot.profile.gripper.type == "pivot" else 0
+    assert np.linalg.norm(moved) == pytest.approx(pushed, abs=1e-6)
+    wanted = (by_hand_x(robot), 0.05, 0.05, 1, 0, around_it)
+    assert follows.missing(wanted, follows.joints(wanted, robot.home)) < 0.001
+
+
+def test_the_manifest_says_whether_the_place_follows(folder: Path) -> None:
+    robot, closed = library.arm("so101"), JointTargets(library.arm("so101").home, 0)
+    plain = adapter.Adapter.of(loaded(folder), robot, 1).state(closed)
+    skill = loaded(folder, ("rotation: quarter_turn", "rotation: quarter_turn, follows: true"))
+    follows = adapter.Adapter.of(skill, robot, 1).state(closed)
+    assert math.dist(plain[:3], follows[:3]) == pytest.approx(0.012, abs=1e-6)
+    with pytest.raises(ValidationError, match="follow a cube"):
+        Action(space="joint", mode="absolute", rate_hz=10, seconds=5, follows=True)
 
 
 @pytest.mark.parametrize("action", [(math.nan,) * 6, (0.2, 0, 0.1, 1, 0)])
@@ -271,6 +326,32 @@ return [tuple(way[min(at + i, len(way) - 1)]) for i in range(10)]"""
     assert ("never learned on this kind of arm" in done.output) == (arm == "gen3lite")
     assert "Untested on hardware." in done.output
     assert "can't reach" not in done.output
+
+
+@pytest.mark.rendering
+@pytest.mark.parametrize("remembers", [True, False])
+def test_only_a_network_that_learned_so_sees_what_the_arm_hides(
+    folder: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, remembers: bool
+) -> None:
+    """The same memory for the whole run, and a new one for the next run."""
+    if remembers:
+        loaded(folder, ("simulated: true, area", "simulated: true, remembers: true, area"))
+    memories, draw = [], standard.picture
+
+    def picture(*given: object) -> object:
+        memories.append(given[-1])
+        return draw(*given)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(standard, "picture", picture)
+    pretend(monkeypatch, tmp_path, HOLD)
+    path, skill = library.skill(str(folder))
+    for seed in (1, 2):
+        simulate("so101", library.arm("so101"), path, skill, {}, Options(seed=seed))
+    count = len(memories) // 2
+    assert count > 1
+    assert (memories[0] is not None) == remembers
+    assert all(each is memories[0] for each in memories[:count])
+    assert (memories[-1] is memories[0]) != remembers
 
 
 @pytest.mark.rendering

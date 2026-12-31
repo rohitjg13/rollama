@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ropaca.perception.standard import picture
+from ropaca.perception.standard import Memory, picture
 from ropaca.sim import Simulation
 from ropaca.types import View
 
@@ -35,11 +35,20 @@ def put(simulation: Simulation, chance: np.random.Generator, far: float, turned:
     stand.put(simulation, far * way / np.linalg.norm(way), stand.rotation(axis, turned))
 
 
-def seen(arm: str, simulation: Simulation, view: View) -> hand.Picture:
+def somewhere(simulation: Simulation, seed: int) -> None:
+    """Where the camera stands in the example with this seed."""
+    chance = np.random.default_rng([seed, 1])  # so that it has nothing to do with the scene
+    if chance.uniform() > AS_USUAL:
+        put(simulation, chance, chance.uniform(0, FURTHEST), chance.uniform(0, MOST))
+
+
+def seen(
+    arm: str, simulation: Simulation, view: View, memory: Memory | None = None
+) -> hand.Picture:
     """What the network gets to see of this, with the arm as it stands now."""
     state = simulation.read()
     numbers = _hand(arm).numbers(state.joints, state.gripper)
-    return picture(view, hand.AREA, hand._arm(arm), state.joints, numbers)
+    return picture(view, hand.AREA, hand._arm(arm), state.joints, numbers, memory)
 
 
 @functools.cache
@@ -51,9 +60,7 @@ def example(arm: str, seed: int) -> any_arm.Example | None:
     """None if `pick-cube` failed."""
 
     def camera_of(simulation: Simulation) -> Callable[[], View]:
-        chance = np.random.default_rng([seed, 1])  # so that it has nothing to do with the scene
-        if chance.uniform() > AS_USUAL:
-            put(simulation, chance, chance.uniform(0, FURTHEST), chance.uniform(0, MOST))
+        somewhere(simulation, seed)
         take = simulation.cameras["front"].take
 
         def changed() -> View:

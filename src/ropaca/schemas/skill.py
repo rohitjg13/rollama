@@ -255,6 +255,14 @@ class Action(Model):
             examples=["quarter_turn"],
         ),
     ] = None
+    follows: Annotated[
+        bool,
+        Field(
+            description="Only for `quarter_turn`: whether the hand's place goes along with a cube "
+            "that a closing finger pushes. That matters for putting it down again, on arms like "
+            "the SO-101, where only one finger moves. It has to be the same as in the examples."
+        ),
+    ] = False
     rate_hz: Annotated[
         Positive, Field(le=50, description="How many actions a second.", examples=[10])
     ]
@@ -278,6 +286,8 @@ class Action(Model):
             raise mistake(
                 "Joint angles have no frame or rotation.", "Remove `frame` and `rotation`."
             )
+        if self.follows and self.rotation != "quarter_turn":
+            raise mistake("Only a hand with a place can follow a cube.", "Remove it.", "follows")
         return self
 
 
@@ -704,6 +714,13 @@ class TrainedOn(Model):
             "seen from in front and above, without the arm."
         ),
     ] = None
+    remembers: Annotated[
+        bool,
+        Field(
+            description="Only with an `area`. Whether its pictures showed what the arm hides as it "
+            "was last seen, and not as an empty table. It has to be the same as in the examples."
+        ),
+    ] = False
 
 
 class TestedOn(Model):
@@ -866,13 +883,14 @@ class LearnedSkill(_Skill):
             raise mistake("The model never hears of any options.", "Leave this out.", "params")
         if self.action.space == "joint" and self.model.joint_units is None:
             raise mistake("`joint_units` is missing.", "Add `joint_units: degrees`.", "model")
-        if self.action.space == "joint" and self.trained_on.area:
-            raise mistake(
-                "A network that knows its arm's joints gets the camera's own pictures.",
-                "Leave this out.",
-                "trained_on",
-                "area",
-            )
+        for name in ("area", "remembers"):
+            if self.action.space == "joint" and getattr(self.trained_on, name):
+                raise mistake(
+                    "A network that knows its arm's joints gets the camera's own pictures.",
+                    "Leave this out.",
+                    "trained_on",
+                    name,
+                )
         if self.action.rotation == "quarter_turn":
             self._check_hand()
         needed = {camera.role for camera in self.requires.cameras}

@@ -279,7 +279,7 @@ def test_a_skill_goes_on_learning(skill: Path, lerobot: LeRobot, tmp_path: Path)
     assert trained.name == "pick-red-cube-so101"
     assert trained.trained_on.model_dump() == {
         "arms": ["so101"], "episodes": 3, "simulated": True, "reference_images": {},
-        "area": None,
+        "area": None, "remembers": False,
     }  # fmt: skip
     assert trained.success == new(skill).success
     assert not (made / "README.md").exists()  # what it says was measured with the old weights

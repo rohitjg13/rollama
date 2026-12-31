@@ -43,9 +43,47 @@ ENOUGH = 0.5
 # Metres: how long the drawn fingers are, how far apart when open, and the cross on the table.
 FINGER, OPEN, CROSS = 0.04, 0.07, 0.02
 THICK = 1.4  # pixels
+NEAR = 0.035  # metres around the middle of the hand, where what it holds can be
+STILL_OPEN = 0.9  # of the hand's opening. Below that, it is closing around something
 
 
-def picture(view: View, area: Area, robot: Robot, joints: Array, hand: Sequence[float]) -> Picture:
+class Memory:
+    """What was last seen in each place, for the places that the arm hides now. Make a new one for
+    each run.
+
+    Things on the table don't move, except for what the hand holds. So once it closes, what is near
+    it gets forgotten, and isn't remembered until it opens again.
+    """
+
+    def __init__(self) -> None:
+        self._colours, self._known = np.zeros((HIGH, WIDE, 3)), np.zeros((HIGH, WIDE), bool)
+        self._was_open = self._holds = False
+
+    def add(
+        self, colours: Array, seen: NDArray[np.bool_], near: NDArray[np.bool_], gripper: float
+    ) -> None:
+        """Put what is remembered into a picture, and remember what is seen in it. `near` is where
+        something in the hand could be seen."""
+        is_open = gripper > STILL_OPEN
+        self._was_open = self._was_open or is_open
+        holds = self._was_open and not is_open
+        if holds and not self._holds:
+            self._known[near] = False
+        self._holds = holds
+        lies = seen & ~near if holds else seen
+        self._colours[lies], self._known[lies] = colours[lies], True
+        hidden = self._known & ~seen
+        colours[hidden], seen[hidden] = self._colours[hidden], True
+
+
+def picture(
+    view: View,
+    area: Area,
+    robot: Robot,
+    joints: Array,
+    hand: Sequence[float],
+    memory: Memory | None = None,
+) -> Picture:
     """What the network sees instead of this view. `hand` has the numbers in `skill.HAND`.
 
     Always call it from the same thread. Raises OSError with a sentence for the user."""
@@ -67,13 +105,41 @@ def picture(view: View, area: Area, robot: Robot, joints: Array, hand: Sequence[
         )
     colours = pictures.sample(view.image.astype(np.float32), places).reshape(HIGH, WIDE, 3)
     table = np.median(colours[near][seen[near]], axis=0)
-    return _draw(_filled(_lit(colours, table), seen, table), camera(area), hand)
+    colours = _lit(colours, table)
+    if memory:
+        memory.add(colours, seen, _near(area, view.position, hand), hand[-1])
+    return _draw(_filled(colours, seen, table), camera(area), hand)
 
 
 @functools.cache
 def camera(area: Area) -> tuple[Lens, Array, Array]:
     """The one whose pictures the network always gets, for this part of the table."""
     return scene.camera(area, WIDE, HIGH)
+
+
+@functools.cache
+def _table(area: Area) -> Array:
+    """The place on the plane at `HEIGHT` that each pixel shows, x and y in metres."""
+    lens, position, rotation = camera(area)
+    rows, columns = np.mgrid[:HIGH, :WIDE]
+    ways = np.stack(
+        [(columns - lens.cx) / lens.fx, (rows - lens.cy) / lens.fy, np.ones((HIGH, WIDE))], -1
+    )
+    ways = ways @ rotation.T
+    down = np.minimum(ways[..., 2], -1e-6)
+    table: Array = position[:2] + ways[..., :2] * ((HEIGHT - position[2]) / down)[..., None]
+    return table
+
+
+def _near(area: Area, camera_at: Array, hand: Sequence[float]) -> NDArray[np.bool_]:
+    """The pixels where something in the hand can be seen. The higher it is, the further behind its
+    place it seems to lie."""
+    middle = np.array(hand[:3], float)
+    above = max(camera_at[2] - middle[2], 0.05)
+    larger = (camera_at[2] - HEIGHT) / above
+    there = camera_at[:2] + (middle[:2] - camera_at[:2]) * larger
+    near: NDArray[np.bool_] = np.linalg.norm(_table(area) - there, axis=2) < NEAR * larger
+    return near
 
 
 @functools.lru_cache(maxsize=2)

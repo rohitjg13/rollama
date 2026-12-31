@@ -9,7 +9,7 @@ part works.
 
 This guide is about networks that know the joints of one kind of arm, and so only run there. There is another way, in which a network
 only knows the hand, and can try any arm that fits. In simulation, [one such network](../experiments/any-picture/README.md) picks up a cube with eight kinds of arm, and has learned with only four of them.
-It comes with ropaca as [`pick-red-cube`](../skills/pick-red-cube/README.md), but the examples for it come from scripts, and not from `ropaca record`.
+[Another](../experiments/stack/README.md) puts it into an area. They come with ropaca as [`pick-red-cube`](../skills/pick-red-cube/README.md) and [`put-red-cube`](../skills/put-red-cube/README.md), but the examples for them come from scripts, and not from `ropaca record`.
 
 ## What you need
 

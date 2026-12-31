@@ -255,6 +255,7 @@ In `kind: learned`. What a policy's numbers mean. See [the conventions](conventi
 | **`mode`** | `absolute`: where to go. `relative`: how far from where the arm was when the policy looked. `delta`: how far from the action before. So far, only `absolute` runs. | `absolute`, `relative`, `delta` | `absolute` |
 | `frame` | Only for `ee`: what the numbers are measured from. So far, only `base` runs. | `base`, `tool` | `base` |
 | `rotation` | Only for `ee`: how they say which way. `quarter_turn`: only how far the hand is turned about the vertical. After 90 degrees it looks the same again, as a cube does, and each arm takes the turn that is easiest for it. So far, only this one runs. | `rotvec`, `quarter_turn` | `quarter_turn` |
+| `follows` | Only for `quarter_turn`: whether the hand's place goes along with a cube that a closing finger pushes. That matters for putting it down again, on arms like the SO-101, where only one finger moves. It has to be the same as in the examples. `false` if left out. | `true` or `false` | `false` |
 | **`rate_hz`** | How many actions a second. | a number above 0, up to 50 | `10` |
 | **`seconds`** | How long the policy moves the arm. It can't say itself that it is done. | a number above 0, up to 600 | `15` |
 
@@ -299,6 +300,7 @@ In `kind: learned`.
 | **`simulated`** | Whether all its pictures came from a simulation. | `true` or `false` | `true` |
 | `reference_images` | From a camera's role to a picture from the training, in the skill's folder. Before a run on a real arm, people see it over what their camera sees. | as in the example | `{front: front.png}` |
 | `area` | Only for `space: ee`, and needed there: the part of the table that the network knows. It never gets the camera's own picture, but always one of this part, seen from in front and above, without the arm. | It has [these fields](#areas-and-area) |  |
+| `remembers` | Only with an `area`. Whether its pictures showed what the arm hides as it was last seen, and not as an empty table. It has to be the same as in the examples. `false` if left out. | `true` or `false` | `false` |
 
 ## `finetune`
 

@@ -1,0 +1,61 @@
+schema_version: 1
+name: put-red-cube
+version: 0.1.0
+description: "Put the red cube to the left, with a neural network"
+license: Apache-2.0
+kind: learned
+sdk: ">=0.1,<0.2"
+tags: [pick, place, learned]
+
+requires:
+  min_joints: 5
+  gripper: {type: two_finger, min_opening_mm: 35}
+  payload_g: 30
+  region:
+    shape: table_arc
+    radius_mm: [170, 300]
+    angle_deg: [-45, 45]
+    height_mm: [0, 60]
+    approach: down
+    tilt_tolerance_deg: 15
+  cameras:
+    - {role: front, min_width: 640, min_height: 480}
+
+setup:
+  text: "Put a red cube of 2 to 3 cm on the table, 17 to 30 cm in front of the arm. Leave the left side free: 16 to 28 cm in front, and 6 to 16 cm to the left."
+
+simulation:
+  supported: true
+  scene: scene.py
+
+success:
+  check: object_in_area
+  areas:
+    red cube: {x_mm: [160, 280], y_mm: [60, 160]}
+  timeout_s: 45
+
+action: {space: ee, frame: base, rotation: quarter_turn, follows: true, mode: absolute, rate_hz: 10, seconds: 30}
+model:
+  runtime: lerobot
+  policy: act
+  weights: "rohitjg/ropaca-put-red-cube@b9f2678e94438b602bb48d9b754f454d2c5066af"
+  inputs:
+    images: {front: observation.images.front}
+    state: [x, y, z, turn_cos, turn_sin, gripper]
+  outputs:
+    action: [x, y, z, turn_cos, turn_sin, gripper]
+trained_on:
+  arms: [so101, rx200, wx250s, panda]
+  episodes: 600
+  simulated: true
+  remembers: true
+  area: {x_mm: [60, 440], y_mm: [-320, 320]}
+tested_on:  # 100 new scenes for each arm, with `ropaca test`, in simulation
+  so101: {trials: 100, successes: 62}
+  rx200: {trials: 100, successes: 99}
+  wx250s: {trials: 100, successes: 98}
+  panda: {trials: 100, successes: 68}
+  vx300s: {trials: 100, successes: 100}
+  xarm7: {trials: 100, successes: 97}
+  gen3lite: {trials: 100, successes: 78}
+  arx-l5: {trials: 100, successes: 100}

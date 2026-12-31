@@ -13,7 +13,7 @@ from numpy.typing import NDArray
 
 from ropaca import library
 from ropaca.adapter import ByHand
-from ropaca.protocol import ParamValue, Result, SceneObject
+from ropaca.protocol import ParamValue, Refused, Result, SceneObject
 from ropaca.robot import Robot
 from ropaca.runtime.controller import Controller
 from ropaca.runtime.hand import Hand as Hand  # the other files take it from here
@@ -64,12 +64,16 @@ def attempt(
     seconds: float,
     say: Callable[[str], None] = ignore,
     look: Look | None = None,
+    *,
+    task: str = SKILL,
+    params: dict[str, ParamValue] = PARAMS,
+    follows: bool = False,
 ) -> Result:
-    """Let a policy move this arm for so long, and judge it as `ropaca test pick-cube` would.
+    """Let a policy move this arm for so long, and judge it as `ropaca test` would judge a `task`.
     `look` makes its pictures, if they aren't just those of the camera."""
     look = look or (lambda simulation, seen: shrunk(simulation.cameras["front"].take().image))
-    robot, (_, skill) = _arm(arm), library.skill(SKILL)
-    adapter = ByHand(robot, RATE, 1)
+    robot, (_, skill) = _arm(arm), library.skill(task)
+    adapter = ByHand(robot, RATE, 1, follows=follows)
     simulation = on_stage(robot, objects, seed=seed)
     safety = SafetyLayer(simulation, robot, on_event=say)
     try:
@@ -87,7 +91,7 @@ def attempt(
                 controller,
                 simulation.cameras,
                 skill,
-                PARAMS,
+                params,
                 speed=1,
                 share=lambda image: (),
                 say=say,
@@ -104,7 +108,7 @@ def attempt(
             if adapter.too_fast:
                 say(f"{adapter.too_fast} actions were too fast for this arm.")
             return session.verdict()
-    except SafetyStop as error:
+    except (SafetyStop, Refused) as error:
         return Result(success=False, code=error.code, message=str(error))
     finally:
         safety.disconnect()

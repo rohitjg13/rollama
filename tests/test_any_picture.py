@@ -9,9 +9,10 @@ from typing import Any
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from ropaca.cameras import Image
-from ropaca.perception.standard import picture
+from ropaca.perception.standard import HIGH, WIDE, Memory, picture
 from ropaca.perception.viewpoint import seen_from
 from ropaca.types import Array, View
 
@@ -99,3 +100,27 @@ def test_the_hand_is_drawn_where_the_numbers_say(experiment: Any) -> None:
     rows, columns = np.nonzero(image.max(axis=2) < 60)
     assert len(rows) > 50
     assert np.hypot(rows - row, columns - column).max() < 45
+
+
+def test_what_the_hand_took_away_is_forgotten_and_the_rest_is_not() -> None:
+    """The arm hides two things, and then takes one of them with it."""
+    memory, everything = Memory(), np.ones((HIGH, WIDE), dtype=np.bool_)
+    table, taken, other = np.full((HIGH, WIDE, 3), 200.0), np.s_[50:60, 50:60], np.s_[90:99, 90:99]
+    near, hidden = np.zeros((2, HIGH, WIDE), dtype=np.bool_)
+    table[taken], table[other] = 10, 20
+    near[45:65, 45:65] = hidden[taken] = hidden[other] = True
+
+    def seen(gripper: float, near: NDArray[np.bool_], *, hides: bool = True) -> Array:
+        clear = everything & ~hidden if hides else everything.copy()
+        colours = np.where(clear[..., None], table, 0)
+        memory.add(colours, clear, near, gripper)
+        return np.where(clear[..., None], colours, -1)
+
+    seen(1, near, hides=False)
+    assert (seen(1, near) == table).all()
+    for _ in range(2):  # it closes, and then it holds something
+        now = seen(0.3, near)
+        assert (now[taken] == -1).all()
+        assert (now[other] == 20).all()
+    # Later the hand is above the other one. That stays remembered, as it was before.
+    assert (seen(0.3, hidden)[other] == 20).all()

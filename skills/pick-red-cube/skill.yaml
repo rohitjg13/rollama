@@ -1,6 +1,6 @@
 schema_version: 1
 name: pick-red-cube
-version: 0.2.0
+version: 0.3.0
 description: "Pick up the red cube, with a neural network"
 license: Apache-2.0
 kind: learned
@@ -37,7 +37,7 @@ action: {space: ee, frame: base, rotation: quarter_turn, mode: absolute, rate_hz
 model:
   runtime: lerobot
   policy: act
-  weights: "rohitjg/ropaca-pick-red-cube@3a98c70cf7a9bfe0234735aa05f568892ba6a348"
+  weights: "rohitjg/ropaca-pick-red-cube@423a9b861af1623c91022e3e75b920a8f2a72c20"
   inputs:
     images: {front: observation.images.front}
     state: [x, y, z, turn_cos, turn_sin, gripper]
@@ -47,13 +47,14 @@ trained_on:
   arms: [so101, rx200, wx250s, panda]
   episodes: 600
   simulated: true
+  remembers: true
   area: {x_mm: [60, 440], y_mm: [-320, 320]}
 tested_on:  # 100 new scenes for each arm, with `ropaca test`, in simulation
-  so101: {trials: 100, successes: 64}
-  rx200: {trials: 100, successes: 98}
-  wx250s: {trials: 100, successes: 98}
-  panda: {trials: 100, successes: 73}
-  vx300s: {trials: 100, successes: 97}
-  xarm7: {trials: 100, successes: 94}
-  gen3lite: {trials: 100, successes: 56}
-  arx-l5: {trials: 100, successes: 88}
+  so101: {trials: 100, successes: 73}
+  rx200: {trials: 100, successes: 100}
+  wx250s: {trials: 100, successes: 99}
+  panda: {trials: 100, successes: 85}
+  vx300s: {trials: 100, successes: 100}
+  xarm7: {trials: 100, successes: 96}
+  gen3lite: {trials: 100, successes: 83}
+  arx-l5: {trials: 100, successes: 100}

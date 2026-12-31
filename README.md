@@ -61,6 +61,7 @@ These robot skills are built in. `ropaca run NAME --help` shows their options.
 | [`draw-shape`](skills/draw-shape/README.md) | Draws a star, a heart, a house or another shape with a pen |
 | [`tic-tac-toe`](skills/tic-tac-toe/README.md) | Plays with three cubes for each side, and moves both |
 | [`pick-red-cube`](skills/pick-red-cube/README.md) | Picks up a red cube, with a neural network for any arm that fits |
+| [`put-red-cube`](skills/put-red-cube/README.md) | Puts a red cube into an area on the left, with a neural network too |
 
 ## One neural network for any arm that fits
 
@@ -71,18 +72,21 @@ alt="Eight different simulated robot arms pick up the same red cube at the same 
 
 ```bash
 ropaca run pick-red-cube --arm vx300s --sim
+ropaca run put-red-cube --arm vx300s --sim
 ```
 
-A neural network that has learned with one arm usually fails with another. This one never sees an arm: ropaca hides it in the camera's picture and draws the
-same simple hand instead. The network says where that hand should go, and ropaca works out the joints. It learned with four of these arms, and picks up the
-cube with all eight.
+A neural network that has learned with one arm usually fails with another. Ours never see an arm: ropaca hides it in the camera's picture and draws the
+same simple hand instead. The network says where that hand should go, and ropaca works out the joints. Both learned with four of these arms, and work with
+all eight.
 
 - **Try it on yours.** It needs at least 5 joints, two fingers that open 35 mm, and a hand that can point straight down 17 to 30 cm from the arm's base.
   `ropaca check` says whether your arm fits. Even then it may fail: two of the four new arms only did well after we had corrected something in ropaca.
 - **A real arm has to wait.** If the network didn't learn on that kind of arm, it first has to work in at least half of 20 simulated trials there.
-- **It doesn't always work.** Depending on the arm, it got the cube in 56 to 98 of 100 new scenes. The clip shows a scene that all eight managed.
-- **It is one task, and all of it is simulated.** The program `pick-cube` does the same more often. [How we made the network, and what failed](experiments/any-picture/README.md).
-- **The first time, it asks before it downloads** LeRobot and PyTorch (about 250 MB on a Mac, 400 MB on Linux) and the network (206 MB). It doesn't run on Windows yet.
+- **They don't always work.** Depending on the arm, `pick-red-cube` got the cube in 73 to 100 of 100 new scenes, and `put-red-cube` put it into its area
+  in 62 to 100 of 100 scenes. The clip shows a scene that all eight managed.
+- **Each does one thing, and all of it is simulated.** The programs `pick-cube` and `sort-by-colour` do the same more often. How we made the networks, and what
+  failed: [the first one](experiments/any-picture/README.md), and [the better one and the second task](experiments/stack/README.md).
+- **The first time, it asks before it downloads** LeRobot and PyTorch (about 250 MB on a Mac, 400 MB on Linux) and the network (206 MB each). They don't run on Windows yet.
 
 ## Can your arm do it?
 
@@ -191,7 +195,8 @@ We publish the numbers, including the bad ones. **All of them are from simulatio
 | sort-by-colour, red cube, blue cube | 38 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 40 of 40 | 39 of 40 |
 | draw-shape, star | 40 of 40 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 | 20 of 20 | 0 of 20 | 20 of 20 |
 | tic-tac-toe, red cube, blue cube | 39 of 40 | 40 of 40 | 40 of 40 | 38 of 40 | 39 of 40 | 37 of 40 | 40 of 40 | 40 of 40 |
-| pick-red-cube | 64 of 100 | 98 of 100 | 98 of 100 | 73 of 100 | 56 of 100 | 94 of 100 | 97 of 100 | 88 of 100 |
+| pick-red-cube | 73 of 100 | 99 of 100 | 100 of 100 | 85 of 100 | 83 of 100 | 96 of 100 | 100 of 100 | 100 of 100 |
+| put-red-cube | 62 of 100 | 98 of 100 | 99 of 100 | 68 of 100 | 78 of 100 | 97 of 100 | 100 of 100 | 100 of 100 |
 
 Each number is a count of new, random scenes. Few of them say little: 38 of 40 means that the true rate is probably 83-99%. An empty field means that
 we haven't measured it. All arms run the same file, unchanged.
@@ -199,7 +204,7 @@ we haven't measured it. All arms run the same file, unchanged.
 - `pick-cube` isn't made for balls: they roll away as the gripper closes.
 - The simulated ViperX sticks in its elbow while it draws. So its pen is 3.1 mm beside the star, and 3 are allowed.
 
-The seeds to repeat them are in [results.json](docs/results.json). Every night, the same trials run again, except those of the neural network, which would take
+The seeds to repeat them are in [results.json](docs/results.json). Every night, the same trials run again, except those of the neural networks, which would take
 too long there. To repeat them yourself: `uv run scripts/measure.py`.
 
 ## What it can't do
@@ -207,7 +212,7 @@ too long there. To repeat them yourself: `uv run scripts/measure.py`.
 - **Promise anything about a real arm.** Nobody has tried it on one yet, and success in simulation says little
   about that.
 - **Make every robot skill work on every arm.** Most that use a neural network need fine-tuning on a
-  new arm. [The one above](#one-neural-network-for-any-arm-that-fits) doesn't, but nobody can say beforehand how well it does there.
+  new arm. [The ones above](#one-neural-network-for-any-arm-that-fits) don't, but nobody can say beforehand how well they do there.
 - **Replace a power switch.** ropaca limits what an arm does, but it isn't a safety system.
   [Read this first](SAFETY.md).
 

@@ -40,9 +40,9 @@ PARAMS: dict[str, dict[str, ParamValue]] = {
     "draw-shape": {"shape": "star"},
     "tic-tac-toe": {"speed": 1.0},
 }
-# In the first scene, the pen has a colour that is easy to see. In the second, the network picks up
-# the cube, which it doesn't manage every time.
-SEEDS = {"draw-shape": 5, "pick-red-cube": 6000010}
+# In the first scene, the pen has a colour that is easy to see. In the others, the network does its
+# task, which it doesn't manage every time.
+SEEDS = {"draw-shape": 5, "pick-red-cube": 6000010, "put-red-cube": 46030643}
 COMMAND = 'ropaca run pick-cube --object "red cube" --arm '
 
 WIDTH, PICTURE, TEXT = 960, 400, 176  # pixels

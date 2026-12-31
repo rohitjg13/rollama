@@ -24,7 +24,9 @@ import examples  # first, because it says where the other experiments are
 import numpy as np
 
 from ropaca import protocol
+from ropaca.adapter import USUAL
 from ropaca.matcher import Trials
+from ropaca.perception.standard import Memory
 from ropaca.sim import Simulation
 
 import hand  # isort: skip
@@ -34,9 +36,12 @@ LEARNT = ("so101", "rx200", "wx250s", "panda")
 FINAL = 3_000_000  # the first seed of the one test at the end
 
 
-def attempt(arm: str, seed: int, policy: hand.Policy, far: float, turned: float) -> dict[str, Any]:
+def attempt(
+    arm: str, seed: int, policy: hand.Policy, far: float, turned: float, remember: bool = False
+) -> dict[str, Any]:
     """Whether it worked, and how far beside the cube the open hand was at its lowest."""
     objects, way = any_arm.scene(arm, seed), []
+    memory = Memory() if remember else None
 
     def look(simulation: Simulation, seen: hand.Numbers) -> hand.Picture:
         if not way:
@@ -51,10 +56,12 @@ def attempt(arm: str, seed: int, policy: hand.Policy, far: float, turned: float)
 
             way.append(seen)
             simulation.after_tick = note
-        return examples.seen(arm, simulation, simulation.cameras["front"].take())
+        return examples.seen(arm, simulation, simulation.cameras["front"].take(), memory)
 
     said: list[str] = []
-    result = hand.attempt(arm, seed, objects, policy, any_arm.SECONDS, said.append, look)
+    # As in ropaca, an arm that has to move more slowly gets more time.
+    seconds = any_arm.SECONDS / min(1, hand._arm(arm).profile.limits.max_tool_speed_mps / USUAL)
+    result = hand.attempt(arm, seed, objects, policy, seconds, said.append, look)
     red = next(thing for thing in objects if thing.colour == "red").position
     places = np.array(way)
     opened = int(np.argmax(places[:, -1] > 0.9 * places[:, -1].max()))
@@ -107,6 +114,7 @@ def main() -> None:
     parser.add_argument("--far", type=float, default=0)
     parser.add_argument("--turned", type=float, default=0)
     parser.add_argument("--device")
+    parser.add_argument("--remember", action="store_true", help="for a network that learned so")
     parser.add_argument("--save", type=Path)
     asked = parser.parse_args()
     if asked.model and asked.arm not in LEARNT and asked.seed < FINAL:
@@ -117,6 +125,7 @@ def main() -> None:
         "arm": asked.arm,
         "far": asked.far,
         "turned": asked.turned,
+        **({"remembers": True} if asked.remember else {}),
     }
     kept = asked.save.read_text().splitlines() if asked.save and asked.save.exists() else []
     done = {row["seed"]: row for row in map(json.loads, kept) if row.items() >= case.items()}
@@ -129,7 +138,7 @@ def main() -> None:
             policy = None if row else model or played_back(asked.arm, seed)
             if policy:
                 row = {**case, "seed": seed}
-                row |= attempt(asked.arm, seed, policy, asked.far, asked.turned)
+                row |= attempt(asked.arm, seed, policy, asked.far, asked.turned, asked.remember)
                 if asked.save:
                     with asked.save.open("a") as file:
                         print(json.dumps(row), file=file)

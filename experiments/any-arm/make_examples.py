@@ -91,6 +91,47 @@ def example(
     return Example(pictures, states, actions, np.array(qpos), things)
 
 
+def created(folder: Path) -> Any:
+    """An empty LeRobot dataset."""
+    from lerobot.datasets.lerobot_dataset import LeRobotDataset
+
+    numbers: dict[str, Any] = {
+        "dtype": "float32",
+        "shape": (len(hand.NAMES),),
+        "names": hand.NAMES,
+    }
+    picture = {"dtype": "video", "shape": (240, 320, 3), "names": ["height", "width", "channels"]}
+    return LeRobotDataset.create(
+        repo_id=f"local/{folder.name}",
+        root=folder,
+        fps=hand.RATE,
+        robot_type="ropaca_any_simulated",
+        features={
+            "observation.images.front": picture,
+            "observation.state": numbers,
+            "action": numbers,
+        },
+    )
+
+
+def add(
+    dataset: Any,
+    pictures: NDArray[np.uint8],
+    states: NDArray[np.float32],
+    actions: NDArray[np.float32],
+) -> None:
+    for image, state, action in zip(pictures, states, actions, strict=True):
+        dataset.add_frame(
+            {
+                "observation.images.front": image,
+                "observation.state": state,
+                "action": action,
+                "task": one_arm.TASK,
+            }
+        )
+    dataset.save_episode()
+
+
 def main(example: Callable[[str, int], Example | None] = example) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
@@ -100,25 +141,7 @@ def main(example: Callable[[str, int], Example | None] = example) -> None:
     parser.add_argument("--only", nargs="+", help="these of the arms, each with its usual seeds")
     asked = parser.parse_args()
 
-    from lerobot.datasets.lerobot_dataset import LeRobotDataset
-
-    numbers: dict[str, Any] = {
-        "dtype": "float32",
-        "shape": (len(hand.NAMES),),
-        "names": hand.NAMES,
-    }
-    picture = {"dtype": "video", "shape": (240, 320, 3), "names": ["height", "width", "channels"]}
-    dataset = LeRobotDataset.create(
-        repo_id=f"local/{asked.folder.name}",
-        root=asked.folder,
-        fps=hand.RATE,
-        robot_type="ropaca_any_simulated",
-        features={
-            "observation.images.front": picture,
-            "observation.state": numbers,
-            "action": numbers,
-        },
-    )
+    dataset = created(asked.folder)
     scenes = asked.folder / "scenes"
     scenes.mkdir()
     with (
@@ -139,16 +162,7 @@ def main(example: Callable[[str, int], Example | None] = example) -> None:
                     if episode is None:
                         failed.append(each)
                         continue
-                    for image, state, action in zip(*episode[:3], strict=True):
-                        dataset.add_frame(
-                            {
-                                "observation.images.front": image,
-                                "observation.state": state,
-                                "action": action,
-                                "task": one_arm.TASK,
-                            }
-                        )
-                    dataset.save_episode()
+                    add(dataset, *episode[:3])
                     episode.save_scene(scenes / f"{arm}-{each}.npz", arm, each)
                     done += 1
             print(f"{arm}: {done} examples. {len(failed)} runs failed: {failed}", flush=True)

@@ -16,6 +16,7 @@ from ropaca.schemas import LearnedSkill
 
 ROOT = Path(__file__).parents[1]
 README = (ROOT / "README.md").read_text()
+NETWORKS = {"pick-red-cube", "put-red-cube"}
 
 
 def blocks(language: str, text: str = README) -> list[str]:
@@ -41,7 +42,7 @@ def test_its_commands_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     assert len(tried) >= 3
     for words in tried:
         words = ["2" if word == "20" else word for word in words]  # enough trials for here
-        if "pick-red-cube" in words:  # it would download 600 MB. nightly.yml does that
+        if NETWORKS & {*words}:  # they would download 800 MB. nightly.yml does that
             words = ["check", *(word for word in words[1:] if word != "--sim")]
         done = CliRunner().invoke(app, words)
         assert done.exit_code == 0, done.output
@@ -101,9 +102,10 @@ def test_its_numbers_are_the_recorded_ones() -> None:
     assert f"likely {example[3]}" in str(Trials(int(example[1]), int(example[2])))
 
 
-def test_the_network_says_what_was_recorded() -> None:
+@pytest.mark.parametrize("name", sorted(NETWORKS))
+def test_a_network_says_what_was_recorded(name: str) -> None:
     """ropaca shows the numbers in its skill.yaml to everybody, so nobody may type in others."""
-    skill = library.skill("pick-red-cube")[1]
+    skill = library.skill(name)[1]
     assert isinstance(skill, LearnedSkill)
     recorded = {
         each["arm"]: (each["worked"], each["trials"], each["skill_version"], each["left_out"])
@@ -144,6 +146,8 @@ def test_the_website_is_complete_and_its_number_is_recorded() -> None:
     assert so101["params"]["object"] == "red cube"
     shown = re.findall(r"picked up a red cube in (\d+) of (\d+) trials", page)
     assert shown == [(str(so101["worked"]), str(so101["trials"]))]
-    network = {each["worked"] for each in results if each["skill"] == "pick-red-cube"}
-    for text in (page, README, (ROOT / "CHANGELOG.md").read_text()):
-        assert re.search(rf"in {min(network)} to {max(network)} of 100\s", text)
+    changes = (ROOT / "CHANGELOG.md").read_text()
+    for name, texts in (("pick", (page, README, changes)), ("put", (README, changes))):
+        network = {each["worked"] for each in results if each["skill"] == f"{name}-red-cube"}
+        for text in texts:
+            assert re.search(rf"in {min(network)} to {max(network)} of 100\s", text)

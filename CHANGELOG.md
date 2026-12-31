@@ -2,6 +2,19 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
+## 0.7.0, 31 December 2026
+
+A better neural network, and a second one for another task. **Everything is still untested on hardware**, and all numbers are from simulations.
+
+- **`pick-red-cube` works more often.** In simulation, it picked up the cube in 73 to 100 of 100 scenes, depending on the arm. In all, that is 736 of the same 800 scenes in which the last
+  version managed 668. The new network has also learned from examples in which the hand was a little beside its way, and remembers what the arm hides from the camera.
+- **New: `ropaca run put-red-cube`** picks up the red cube and puts it into an area on the left, with a neural network for any arm that fits. In simulation, it worked in 62 to 100 of 100 scenes, depending
+  on the arm, and four of the eight arms were not in its training. [How both were made, and what failed](experiments/stack/README.md).
+- Fixed: after a fast movement by a neural network, the hand of some arms stood up to 3 cm beside its place for a few seconds. ropaca had taken it for sagging that every motor is a little late while it moves.
+- Arms with seven joints lean their hand less when a neural network works close to their base.
+- `skill.yaml` has two new fields for neural networks that only know the hand: `trained_on.remembers` and `action.follows`. [All fields](docs/skill-yaml.md).
+- The first time, ropaca downloads the new network (206 MB). The old one stays on the disk, in the folder `models` of ropaca's data.
+
 ## 0.6.1, 31 December 2026
 
 - **Neural networks run with Python 3.14.** Before, LeRobot didn't start there, and `uv` takes that Python by itself. ropaca also repairs what an older version has installed.

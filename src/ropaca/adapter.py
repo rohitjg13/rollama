@@ -14,7 +14,7 @@ import numpy as np
 from ropaca.robot import Robot
 from ropaca.runtime.controller import Controller
 from ropaca.runtime.hand import Hand
-from ropaca.safety.layer import HANGS
+from ropaca.safety.layer import FOLLOWS, HANGS
 from ropaca.schemas import LearnedSkill, Skill
 from ropaca.schemas.skill import HAND
 from ropaca.types import TICK, Array, JointTargets, RobotState
@@ -34,9 +34,10 @@ REACHED = 0.01
 USUAL = 0.5
 
 # An arm hangs a little below where it is told to go, and a policy that goes on from there gets
-# further away with every look. So after each look, this much of what is missing is added, up to as
-# much as the safety layer allows an arm to hang.
-CORRECTS = 0.5
+# further away with every look. So after each look, what is missing is added, up to as much as the
+# safety layer allows an arm to hang. A moving arm is also a little behind, and that isn't hanging.
+# So only what is outside of its way in the last ticks counts.
+BEHIND = round(FOLLOWS / TICK)
 
 
 class NotForThisArm(ValueError):
@@ -74,13 +75,15 @@ class Adapter:
         self.too_fast = 0  # how many actions were further away than the arm gets in time
         self.too_far = 0  # and how many were for a place where the hand can't get at all
         self.aim: JointTargets | None = None  # where `steer` wants the arm now
+        self._aims: deque[Array] = deque(maxlen=BEHIND + 1)  # and where it did just before
 
     @classmethod
     def of(cls, skill: LearnedSkill, robot: Robot, speed: float) -> "Adapter":
         """The skill has to suit this arm. `speed` also stretches the time."""
         policy = skill.model
         if skill.action.space == "ee":
-            return ByHand(robot, skill.action.rate_hz * speed, speed)
+            follows = skill.action.follows
+            return ByHand(robot, skill.action.rate_hz * speed, speed, follows=follows)
         return cls(
             robot,
             skill.action.rate_hz * speed,
@@ -142,6 +145,8 @@ class Adapter:
             # The control thread goes on calling this while the policy thinks. Then the arm holds.
             if way:
                 self.aim = way.popleft()
+            if self.aim:
+                self._aims.append(self.aim.joints)
             return self.aim or sent
 
         controller.steer(step, lambda: waits and bool(way))
@@ -151,9 +156,11 @@ class Adapter:
 class ByHand(Adapter):
     """For a policy that knows no joints and only says where the hand should go."""
 
-    def __init__(self, robot: Robot, rate_hz: float, speed: float) -> None:
+    def __init__(
+        self, robot: Robot, rate_hz: float, speed: float, *, follows: bool = False
+    ) -> None:
         super().__init__(robot, rate_hz * _pace(robot), speed, degrees=False)
-        self._hand = Hand(robot)
+        self._hand = Hand(robot, follows=follows)
         self._hangs: Array = np.zeros(len(robot.joints))
         self._last: Array | None = None  # the posture for the last action, reached or not
 
@@ -180,8 +187,11 @@ class ByHand(Adapter):
         waits: bool = True,
     ) -> JointTargets:
         if self.aim and not controller.state.estimated:
-            missing = self.aim.joints - self._hangs - controller.state.joints
-            self._hangs = np.clip(self._hangs + CORRECTS * missing, -HANGS, HANGS)
+            # A copy, because on a real arm the control thread goes on adding to it.
+            way = np.array(list(self._aims) or [self.aim.joints]) - self._hangs
+            is_at = controller.state.joints
+            missing = is_at.clip(way.min(axis=0), way.max(axis=0)) - is_at
+            self._hangs = np.clip(self._hangs + missing, -HANGS, HANGS)
         return super().steer(controller, actions, most=most, waits=waits)
 
 

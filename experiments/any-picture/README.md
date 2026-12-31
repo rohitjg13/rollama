@@ -2,7 +2,7 @@
 
 **The goal:** a skill is trained once. Then it works on several robot arms, with the camera wherever it stands, and nobody has to train it again.
 
-**Everything here is simulated and untested on hardware.** The experiment isn't finished either: the final test is still to come, so there is no yes or no yet.
+**Everything here is simulated and untested on hardware.** This page is about the first version of the network, `pick-red-cube` 0.2.0. A better one comes with ropaca now, and [the next experiment](../stack/README.md) says how it was made.
 
 ## In short
 

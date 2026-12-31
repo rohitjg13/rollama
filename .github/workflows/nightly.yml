@@ -25,7 +25,7 @@ jobs:
         run: uv run scripts/measure.py
 
   network:
-    name: Anyone can download the neural network, and it works
+    name: Anyone can download the neural networks, and they work
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,3 +37,4 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends libegl1 libgl1-mesa-dri
       - run: uv sync --locked
       - run: uv run ropaca run pick-red-cube --arm wx250s --sim --headless --seed 198710 --yes
+      - run: uv run ropaca run put-red-cube --arm wx250s --sim --headless --seed 11499962 --yes
