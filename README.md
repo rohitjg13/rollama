@@ -11,11 +11,10 @@ uvx ropaca demo
 ```
 
 No robot, no GPU, no account. A simulated arm starts moving on your laptop. You need
-[uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon. On Windows, ropaca
-can only simulate. An automatic test tries that on GitHub's computers, but no person has used it there yet.
+[uv](https://docs.astral.sh/uv/) and Linux or a Mac with Apple silicon, or Windows for simulation only.
 
-**So far, "no arm at all" is the only one of the three that has been tried.** What ropaca needs for a real
-SO-101 or a [homemade arm](#a-homemade-arm) is written, but untested on hardware.
+Simulation only for now. The parts for a real SO-101 and for a [homemade arm](#a-homemade-arm) are written, and yet to be
+tested on a real arm.
 
 ## Run a robot skill
 
@@ -65,7 +64,7 @@ These robot skills are built in. `ropaca run NAME --help` shows their options.
 
 ## One neural network for any arm that fits
 
-**Tested on eight so far, all simulated.**
+Tested on eight so far, all simulated.
 
 <p align="center"><img src="docs/assets/network.gif" width="960"
 alt="Eight different simulated robot arms pick up the same red cube at the same time. Four of them are marked as never seen by the network"></p>
@@ -84,7 +83,7 @@ all eight.
 - **A real arm has to wait.** If the network didn't learn on that kind of arm, it first has to work in at least half of 20 simulated trials there.
 - **They don't always work.** Depending on the arm, `pick-red-cube` got the cube in 85 to 100 of 100 new scenes, and `put-red-cube` put it into its area
   in 65 to 100 of 100 scenes. The clip shows a scene that all eight managed.
-- **Each does one thing, and all of it is simulated.** The programs `pick-cube` and `sort-by-colour` do the same more often. How we made the networks, and what
+- **Each does one thing.** The programs `pick-cube` and `sort-by-colour` do the same more often. How we made the networks, and what
   failed: [the first one](experiments/any-picture/README.md), and [the better one and the second task](experiments/stack/README.md).
 - **The first time, it asks before it downloads** LeRobot and PyTorch (about 250 MB on a Mac, 400 MB on Linux) and the network (206 MB each). They don't run on Windows yet.
 
@@ -106,8 +105,7 @@ pick-cube on Koch low-cost arm: NOT COMPATIBLE
 
 ## A real SO-101
 
-**Untested on hardware.** All of this passes its tests on a fake arm that we wrote from the maker's documents,
-and nobody has tried it on a real one. If you want to be the first, begin with the
+Yet to be tested on a real arm. It passes its tests on a fake one that we wrote from the maker's documents. Begin with the
 [checklist](docs/hardware-checklist-so101.md), which goes in small steps, and with [SAFETY.md](SAFETY.md).
 
 ```bash
@@ -124,7 +122,7 @@ before you have typed `go`, unless a robot skill has already proved itself in tw
 
 ## A homemade arm
 
-**Untested on hardware.** For an arm with 4 to 6 joints, a gripper, hobby servos and an ESP32 board. You need no model of it and
+Yet to be tested on a real arm. For an arm with 4 to 6 joints, a gripper, hobby servos and an ESP32 board. You need no model of it and
 no programming. Begin with [how to add your arm](docs/add-your-arm.md) and [how to wire it](docs/wiring.md), best before you screw it
 together, and go through the [checklist](docs/hardware-checklist-homemade.md) the first time. These are the commands in it:
 
@@ -183,7 +181,7 @@ that are in the list, and refuses versions that turned out to do harm. It can't 
 
 ## Does it work?
 
-We publish the numbers, including the bad ones. **All of them are from simulations. Nobody has tried a real arm yet.**
+We publish the numbers, including the bad ones. All of them are from simulations.
 
 | Robot skill | SO-101 | WidowX 250 S | ReactorX-200 | Franka Panda | Kinova Gen3 lite | UFACTORY xArm 7 | ViperX 300 S | ARX L5 |
 |---|---|---|---|---|---|---|---|---|
@@ -209,7 +207,7 @@ too long there. To repeat them yourself: `uv run scripts/measure.py`.
 
 ## What it can't do
 
-- **Promise anything about a real arm.** Nobody has tried it on one yet, and success in simulation says little
+- **Promise anything about a real arm.** Success in simulation says little
   about that.
 - **Make every robot skill work on every arm.** Most that use a neural network need fine-tuning on a
   new arm. [The ones above](#one-neural-network-for-any-arm-that-fits) don't, but nobody can say beforehand how well they do there.
@@ -234,7 +232,7 @@ arm's limits. The robot skill never talks to a motor.
 [LeRobot](https://github.com/huggingface/lerobot) collects data and trains neural networks for robots.
 ropaca doesn't replace that. It packages robot skills, checks them against an arm and runs them, also those that
 [you train with LeRobot](docs/learned-skills.md). With [a plugin](lerobot_robot_ropaca/README.md), LeRobot's own programs
-can move a ropaca arm. It is untested on hardware.
+can move a ropaca arm. Only tried in simulation.
 
 ## Join in
 
