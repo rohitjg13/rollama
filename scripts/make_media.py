@@ -7,7 +7,8 @@
 The first shows the same command on every arm in ARMS, next to each other. The second shows the
 robot skill that the file is named after, only on the first of these arms, larger and without the
 command, and puts a still picture next to the clip. The third makes a picture of every built-in arm.
-After the last two, run make_files.py.
+After the last two, run make_files.py. `website/static/two-arms.webp` is the first one without the
+commands, for the home page.
 """
 
 import contextlib
@@ -135,6 +136,18 @@ def clip(name: str) -> list[Image.Image]:
     return film(ARMS[0], *WEBSITE, label_size=30, name=name, times=times).pictures
 
 
+def side_by_side() -> list[Image.Image]:
+    takes = [film(arm, WIDTH // len(ARMS), label_size=18).pictures for arm in ARMS]
+    frames = []
+    for number in range(max(map(len, takes))):
+        frame = Image.new("RGB", (WIDTH, PICTURE))
+        for column, pictures in enumerate(takes):
+            picture = pictures[min(number, len(pictures) - 1)]
+            frame.paste(picture, (column * WIDTH // len(ARMS), 0))
+        frames.append(frame)
+    return frames
+
+
 def portrait(robot: Robot) -> Image.Image:
     """The arm at its home position, on an empty table."""
     width, height = WEBSITE
@@ -237,6 +250,7 @@ if __name__ == "__main__":
             portrait(Robot.load(profile)).save(goal, quality=80, method=6)
         sys.exit()
     if sys.argv[1].endswith(".webp"):
-        save_for_website(clip(Path(sys.argv[1]).stem), Path(sys.argv[1]))
+        goal = Path(sys.argv[1])
+        save_for_website(side_by_side() if goal.stem == "two-arms" else clip(goal.stem), goal)
         sys.exit()
     save(compose([film(arm, WIDTH // len(ARMS)) for arm in ARMS]), Path(sys.argv[1]))

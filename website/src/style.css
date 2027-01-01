@@ -93,12 +93,56 @@ button:hover, button[aria-pressed="true"] { background: var(--ink); color: var(-
 .clip { margin-top: 2.5rem; }
 .clip img { display: block; width: 100%; height: auto; }
 .clip .action { margin: .75rem 0 0; }
+
+/* The home page */
+.hero h1 { max-width: 16ch; }
+.hero .clip { margin: 2rem 0 0; }
 @media (min-width: 60rem) {
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
-  .hero h1, .hero .lead { grid-column: 1 / -1; }
-  .state, .try { grid-column: 1; }
-  .clip { grid-column: 2; grid-row: 3 / span 2; margin-top: 1.5rem; }
+  .hero h1, .hero .clip { grid-column: 1 / -1; }
+  .hero .lead { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+  .hero .state { margin-top: 3rem; }
+  .hero .try { margin-top: 3rem; }
+  .beside { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: center; margin-top: clamp(3rem, 7vw, 5.5rem); }
+  .beside h2 { margin-top: 0; }
+  .film { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
+  .film .clip { margin-top: 0; }
 }
+.code { max-width: none; font-size: clamp(.8125rem, 1.25vw, .9375rem); line-height: 1.6; }
+.choose { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0 2rem; }
+.choose[hidden], .film[hidden] { display: none; }
+.film h3 { max-width: 24ch; margin-bottom: .75rem; }
+.lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(45%, 11rem), 1fr)); gap: 1.25rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.lineup a { display: block; }
+.lineup img { display: block; width: 100%; height: auto; margin-bottom: .35rem; }
+.tried { max-width: 52rem; }
+
+/* The arms stay where they are while the steps go by. reach.js adds `live`. Without it, it is a list. */
+.story { margin-top: clamp(3rem, 7vw, 5.5rem); }
+.story h2 { margin-top: 0; }
+.steps { margin: 1.5rem 0 0; padding-left: 1.25rem; }
+.steps li { margin-bottom: 1.5rem; }
+.steps li::marker { font-weight: 700; font-size: 1.25rem; }
+.steps p { margin-bottom: .5rem; }
+.live { height: 480vh; }
+.live .stage { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100vh; height: 100svh; }
+.live .mats { gap: .5rem clamp(1.5rem, 4vw, 3.5rem); margin-top: .5rem; }
+.live .mats svg { max-height: 54vh; }
+.live .steps { display: grid; }
+.live .steps li { grid-area: 1 / 1; margin: 0; opacity: 0; transition: opacity .2s; }
+.live .steps li.now { opacity: 1; }
+@media (max-width: 50rem) {
+  .live .mats svg { max-height: 23vh; }
+  .live .mats figcaption { margin: 0; font-size: 1rem; line-height: 1.2; }
+  .live .steps { margin-top: .75rem; font-size: 1rem; line-height: 1.4; }
+}
+.reach { fill: none; stroke: var(--ink); stroke-width: .35; stroke-dasharray: 1.2 .9; }
+.measure { fill: none; stroke: var(--ink); stroke-width: .35; }
+.ray { fill: none; stroke: var(--ink); stroke-width: .3; stroke-dasharray: .9 .7; }
+.found { fill: none; stroke: var(--ink); stroke-width: .45; }
+.camera { fill: var(--ink); }
+.eye { fill: var(--mat); stroke: var(--ink); stroke-width: .5; }
+.says { fill: var(--ink); font-size: 2.300px; font-weight: 700; paint-order: stroke; stroke: var(--mat); stroke-width: .9px; stroke-linejoin: round; }
 
 .control { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; max-width: none; margin: 1.5rem 0 1rem; }
 .control[hidden] { display: none; }
@@ -125,7 +169,7 @@ footer { margin-top: clamp(3rem, 8vw, 6rem); }
 .link { stroke: var(--built); stroke-width: 3.200; }
 .finger-outline { stroke: var(--edge); stroke-width: 1.700; }
 .finger { stroke: var(--built); stroke-width: .95; }
-figure:last-child .link, figure:last-child .finger { stroke: var(--bought); }
+.mats figure:last-child .link, .mats figure:last-child .finger { stroke: var(--bought); }
 .joint { fill: var(--edge); }
 .cube { fill: var(--cube); stroke: var(--edge); stroke-width: .4; }
 

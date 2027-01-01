@@ -34,3 +34,17 @@ for (const button of document.querySelectorAll(".motion")) {
   name();
   button.parentElement.hidden = false;
 }
+
+// One film at a time. Without JavaScript all of them are there, below each other.
+for (const choice of document.querySelectorAll(".choose")) {
+  const buttons = [...choice.querySelectorAll("button")];
+  const show = (chosen) => {
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", button === chosen);
+      document.getElementById(button.getAttribute("aria-controls")).hidden = button !== chosen;
+    }
+  };
+  for (const button of buttons) button.addEventListener("click", () => show(button));
+  show(buttons[0]);
+  choice.hidden = false;
+}

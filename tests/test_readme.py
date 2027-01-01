@@ -65,6 +65,13 @@ def test_its_commands_for_a_real_arm_exist() -> None:
             assert CliRunner().invoke(app, [*words, "--help"]).exit_code == 0, words
 
 
+def test_the_code_on_the_home_page_is_the_skill() -> None:
+    page = (ROOT / "website/src/routes/+page.svelte").read_text()
+    found = re.search(r"const CODE = `(.*?)`;", page, re.S)
+    assert found
+    assert (ROOT / "skills/pick-cube/skill.py").read_text().endswith(f"\n\n{found[1]}")
+
+
 def test_its_code_is_the_skill() -> None:
     (code,) = blocks("python")
     assert code in (ROOT / "skills/pick-cube/skill.py").read_text()
@@ -129,9 +136,11 @@ def test_the_website_is_complete_and_its_number_is_recorded() -> None:
     """Without building it, which needs Node. CI builds it in a job of its own."""
     page = (ROOT / "website/src/routes/+page.svelte").read_text()
     guides = (ROOT / "website/src/lib/guides.ts").read_text()
-    files = re.findall(r'(?:src|srcset|href)="([^":#]+)"', page)
-    assert '<Clip name="pick-cube"' in page
-    files += ["/pick-cube.webp", "/pick-cube-still.webp"]
+    files = re.findall(r'(?:src|srcset|href)="([^":#{]+)"', page)
+    (films,) = re.findall(r"const FILMS = \[(.+)\]", page)
+    clips = re.findall(r'<Clip name="(.+?)"', page) + re.findall(r'"(.+?)"', films)
+    assert {"two-arms", "network", "pick-cube"} <= {*clips}
+    files += [f"/{clip}{still}.webp" for clip in clips for still in ("", "-still")]
     for file in files:
         if guide := re.fullmatch(r"/docs/(.+)/", file):
             assert f'slug: "{guide[1]}"' in guides, file
