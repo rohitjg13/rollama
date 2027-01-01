@@ -19,9 +19,9 @@ It describes the whole design, and only part of that exists:
 | `profile`, to share the description of an arm | Built |
 | Running learned robot skills | Built, but no trained one exists yet. Untested on hardware |
 | The plugin for LeRobot's own programs | Built, untested on hardware |
-| The list of shared robot skills, `search`, `pull`, `update` and `rm` | Built, but the list is still empty |
+| The list of shared robot skills, `search`, `pull`, `update` and `rm` | Built, and tried with the first robot skill in the list, which is ours |
 | Recording examples and training on them | Built. Recording has only been tried in simulation, and training only for a few steps. Untested on hardware |
-| `skill validate`, `publish`, `withdraw`, `submit`, and the checks on pull requests to the list | Built, but only tried with programs that play GitHub and Hugging Face |
+| `skill validate`, `publish`, `withdraw`, `submit`, and the checks on pull requests to the list | Built. `publish` and the checks have worked once for real, with a robot skill that is a program. The rest was only tried with programs that play GitHub and Hugging Face |
 
 ## The core rule
 

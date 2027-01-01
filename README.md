@@ -173,7 +173,7 @@ ropaca skill new my-skill
 
 ## Robot skills by others
 
-This part is new, and **the public list is still empty**. `ropaca search` finds robot skills that others share, and `ropaca pull priya/fold-towel` installs one. `ropaca update` and `ropaca rm` do what they say. The name always
+This part is new, and **the public list has only one robot skill so far**, [`traffic-light`](https://github.com/rohitjg13/traffic-light), which is one of ours. `ropaca search` finds robot skills that others share, and `ropaca pull priya/fold-towel` installs one. `ropaca update` and `ropaca rm` do what they say. The name always
 begins with the author's name on GitHub.
 
 Such a skill is a program by someone you may not know, and **it can do everything that you can do on your computer**. So

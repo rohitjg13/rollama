@@ -3555,7 +3555,345 @@
    ]
   }
  ],
- "shared": {},
+ "shared": {
+  "rohitjg13/traffic-light 0.1.0": {
+   "setup": "Put a red, a yellow and a green cube, 2 to 3 cm wide, on the table, 17 to 30 cm in front of the arm and at least 4 cm apart.",
+   "warning": null,
+   "simulated": true,
+   "needs": [
+    "At least 5 joints",
+    "A gripper with two fingers, which opens at least 35 mm",
+    "Strength to carry 30 g",
+    "Reach: from 17 to 30 cm away with the hand pointing straight down, from 45 degrees to its right to 45 degrees to its left",
+    "A front camera with 640x480 pixels"
+   ],
+   "options": [
+    {
+     "name": "--speed",
+     "help": "From 0.1 (slow) to 1 (as fast as the arm may go)",
+     "default": "0.5",
+     "allowed": "at least 0.1, at most 1"
+    }
+   ],
+   "fits": [
+    {
+     "arm": "arx-l5",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 88 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "gen3lite",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 97 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 500 g, manufacturer (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "koch",
+     "level": "not compatible",
+     "rank": 0,
+     "checks": [
+      {
+       "name": "reach",
+       "ok": false,
+       "text": "can't work straight down beyond 23 cm (needs 30 cm)"
+      },
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 49 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 50 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "panda",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 80 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2000 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "rx200",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 56 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 60 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "so101",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "5 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 71 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 200 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "vx300s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 87 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 300 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "wx250s",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "6 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 54 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 100 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    },
+    {
+     "arm": "xarm7",
+     "level": "untested",
+     "rank": 2,
+     "checks": [
+      {
+       "name": "joints",
+       "ok": true,
+       "text": "7 (needs 5)"
+      },
+      {
+       "name": "gripper",
+       "ok": true,
+       "text": "opens 84 mm (needs 35 mm)"
+      },
+      {
+       "name": "payload",
+       "ok": true,
+       "text": "carries 2600 g, estimated (needs 30 g)"
+      },
+      {
+       "name": "reach",
+       "ok": true,
+       "text": "can work straight down from 17 to 30 cm"
+      },
+      {
+       "name": "camera",
+       "ok": true,
+       "text": "front, 640x480 (needs 640x480)"
+      }
+     ],
+     "simulation": null,
+     "real": null,
+     "results": []
+    }
+   ]
+  }
+ },
  "reported": {},
  "arms": [
   {

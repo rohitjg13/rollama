@@ -1,7 +1,7 @@
 # The list of shared robot skills
 
-ropaca hosts no robot skills, only this list. Each one stays in its author's own repository on GitHub. **The list is empty
-so far.** `ropaca publish` adds to it, with a pull request. [The guide](../docs/share-a-skill.md) says how.
+ropaca hosts no robot skills, only this list. Each one stays in its author's own repository on GitHub. **It has one
+so far, and that is ours.** `ropaca publish` adds to it, with a pull request. [The guide](../docs/share-a-skill.md) says how.
 
 ## One file for each version
 

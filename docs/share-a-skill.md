@@ -3,8 +3,8 @@
 Others can install your robot skill with `ropaca pull`. It stays in your own repository on GitHub. ropaca only has a list
 that says where it is.
 
-**All of this is new, and nobody has done it for real yet.** We have only tried it with programs that play GitHub and
-Hugging Face. If something goes wrong, please [tell us](https://github.com/rohitjg13/ropaca/issues).
+**All of this is new.** We have published one robot skill of our own with it, [`traffic-light`](https://github.com/rohitjg13/traffic-light),
+and nobody else has yet. Neural networks, `ropaca withdraw` and `ropaca submit` have only been tried with programs that play GitHub and Hugging Face. If something goes wrong, please [tell us](https://github.com/rohitjg13/ropaca/issues).
 
 ## 1. Check it
 

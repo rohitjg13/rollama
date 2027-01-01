@@ -20,8 +20,8 @@ starts. The [README](README.md) says what works today.
    including [recording your own examples and fine-tuning](docs/learned-skills.md). The commands are written, and
    **untested on hardware**. [One network](skills/pick-red-cube/README.md) picks up a cube with eight simulated arms, and [another](skills/put-red-cube/README.md) puts it into an area. What is missing is one that has learned from a real arm.
 7. **Sharing.** Finding, installing and publishing robot skills, and sharing how often they worked on your
-   arm. [All of it is written](docs/share-a-skill.md), but the list is still empty, and **nobody has published anything with it yet**.
-   What is missing is a first robot skill by someone else, and a place that shows the results.
+   arm. [All of it is written](docs/share-a-skill.md), and the list has [its first robot skill](https://github.com/rohitjg13/traffic-light), which is one of ours.
+   What is missing is a first one by someone else, and the first results that someone sends.
 8. **A website** to browse robot skills and arms, more built-in robot skills, and version 1.0. The pages are written, and show the
    built-in ones.
 
