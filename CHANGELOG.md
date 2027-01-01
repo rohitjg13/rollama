@@ -2,7 +2,7 @@
 
 What changed for people who use ropaca. Versions follow [semantic versioning](https://semver.org).
 
-## Not released yet
+## 0.7.2, 1 January 2027
 
 - **The two neural networks work more often, above all on the SO-101,** because of a mistake in ropaca and not in them. A finger that swings dips lower while it closes. If a network put the hand very close to the
   table, ropaca held the whole arm there until the time was up. Now a network's hand stays as high as that of every other robot skill. In the same 800 simulated scenes for each,
