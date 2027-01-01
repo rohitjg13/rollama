@@ -6,11 +6,11 @@
 
 <Meta
   title="Guides for ropaca"
-  description="How to write a robot skill, add your own arm, and use ropaca with ROS 2 and LeRobot. So far, everything is simulated." />
+  description="How to write a robot skill, add your own arm, and use ropaca with ROS 2 and LeRobot. Simulation only for now." />
 
 <div class="guides">
   <h1>Guides</h1>
-  <p class="lead">So far, everything is simulated. We have not tested anything on a real arm.</p>
+  <p class="lead">How to use ropaca, and how to add to it. Simulation only for now, yet to be tested on a real arm.</p>
   {#each data.groups as group}
     <h2>{group.name}</h2>
     <ul class="today">

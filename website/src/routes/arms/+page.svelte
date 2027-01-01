@@ -13,8 +13,8 @@
 
 <div class="guides">
   <h1>Robot arms</h1>
-  <p class="lead">These are built in. You can try each of them in simulation, without owning it. We have not tested anything
-  on a real arm.</p>
+  <p class="lead">These are built in. You can try each of them in simulation, without owning it. Real ones are
+  yet to be tested.</p>
   <ul class="today ranked">
     {#each arms as arm}
       <li>
@@ -27,6 +27,5 @@
   </ul>
   <h2>Is yours missing?</h2>
   <p>You can <a href="/docs/add-your-arm/">describe your own arm</a>, also one that you built yourself with
-  <a href="/docs/wiring/">hobby servos and an ESP32</a>. If it already runs in ROS&nbsp;2, there is <a href="/docs/ros/">a bridge</a>.
-  All of this is untested on hardware.</p>
+  <a href="/docs/wiring/">hobby servos and an ESP32</a>. If it already runs in ROS&nbsp;2, there is <a href="/docs/ros/">a bridge</a>.</p>
 </div>

@@ -18,7 +18,7 @@
 
 <div class="guides">
   <h1>Robot skills</h1>
-  <p class="lead">So far, everything is simulated. We have not tested anything on a real arm.</p>
+  <p class="lead">What the arms can do, and how often it worked. Simulation only for now.</p>
 
   <!-- A choice for something that all of them have in common would be of no use. -->
   <search id="filters" class="fields" hidden>

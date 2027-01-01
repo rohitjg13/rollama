@@ -101,8 +101,7 @@ button:hover, button[aria-pressed="true"] { background: var(--ink); color: var(-
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
   .hero h1, .hero .clip { grid-column: 1 / -1; }
   .hero .lead { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
-  .hero .state { margin-top: 3rem; }
-  .hero .try { margin-top: 3rem; }
+  .hero .try { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; margin-top: 3rem; }
   .beside { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: center; margin-top: clamp(3rem, 7vw, 5.5rem); }
   .beside h2 { margin-top: 0; }
   .film { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
@@ -115,7 +114,6 @@ button:hover, button[aria-pressed="true"] { background: var(--ink); color: var(-
 .lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(45%, 11rem), 1fr)); gap: 1.25rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
 .lineup a { display: block; }
 .lineup img { display: block; width: 100%; height: auto; margin-bottom: .35rem; }
-.tried { max-width: 52rem; }
 
 /* The arms stay where they are while the steps go by. reach.js adds `live`. Without it, it is a list. */
 .story { margin-top: clamp(3rem, 7vw, 5.5rem); }

@@ -20,7 +20,7 @@
 <p><a href="/skills/">All robot skills</a></p>
 <h1>{skill.name}</h1>
 <p class="lead">{skill.description}</p>
-{#if untested}<div class="state"><p><strong>Untested on hardware.</strong> Success in simulation says little about a real arm.</p></div>{/if}
+{#if untested}<p>Simulation only for now, yet to be tested on a real arm.</p>{/if}
 {#if skill.warning}<p><strong>{skill.warning}</strong></p>{/if}
 {#if skill.about}<p>{skill.about}</p>{/if}
 
@@ -29,7 +29,7 @@
 <a href="/arms/">another arm</a>, add <code>--arm</code> and its name. No ropaca yet? <a href="/">Install it first</a>.</p>
 
 {#if skill.clip}
-  <Clip name={skill.name} {alt} caption="This is a simulation, not a real arm." />
+  <Clip name={skill.name} {alt} caption="A simulated SO-101." />
 {/if}
 
 <Needs {skill} />

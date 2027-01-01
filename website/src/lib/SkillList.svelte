@@ -31,11 +31,11 @@ the same for the arm that a visitor chooses. -->
         {/each}
         {#if !arm}
           <p class="fit" data-any><span>Fits {fitting(compared.fits).length} of {arms.length} built-in arms.</span>
-          <span>{compared.fits.some((fit) => fit.real) ? "Tested on real arms." : "Untested on hardware."}</span></p>
+          {#if compared.fits.some((fit) => fit.real)}<span>Tested on real arms.</span>{/if}</p>
         {/if}
       {:else}
         <p class="fit">{#if gone}<b class="no">{gone}</b>{:else}
-          <span>Untested on hardware. We haven’t compared it with the arms yet.</span>{/if}</p>
+          <span>We haven’t compared it with the arms yet.</span>{/if}</p>
       {/if}
       {#if about.tags.length}<p class="tags">{about.tags.join(", ")}</p>{/if}
     </li>

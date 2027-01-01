@@ -20,6 +20,6 @@
     {:else if fit.simulation}Worked in simulation: {fit.simulation}{tests > 1 ? `, over ${tests} tests with different options` : ""}.
     {:else}No recorded test in simulation yet.{/if}
   </span>{/if}
-  <span>{fit.real ? `Worked on real arms: ${fit.real}.` : "Untested on hardware."}</span>
+  {#if fit.real}<span>Worked on real arms: {fit.real}.</span>{/if}
   {#if each}<Reports reported={fit.reported ?? []} />{/if}
 {/if}

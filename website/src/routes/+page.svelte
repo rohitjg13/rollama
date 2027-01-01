@@ -29,7 +29,7 @@ def pick_cube(ctx: Context, object: str, speed: float) -> Result:
 
 <Meta
   title="ropaca: run any robot skill with one command"
-  description="An open-source tool, in early development, for running robot-arm skills on the arm you bought, the arm you built, or no arm at all. So far, everything is simulated." />
+  description="An open-source tool, in early development, for running robot-arm skills on the arm you bought, the arm you built, or no arm at all. Simulation only for now." />
 
 <!-- Both scripts are plain files. Without them the page still says everything. -->
 <svelte:head>
@@ -47,22 +47,19 @@ def pick_cube(ctx: Context, object: str, speed: float) -> Result:
 
   <Clip name="two-arms" height={400}
     alt="Two very different robot arms in a simulation, a yellow one and a larger black one, each pick up a red cube"
-    caption="The same skill on two arms, an SO-101 and a WidowX 250 S. Both are simulated." />
-
-  <div class="state">
-    <p><strong>So far, everything is simulated. We have not tested anything on a real arm.</strong></p>
-    <p>The parts for real arms are written, but nobody has tried them yet. Success in simulation says little
-    about a real arm.</p>
-  </div>
+    caption="The same skill on two arms, an SO-101 and a WidowX 250 S. Simulation only for now, yet to be tested on a real arm." />
 
   <div class="try">
-    <h2>Try it without a robot</h2>
-    <p><a href="https://docs.astral.sh/uv/getting-started/installation/">Install uv</a> first. It is a free tool
-    that installs Python programs. Then type this in a terminal:</p>
-    <Command text={"uv tool install ropaca\nropaca demo"} label="Commands to install and try ropaca" button="Copy both commands" />
-    <p>A page opens in your browser, and a simulated arm starts to move. You need Linux or a Mac with Apple
-    silicon. On Windows, ropaca can only simulate. An automatic test tries that on GitHub's
-    computers, but no person has used it there yet.</p>
+    <div>
+      <h2>Try it without a robot</h2>
+      <p><a href="https://docs.astral.sh/uv/getting-started/installation/">Install uv</a> first. It is a free tool
+      that installs Python programs. Then type this in a terminal:</p>
+    </div>
+    <div>
+      <Command text={"uv tool install ropaca\nropaca demo"} label="Commands to install and try ropaca" button="Copy both commands" />
+      <p>A page opens in your browser, and a simulated arm starts to move. You need Linux or a Mac with Apple
+      silicon, or Windows for simulation only.</p>
+    </div>
   </div>
 </div>
 
@@ -149,7 +146,7 @@ def pick_cube(ctx: Context, object: str, speed: float) -> Result:
           <Command text={skill.command} label="Command to run {skill.name}" />
           <p><a href="/skills/{skill.name}/">About {skill.name}</a></p>
         </div>
-        <Clip name={skill.name} lazy alt="A robot arm in a simulation. The robot skill: {skill.description}" caption="A simulated SO-101, not a real arm." />
+        <Clip name={skill.name} lazy alt="A robot arm in a simulation. The robot skill: {skill.description}" caption="A simulated SO-101." />
       </div>
     {/each}
   </div>
@@ -192,19 +189,9 @@ def pick_cube(ctx: Context, object: str, speed: float) -> Result:
   </ul>
 </section>
 
-<section aria-labelledby="tried">
-  <h2 id="tried">What has been tried, and what hasn’t</h2>
-  <dl class="facts tried">
-    <dt>No arm at all</dt>
-    <dd><b>Works.</b> All results on this site come from simulated runs.</dd>
-    <dt>A real SO-101</dt>
-    <dd><b>Nobody has tried it.</b> Setup, calibration and moving it by hand are written.</dd>
-    <dt>An arm you built</dt>
-    <dd><b>Nobody has tried it.</b> For hobby servos and an ESP32, a small and cheap computer board. You measure the arm with a
-    ruler, and ropaca draws a model of it. <a href="/docs/add-your-arm/">How that works</a>.</dd>
-    <dt>An arm in ROS&nbsp;2</dt>
-    <dd><b>Only in simulation.</b> ROS&nbsp;2 and MoveIt are common programs for robots. ropaca can move an arm that runs there, and
-    MoveIt can move one that runs in ropaca. <a href="/docs/ros/">How that works</a>.</dd>
-  </dl>
-  <p>Do you have a real arm? <a href="https://github.com/rohitjg13/ropaca/issues">Tell us</a> if you would like to be the first.</p>
+<section aria-labelledby="next">
+  <h2 id="next">Real arms come next</h2>
+  <p>The parts for a real SO-101, for <a href="/docs/add-your-arm/">arms you build yourself</a> and for
+  <a href="/docs/ros/">arms in ROS&nbsp;2</a> are written, and yet to be tested. If you have an arm and would like to try
+  it, <a href="https://github.com/rohitjg13/ropaca/issues">tell us</a>.</p>
 </section>

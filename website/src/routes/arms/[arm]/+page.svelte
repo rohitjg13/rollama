@@ -26,18 +26,16 @@
 <div class="guides">
   <p><a href="/arms/">All arms</a></p>
   <h1>{arm.title}</h1>
-  <div class="state">
-    {#if tested}<p>{arm.real ? "" : "ropaca only simulates this arm."} The tests on real ones are below.</p>
-    {:else}<p><strong>Untested on hardware.</strong> {arm.real
-      ? "What ropaca needs to move a real one is written, but nobody has tried it."
-      : "ropaca only simulates this arm so far. It has no driver for a real one."}</p>{/if}
-  </div>
+  <p>{#if tested}{arm.real ? "" : "ropaca only simulates this arm."} The tests on real ones are below.
+    {:else}Simulation only for now. {arm.real
+      ? "What ropaca needs to move a real one is written, and yet to be tested."
+      : "ropaca has no driver for a real one."}{/if}</p>
   <p class="action" hidden><button type="button" id="is-my-arm" value={arm.name}>This is my arm</button></p>
 
   {#if arm.picture}
     <figure class="clip">
       <img src="/arms/{arm.name}.webp" width="960" height="600" {alt}>
-      <figcaption>This is a simulation, not a real arm.
+      <figcaption>A simulated {arm.title}.
       {#if arm.origin}Its model comes from others, <a href="https://github.com/rohitjg13/ropaca/blob/main/THIRD_PARTY.md">under their own licences</a>.{/if}</figcaption>
     </figure>
   {/if}
